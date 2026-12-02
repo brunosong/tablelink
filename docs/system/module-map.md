@@ -75,4 +75,3 @@ com.brunosong.tablelink
 - **초기 복사가 끝난 것(`SNAPSHOTTING` → `RUNNING`)을 누가 `sync`에 알리나.** 끝을 처음 보는 것은 `apply`다(Debezium이 마지막 스냅숏 행에 표시를 단다). 하지만 `sync`가 `apply`의 이벤트를 들으면 `apply` → `sync` → `apply` 고리가 생긴다. 커넥터 상태를 `sync`가 직접 읽을지, 이벤트를 `sync` 쪽에 둘지 처음 흐름을 만들 때 정한다.
 - **커넥터가 멈춘 것(`FAILED`)을 어떻게 아나.** `sync`가 Kafka Connect에 주기마다 물어볼 가능성이 크다. 처음 흐름에서 정한다.
 - **지연과 마지막 반영 시각을 `operation`에 어떻게 주나.** 행마다 이벤트를 남기면 너무 많다. [동기화 도메인](../domain/sync-model.md)의 "지연을 무엇으로 잴지"와 함께 정한다.
-- **`database` 모듈의 코드 이름.** 용어집에 아직 없다. `Database`, `DatabaseId`로 쓸지 정해서 용어집에 넣는다.
