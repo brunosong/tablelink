@@ -5,7 +5,7 @@
 - 변경 잡기: Debezium(Kafka Connect)
 - 앱: Spring Boot 모듈러 모놀리식(Spring Modulith), Gradle (예정)
 
-앞 프로젝트 [transfersystem](../transfersystem)(커리큘럼 배포, MSA)에서 갈라져 나왔다.
+앞 프로젝트 [transfersystem](https://github.com/brunosong/transfersystem)(커리큘럼 배포, MSA)에서 갈라져 나왔다.
 
 ## 문서
 
