@@ -11,5 +11,5 @@
 
 - [동기화 도메인](docs/domain/sync-model.md): 핵심·지원·일반 하위 도메인, 생애, 불변식
 - [용어집](docs/domain/glossary.md)
-- [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다 (제안)
+- [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
 - [ROADMAP](docs/ROADMAP.md)

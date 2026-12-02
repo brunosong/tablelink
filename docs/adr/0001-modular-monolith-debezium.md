@@ -1,6 +1,6 @@
 # ADR 0001. [시스템] 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
 
-- 상태: 제안
+- 상태: 결정
 - 날짜: 2026-12-02
 - 관련 문서: [동기화 도메인](../domain/sync-model.md), [용어집](../domain/glossary.md)
 
