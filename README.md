@@ -14,3 +14,36 @@
 - [용어집](docs/domain/glossary.md)
 - [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
 - [ROADMAP](docs/ROADMAP.md)
+
+## 로컬에서 돌려 보기
+
+지금은 원본 Postgres의 변경을 Kafka까지 보내 보는 데까지다. 앱은 아직 없다.
+
+```bash
+cd infrastructure/docker-compose
+cp .env.example .env          # SOURCE_DB_PASSWORD 를 정한다. .env 는 커밋하지 않는다
+docker compose up -d          # 원본 Postgres(15432), Kafka(29092), Kafka Connect + Debezium(8083)
+
+# 커넥터 만들기. 원본 표 public.product 를 따라간다
+curl -X POST -H "Content-Type: application/json" \
+  --data @source-connector.json localhost:8083/connectors
+
+# 원본을 바꾸고
+docker exec tablelink-source-postgres psql -U tablelink -d source \
+  -c "INSERT INTO product VALUES (3,'지우개',300); UPDATE product SET price=1800 WHERE id=2; DELETE FROM product WHERE id=1;"
+
+# Kafka 토픽 tablelink.public.product 에서 본다
+docker exec tablelink-kafka /opt/kafka/bin/kafka-console-consumer.sh \
+  --bootstrap-server kafka:9092 --topic tablelink.public.product --from-beginning
+```
+
+돌려 보고 안 것 (2026-12-02):
+
+| 원본에서 | Kafka에 온 것 (`op`) | 비고 |
+|---|---|---|
+| 커넥터를 만들 때 이미 있던 행 | `r` 하나씩 | 초기 복사. 첫 행에 `snapshot=first`, 마지막 행에 `snapshot=last` 가 붙는다 |
+| 추가 | `c` | `after` 에 행 전체 |
+| 수정 | `u` | `after` 에 행 전체. `before` 는 비어 있다(원본 표가 `REPLICA IDENTITY DEFAULT` 라서) |
+| 삭제 | `d` 다음에 값이 빈 메시지 하나 | `d` 의 `before` 에는 기본 키만 있다. 빈 메시지(tombstone)는 Kafka 압축용이다 |
+
+반영은 `after`(넣기·고치기)와 기본 키(지우기)만 있으면 된다. 그래서 원본 표의 설정을 바꾸지 않아도 된다.

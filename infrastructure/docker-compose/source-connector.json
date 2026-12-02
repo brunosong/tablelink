@@ -1,0 +1,17 @@
+{
+  "name": "tablelink-product",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "database.hostname": "source-postgres",
+    "database.port": "5432",
+    "database.user": "tablelink",
+    "database.password": "${env:SOURCE_DB_PASSWORD}",
+    "database.dbname": "source",
+    "topic.prefix": "tablelink",
+    "table.include.list": "public.product",
+    "slot.name": "tablelink_product",
+    "publication.name": "tablelink_product",
+    "publication.autocreate.mode": "filtered"
+  }
+}

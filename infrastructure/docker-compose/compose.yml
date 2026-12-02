@@ -1,0 +1,64 @@
+# 로컬에서 원본 Postgres의 변경을 Kafka까지 보내 본다 (ROADMAP 2장 첫 줄).
+# 비밀번호는 같은 폴더의 .env 에서 읽는다. .env.example 을 복사해서 만든다.
+name: tablelink
+
+services:
+  # 원본 DB. Debezium이 로그(WAL)를 읽으려면 wal_level=logical 이어야 한다
+  source-postgres:
+    image: postgres:16
+    container_name: tablelink-source-postgres
+    command: ["postgres", "-c", "wal_level=logical"]
+    environment:
+      POSTGRES_DB: source
+      POSTGRES_USER: tablelink
+      POSTGRES_PASSWORD: ${SOURCE_DB_PASSWORD}
+    ports:
+      - "15432:5432"
+    volumes:
+      - ./source-init.sql:/docker-entrypoint-initdb.d/source-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tablelink -d source"]
+      interval: 5s
+      retries: 10
+
+  # 브로커 하나, KRaft(주키퍼 없음)
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: tablelink-kafka
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  # Kafka Connect + Debezium 커넥터. 앱은 나중에 이 REST(8083)로 커넥터를 만들고 지운다
+  connect:
+    image: quay.io/debezium/connect:3.0
+    container_name: tablelink-connect
+    depends_on:
+      source-postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: tablelink-connect
+      CONFIG_STORAGE_TOPIC: tablelink_connect_configs
+      OFFSET_STORAGE_TOPIC: tablelink_connect_offsets
+      STATUS_STORAGE_TOPIC: tablelink_connect_statuses
+      # 커넥터 설정에 비밀번호를 쓰지 않고 ${env:SOURCE_DB_PASSWORD} 로 읽게 한다
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      SOURCE_DB_PASSWORD: ${SOURCE_DB_PASSWORD}
