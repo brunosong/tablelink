@@ -21,8 +21,8 @@
 
 ```bash
 cd infrastructure/docker-compose
-cp .env.example .env          # SOURCE_DB_PASSWORD 를 정한다. .env 는 커밋하지 않는다
-docker compose up -d          # 원본 Postgres(15432), Kafka(29092), Kafka Connect + Debezium(8083)
+cp .env.example .env          # DB 비밀번호 넷을 정한다. .env 는 커밋하지 않는다
+docker compose up -d          # 원본 Postgres(15432), 앱 DB(25432), 대상 Postgres(35432)·MySQL(23306), Kafka(29092), Kafka Connect + Debezium(8083)
 
 # 커넥터 만들기. 원본 표 public.product 를 따라간다
 curl -X POST -H "Content-Type: application/json" \

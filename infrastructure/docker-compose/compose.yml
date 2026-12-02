@@ -1,4 +1,4 @@
-# 로컬에서 원본 Postgres의 변경을 Kafka까지 보내 본다 (ROADMAP 2장 첫 줄).
+# 로컬 인프라. 원본 DB, 앱 DB, 대상 DB 둘, Kafka, Kafka Connect(Debezium).
 # 비밀번호는 같은 폴더의 .env 에서 읽는다. .env.example 을 복사해서 만든다.
 name: tablelink
 
@@ -20,6 +20,43 @@ services:
       test: ["CMD-SHELL", "pg_isready -U tablelink -d source"]
       interval: 5s
       retries: 10
+
+  # 앱 DB. 동기화 정의(원본, 대상, 칸 매핑)와 거절된 변경을 저장한다
+  app-postgres:
+    image: postgres:16
+    container_name: tablelink-app-postgres
+    environment:
+      POSTGRES_DB: tablelink
+      POSTGRES_USER: tablelink
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
+    ports:
+      - "25432:5432"
+
+  # 대상 DB 둘. 원본과 칸 이름이 다른 표를 두어 칸 매핑이 필요하게 한다
+  target-postgres:
+    image: postgres:16
+    container_name: tablelink-target-postgres
+    environment:
+      POSTGRES_DB: target
+      POSTGRES_USER: tablelink
+      POSTGRES_PASSWORD: ${TARGET_POSTGRES_PASSWORD}
+    ports:
+      - "35432:5432"
+    volumes:
+      - ./target-postgres-init.sql:/docker-entrypoint-initdb.d/target-init.sql:ro
+
+  target-mysql:
+    image: mysql:8.4
+    container_name: tablelink-target-mysql
+    environment:
+      MYSQL_DATABASE: target
+      MYSQL_USER: tablelink
+      MYSQL_PASSWORD: ${TARGET_MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${TARGET_MYSQL_PASSWORD}
+    ports:
+      - "23306:3306"
+    volumes:
+      - ./target-mysql-init.sql:/docker-entrypoint-initdb.d/target-init.sql:ro
 
   # 브로커 하나, KRaft(주키퍼 없음)
   kafka:
