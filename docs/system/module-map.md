@@ -41,7 +41,7 @@ flowchart RL
 | `apply` | `operation` | `ChangeRejected` 이벤트 | `apply`는 누가 거절을 모아 보는지 몰라도 된다. 운영이 바뀌어도 반영은 그대로다 |
 
 지키는 규칙:
-1. **고리가 없다.** `database`는 아무도 부르지 않고, `sync`는 `apply`와 `operation`을 모른다. Spring Modulith 테스트(`ApplicationModules.verify()`)가 고리와 숨긴 것 쓰기를 막는다.
+1. **고리가 없다.** `database`는 아무도 부르지 않고, `sync`는 `apply`와 `operation`을 모른다. 위 표의 방향은 각 모듈 `package-info.java`의 `allowedDependencies`에 적었다. Spring Modulith 테스트(`ModularityTests`, `ApplicationModules.verify()`)가 고리, 허락하지 않은 방향, 숨긴 것 쓰기를 막는다.
 2. **공개하는 것은 모듈 맨 위 패키지에만 둔다.** 그 아래 패키지는 모두 숨긴 것이다(Spring Modulith 기본 규칙).
 3. **다른 모듈의 표를 읽지 않는다.** 필요하면 그 모듈이 공개한 것을 부른다.
 4. **`ChangeRejected`는 잃으면 안 된다.** Spring Modulith의 이벤트 기록(event publication registry)으로 남겨, 앱이 내려갔다 올라와도 `operation`에 닿게 한다.

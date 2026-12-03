@@ -35,3 +35,5 @@ build/
 ###
 infrastructure/docker-compose/volumes/
 .env
+.gradle/
+application-local-secret.yml
