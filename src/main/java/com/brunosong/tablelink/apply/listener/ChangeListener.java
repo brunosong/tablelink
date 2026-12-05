@@ -25,6 +25,9 @@ public class ChangeListener {
                 ON CONFLICT (item_id) DO UPDATE SET title = EXCLUDED.title, price_won = EXCLUDED.price_won
             """;
 
+    // 없는 행을 지워도 0행이 지워질 뿐 에러가 아니다. 두 번 와도 결과가 같다
+    private static final String DELETE = "DELETE FROM item WHERE item_id = ?";
+
     private final JsonMapper jsonMapper;
     private final JdbcTemplate target;
 
@@ -38,9 +41,15 @@ public class ChangeListener {
         this.target = new JdbcTemplate(dataSource);
     }
 
-    // 1단계 : 메시지 모양을 보려고 키와 값을 그대로 찍는다.
     @KafkaListener(topics = "tablelink.public.product")
     void onMessage(ConsumerRecord<String, String> record) {
+
+        // 지운 뒤 디비지움 이 값이 null 인 메시지(tombstone)를 하나 더 보낸다. 반영할 것이 없다
+        if (record.value() == null) {
+            log.info("tombstone 건너 뜀 key={}", record.key());
+            return;
+        }
+
         // 키와 값 모두 {"schema": ..., "payload": ...} 로 감싸여 온다. 쓸 것은 payload 뿐이다.
         JsonNode key = jsonMapper.readTree(record.key()).get("payload");
         JsonNode value = jsonMapper.readTree(record.value()).get("payload");
@@ -54,7 +63,8 @@ public class ChangeListener {
             case "r","c","u" -> target.update(UPSERT,
                     after.get("id").asLong(), after.get("name").asString(),
                     after.get("price").asInt());
-            default -> log.info("아직 처리하지 않는 op={}", op);    // d는 3단계에서
+            case "d" -> target.update(DELETE, key.get("id").asLong());
+            default -> log.info("아직 처리하지 않는 op={}", op);    // t(TRUNCATE) 등
         }
     }
 }
