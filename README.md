@@ -18,7 +18,7 @@
 
 ## 로컬에서 돌려 보기
 
-지금은 원본 Postgres의 변경을 Kafka까지 보내 보는 데까지다. 앱은 아직 없다.
+지금은 원본 Postgres 표 하나(`product`)의 변경을 Debezium으로 Kafka까지 보내고, 앱이 칸 매핑대로 대상 Postgres 표(`item`)에 반영하는 데까지다. 칸 매핑은 아직 코드에 박혀 있다.
 
 ```bash
 cd infrastructure/docker-compose
@@ -53,10 +53,26 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-console-consumer.sh \
 
 ```bash
 cp src/main/resources/application-local-secret.yml.example src/main/resources/application-local-secret.yml
-# APP_DB_PASSWORD 를 .env 의 값과 맞춘다. 이 파일은 커밋하지 않는다
+# APP_DB_PASSWORD, TARGET_POSTGRES_PASSWORD 를 .env 의 값과 맞춘다. 이 파일은 커밋하지 않는다
 
 ./gradlew test       # 모듈 경계 검사 (DB, Kafka 없이 돈다)
-./gradlew bootRun    # 8085. compose 의 app-postgres, kafka 가 떠 있어야 한다
+./gradlew bootRun    # 8085. compose 의 app-postgres, kafka, target-postgres 가 떠 있어야 한다
 ```
 
 모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다.
+
+앱을 켜면 `apply` 모듈이 토픽 `tablelink.public.product` 를 컨슈머 그룹 `tablelink-apply` 로 읽어 대상 `item` 에 쓴다.
+
+| 받은 메시지 | 대상 `item` 에 |
+|---|---|
+| `r`, `c`, `u` | `after` 를 upsert (`id → item_id`, `name → title`, `price → price_won`) |
+| `d` | 메시지 키의 `id` 로 지운다. 없어도 성공 |
+| 값이 `null`(tombstone) | 건너뛴다 |
+
+같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
+
+```bash
+docker exec tablelink-kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092   --group tablelink-apply --topic tablelink.public.product --reset-offsets --to-earliest --execute
+```
+
+해 본 결과 (2026-12-05): 메시지 15개를 두 번 다시 읽혀도 `item` 은 원본 `product` 와 같았다. 넣었다 지운 행은 `c` 다음 `d` 로 다시 지워져 남지 않았다.
