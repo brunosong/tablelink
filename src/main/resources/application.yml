@@ -23,3 +23,9 @@ spring:
 
 server:
   port: 8085   # 8080 은 transfersystem 등이 쓴다
+
+tablelink:
+  target:
+    url: jdbc:postgresql://localhost:35432/target
+    username: tablelink
+    password: ${TARGET_POSTGRES_PASSWORD}
