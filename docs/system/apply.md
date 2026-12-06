@@ -1,7 +1,7 @@
 # 반영
 
 > 시스템 설계. [모듈 지도](module-map.md)의 `apply` 모듈이 하는 일을 처음 흐름(원본 `product` → 대상 `item`)으로 만들고 정한 것을 적는다.
-> 상태: 처음 흐름 끝 (2026-12-05), 거절·대상 꺼짐 실험과 거절 기준 적용 (2026-12-06). 칸 매핑은 아직 코드에 박혀 있다. 용어는 [용어집](../domain/glossary.md)을 따른다.
+> 상태: 처음 흐름 끝 (2026-12-05), 거절·대상 꺼짐 실험, 거절 기준 적용, 거절된 변경 남기기 (2026-12-06). 칸 매핑은 아직 코드에 박혀 있다. 용어는 [용어집](../domain/glossary.md)을 따른다.
 
 ## 한 줄로
 
@@ -195,9 +195,26 @@ recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 �
 
 `reason` 은 Spring Kafka가 감싼 예외의 가장 안쪽 원인(`NestedExceptionUtils.getMostSpecificCause`)이다. 겉 예외의 말은 "Listener method ... threw exception" 이라 운영자에게 쓸모가 없다.
 
+### 이벤트를 잃지 않게: 이벤트 기록
+
+받는 쪽(`RejectedChangeRecorder`)의 저장이 실패하면 어떻게 되는지 보려고, 앱 DB `rejected_change` 에 `CHECK (false) NOT VALID` 를 걸어 새 행을 막았다.
+
+| | 이벤트 기록 | 한 것 | 결과 |
+|---|---|---|---|
+| a | 없음 | 210번 거절 → 막은 것 풀기 | 저장 실패는 로그만 남고 오프셋은 넘어갔다. 풀어도 210번은 **돌아오지 않았다** |
+| c | 켬 | 211번 거절 → 막은 것 풀기 → 앱 다시 켜기 | `event_publication` 에 `FAILED` 로 남았다가, 다시 켜자 다시 보내져 `COMPLETED`(시도 2번). 211번이 남았다 |
+
+a에서 사라진 이유: 받는 쪽은 내보낸 트랜잭션이 커밋된 **뒤에** 돈다. 그 에러는 스프링 트랜잭션 쪽이 로그만 남기고 삼켜서 에러 처리기까지 올라오지 않는다. 에러 처리기는 recoverer가 성공한 줄 알고 오프셋을 옮긴다. 이벤트는 메모리에만 있었으니 다시 보낼 것이 없다.
+
+이벤트 기록(Spring Modulith event publication registry)은 이벤트를 내보낼 때 **같은 트랜잭션 안에서** `event_publication` 표에 "이 이벤트를 이 리스너에게"를 적는다. 받는 쪽이 끝내면 완료를 표시하고, 못 끝내면 남는다. `republish-outstanding-events-on-restart: true` 로 앱을 켤 때 남은 것을 다시 보낸다. transfersystem에서 직접 만든 아웃박스와 같은 생각을, 앱 안 모듈 사이에 라이브러리로 쓴 것이다.
+
+표는 Spring Modulith가 만들게 하지 않고, 라이브러리에 든 Postgres DDL(`spring-modulith-events-jdbc` 2.2.0 `schemas/v2/schema-postgresql.sql`)을 따라 Flyway V2로 만들었다.
+
 ## 8. 아직 안 한 것
 
-- **이벤트를 잃지 않게 하기.** 지금은 이벤트를 내보낸 뒤 저장하기 전에 앱이 죽으면 그 거절된 변경은 사라진다. Spring Modulith 이벤트 기록으로 막는다.
+- **끝난 이벤트 기록 치우기.** 기본값은 성공해도 행을 지우지 않고 `completion_date` 만 채운다. 그대로 두면 `event_publication` 이 계속 커진다. `completion-mode`(`DELETE`, `ARCHIVE`)를 정한다.
+- **앱을 켜지 않아도 다시 보내기.** 지금은 앱을 다시 켤 때만 남은 이벤트를 다시 보낸다.
+- **거절된 변경 다시 넣기.** 원인을 고친 뒤 남긴 메시지를 다시 반영한다.
 - **칸 매핑 저장.** 토픽 이름, 대상 표, 칸 짝이 코드에 박혀 있다. 동기화 정의에서 앱 DB에 저장하고 `sync` 에서 읽어 온다.
 - **MySQL 대상.** upsert 문법이 다르다(Postgres `ON CONFLICT`, MySQL `ON DUPLICATE KEY UPDATE`). 대상 DB 종류마다 SQL을 만드는 곳이 필요하다.
 - **초기 복사 끝 알리기.** 마지막 `r` 메시지에 `snapshot=last` 가 붙는다. 이걸 보고 `SNAPSHOTTING` → `RUNNING` 을 누가 알릴지는 모듈 지도의 열린 문제로 남아 있다.
