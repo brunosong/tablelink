@@ -1,12 +1,18 @@
 package com.brunosong.tablelink.apply.listener;
 
+import com.brunosong.tablelink.apply.ChangeRejected;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.backoff.FixedBackOff;
+
+import java.time.Instant;
 
 // 거절 기준 대로 대상에 쓰다 난 에러를 처리한다.
 @Configuration
@@ -15,11 +21,18 @@ public class ErrorHandlerConfig {
     private static final Logger log = LoggerFactory.getLogger(ErrorHandlerConfig.class);
 
     @Bean
-    DefaultErrorHandler errorHandler() {
+    DefaultErrorHandler errorHandler(ApplicationEventPublisher events, TransactionTemplate tx) {
         DefaultErrorHandler handler = new DefaultErrorHandler(
                 // 다시 하기를 그만둘 때 부른다. 아래 설정으로는 1 행의 값 문제일 때만 온다
-                ((consumerRecord, exception) ->
-                        log.warn("거절 key={}, cause={}", consumerRecord.key(), exception.getMessage())),
+                ((record, exception) -> {
+                    String reason = NestedExceptionUtils.getMostSpecificCause(exception).getMessage();
+                    log.warn("거절 key={}, cause={}", record.key(), reason);
+
+                    // 모듈 사이 이벤트는 커밋된 뒤에 전달한다. 트랜잭션 안에서 내보내야 받는 쪽이 불린다.
+                    tx.executeWithoutResult(status -> events.publishEvent(new ChangeRejected(
+                            record.topic(), record.partition(), record.offset(),
+                            String.valueOf(record.key()), String.valueOf(record.value()), reason, Instant.now())));
+                }),
                 // 2. 대상 접속 문제와 모르는 에러 : 5초 쉬고 끝없이 다시 한다. 버리지 않는다.
                 new FixedBackOff(5_000L, FixedBackOff.UNLIMITED_ATTEMPTS));
 

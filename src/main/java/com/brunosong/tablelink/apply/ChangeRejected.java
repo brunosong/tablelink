@@ -1,0 +1,9 @@
+package com.brunosong.tablelink.apply;
+
+import java.time.Instant;
+
+// 반영이 내보내는 이벤트: 행의 값 때문에 대상이 변경 하나를 받지 않았다
+// 모듈 맨 위 패키지에 두어 다른 모듈(operation)이 받을 수 있게 한다
+public record ChangeRejected(String topic, int partition, long offset,
+                             String key, String value, String reason, Instant rejectedAt) {
+}

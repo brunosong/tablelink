@@ -182,9 +182,22 @@ B의 로그:
 
 이제 ②는 사라지지 않는다. ①은 여전히 로그 한 줄만 남기고 넘어가니, 다음은 이것을 거절된 변경으로 남기는 일이다.
 
+### 거절된 변경 남기기
+
+recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 내보내고, `operation` 의 `RejectedChangeRecorder` 가 `@ApplicationModuleListener` 로 받아 앱 DB `rejected_change` 에 남긴다. `apply` 는 누가 받는지 모른다.
+
+`@ApplicationModuleListener` 는 내보낸 쪽 트랜잭션이 **커밋된 뒤에** 불린다. recoverer는 트랜잭션 밖에서 돌기 때문에 `TransactionTemplate` 으로 감싸서 내보낸다.
+
+| | 내보내는 곳 | 결과 |
+|---|---|---|
+| b | 트랜잭션 밖 | `거절` 로그는 찍히는데 `rejected_change` 는 비어 있다. 에러도 없다 |
+| c | `TransactionTemplate` 안 | 남는다. `reason` 에 `violates check constraint "item_price_positive"`, `Failing row contains (209, 불량4, -1)` |
+
+`reason` 은 Spring Kafka가 감싼 예외의 가장 안쪽 원인(`NestedExceptionUtils.getMostSpecificCause`)이다. 겉 예외의 말은 "Listener method ... threw exception" 이라 운영자에게 쓸모가 없다.
+
 ## 8. 아직 안 한 것
 
-- **거절된 변경 남기기.** ①을 recoverer에서 `ChangeRejected` 이벤트로 내보내고, 운영이 거절된 변경(`RejectedChange`)으로 앱 DB에 남긴다.
+- **이벤트를 잃지 않게 하기.** 지금은 이벤트를 내보낸 뒤 저장하기 전에 앱이 죽으면 그 거절된 변경은 사라진다. Spring Modulith 이벤트 기록으로 막는다.
 - **칸 매핑 저장.** 토픽 이름, 대상 표, 칸 짝이 코드에 박혀 있다. 동기화 정의에서 앱 DB에 저장하고 `sync` 에서 읽어 온다.
 - **MySQL 대상.** upsert 문법이 다르다(Postgres `ON CONFLICT`, MySQL `ON DUPLICATE KEY UPDATE`). 대상 DB 종류마다 SQL을 만드는 곳이 필요하다.
 - **초기 복사 끝 알리기.** 마지막 `r` 메시지에 `snapshot=last` 가 붙는다. 이걸 보고 `SNAPSHOTTING` → `RUNNING` 을 누가 알릴지는 모듈 지도의 열린 문제로 남아 있다.
