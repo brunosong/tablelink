@@ -21,6 +21,10 @@ spring:
       group-id: tablelink-apply     # 반영이 어디까지 읽었는지 kafka 가 이 이름으로 기억한다.
       auto-offset-reset: earliest   # 이 그룹이 처음 읽을 때는 토픽 맨 앞부터 읽는다.
 
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true   # 앱을 켤 때, 받는 쪽이 못 끝낸 이벤트를 다시 보낸다
+
 server:
   port: 8085   # 8080 은 transfersystem 등이 쓴다
 
