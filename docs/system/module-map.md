@@ -48,27 +48,7 @@ flowchart RL
 
 ## 3. 모듈 안 모양
 
-```
-com.brunosong.tablelink
-├── TablelinkApplication
-├── database/          DatabaseCatalog (공개)
-│   ├── domain/        스프링 없음
-│   └── ...            저장, JDBC로 표·칸 읽기
-├── sync/              SyncMappings, SyncStatuses (공개)
-│   ├── domain/        Sync, ColumnMapping, 불변식. 스프링 없음
-│   ├── connector/     Kafka Connect REST
-│   └── web/           화면용 API
-├── apply/             ChangeRejected (공개 이벤트)
-│   ├── domain/        변경 하나를 칸 매핑대로 바꾸기. 스프링 없음
-│   └── ...            Kafka 리스너, 대상 DB 쓰기
-└── operation/         공개하는 것 없음
-    ├── rejected/      RejectedChange (JPA 엔티티)
-    └── web/           화면용 API
-```
-
-업무 규칙은 각 모듈의 `domain`에 프레임워크 없이 둔다. 지킬 규칙이 없는 기록(`RejectedChange`)은 `domain`을 두지 않고 JPA 엔티티로 바로 쓴다. 똑같은 클래스를 하나 더 만들고 옮겨 담는 코드만 늘기 때문이다. 다시 넣기처럼 규칙이 생기면 그때 나눈다.
-
-규칙이 있는 도메인 객체(`Sync`)를 JPA로 저장할 때는 도메인 클래스에 `jakarta.persistence` 표시를 바로 붙인다. 스프링이 아닌 자바 표준 표시라 도메인은 스프링 없이 남고, 테스트도 JUnit만으로 된다. 순수 클래스와 JPA 엔티티를 따로 두면 같은 클래스가 둘 생기고 칸이 늘 때마다 두 곳을 고쳐야 한다. 감수하는 것은 JPA용 `protected` 빈 생성자 하나다. 저장 방식 때문에 규칙을 못 지키게 되면 그때 나눈다. transfersystem에서 `domain-core`를 Maven 모듈로 따로 뒀던 것을 여기서는 패키지로 둔다.
+모듈 안은 [ADR 0002](../adr/0002-hexagonal-inside-modules.md)를 따른다. 모든 모듈이 같은 헥사고날 구조(`domain`, `application`, 들어오는 어댑터, 나가는 어댑터)를 갖고, 그 경계를 jMolecules 표시와 `verify()` 가 지킨다.
 
 공개하는 것의 이름(`DatabaseCatalog`, `SyncMappings`, `SyncStatuses`)은 아직 자리 이름이다. 기능을 만들면서 실제로 필요한 메서드만 넣는다.
 

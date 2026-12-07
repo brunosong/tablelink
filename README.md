@@ -15,6 +15,7 @@
 - [Debezium 따라 하기](docs/system/debezium-walkthrough.md): WAL, 복제 슬롯, publication, 커넥터, 메시지 모양을 한 단계씩
 - [용어집](docs/domain/glossary.md)
 - [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
+- [ADR 0002](docs/adr/0002-hexagonal-inside-modules.md): 모듈 안도 헥사고날로 나누고, 그 경계를 테스트가 지킨다
 - [ROADMAP](docs/ROADMAP.md)
 
 ## 로컬에서 돌려 보기
