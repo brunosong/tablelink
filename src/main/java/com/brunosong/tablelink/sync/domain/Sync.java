@@ -1,16 +1,32 @@
 package com.brunosong.tablelink.sync.domain;
 
+import jakarta.persistence.*;
+
 import java.util.List;
 
 // 동기화: 원본 표 하나를, 칸 매핑대로, 대상 표 하나에 계속 따라가게 하는 것
+@Entity
+@Table(name = "sync")
 public class Sync {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)   // id 는 DB 가 매긴다
     private Long id;
-    private String sourceTable;        // 예: public.product
-    private String targetTable;        // 예: item
-    private String targetKeyColumn;    // 대상 기본 키 칸. DB 등록을 만들면 대상 표에서 읽어 온다
+    private String sourceTable;
+    private String targetTable;
+    private String targetKeyColumn;
+
+    // 칸 매핑은 따로 id가 없는 값 목록이다. sync_column_mapping 표에 sync_id 로 묶어 둔다.
+    @ElementCollection
+    @CollectionTable(name = "sync_column_mapping", joinColumns = @JoinColumn(name = "sync_id"))
     private List<ColumnMapping> columnMappings;
+
+    @Enumerated(EnumType.STRING)   // 표에는 DRAFT 같은 이름으로 적는다. 순서 번호로 적으면 상태를 끼워 넣을 때 뜻이 바뀐다
     private SyncStatus status;
+
+    protected Sync() {
+        // JPA 가 DB 에서 읽어 올 때 쓴다
+    }
 
     public Sync(String sourceTable, String targetTable, String targetKeyColumn,
                 List<ColumnMapping> columnMappings) {
