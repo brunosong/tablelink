@@ -50,7 +50,7 @@
 | | 방식 | 예 |
 |---|---|---|
 | 예제 틀 | 책과 예제 저장소의 폴더를 그대로 | `application/port/in/CreateSyncUseCase`, `adapter/out/persistence/SyncPersistenceAdapter` |
-| **도메인 말** | **폴더는 역할만큼만, 이름은 용어집의 말로** | `domain/Syncs`, `application/CreateSync`, `web/`, `persistence/` |
+| **도메인 말** | **폴더는 역할만큼만, 이름은 용어집의 말로** | `domain/SyncRepository`, `application/CreateSync`, `web/`, `persistence/` |
 
 ### 3. 모듈 안 경계를 지키는 것
 
@@ -75,7 +75,7 @@
 
 | 모듈 | domain | application | 들어오는 어댑터 | 나가는 어댑터 |
 |---|---|---|---|---|
-| `sync` | `Sync`, `SyncStatus`, `Syncs`(저장 포트) | 동기화 만들기 | `web` | `persistence`(JPA) |
+| `sync` | `Sync`, `SyncStatus`, `SyncRepository`(저장 포트) | 동기화 만들기 | `web` | `persistence`(JPA) |
 | `apply` | 변경 하나, 칸 매핑대로 바꾸기, 거절, 대상 표 쓰기 포트 | 변경 반영하기 | `kafka` | `jdbc` |
 | `operation` | `RejectedChange`, 저장 포트 | 거절된 변경 남기기 | `event` | `persistence`(JPA) |
 
@@ -119,3 +119,21 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 **지원 모듈을 얇게(1-B)**: `apply` 처럼 바깥이 대부분인 모듈에서 옮겨 담는 코드가 짐이 되면, 그 모듈만 도메인을 빼고 관심사별 패키지로 바꾼다. 카카오페이가 간 길이다. jMolecules 표시만 걷어 내면 `verify()` 가 그 모듈의 층 검사를 하지 않는다.
 
 **도메인에 JPA를 다시 붙이기**: 옮겨 담는 코드가 짐이 되고 도메인이 저장 방식에 휘는 일이 없다고 판단되면, JPA 엔티티를 지우고 도메인에 표시를 붙인다. 포트와 어댑터는 그대로 둔다.
+
+## 써 보며 알게 된 것
+
+모듈마다 옮기면서 편했던 것과 짐이었던 것을 쌓는다. "바꾸려면"을 판단할 근거다.
+
+### sync 를 옮긴 실험 (2026-12-07)
+
+코드는 그대로 두고 `web` 에 `@PrimaryAdapter`, `persistence` 에 `@SecondaryAdapter` 만 붙인 뒤 `./gradlew test` 를 돌렸다.
+
+| | `ModularityTests` (`verify()`) | 만들기 요청 | 대상 기본 키가 빠진 요청 |
+|---|---|---|---|
+| 바꾸기 전 (표시만 붙임) | 실패. `SyncController` 가 `SyncRepository` 를 생성자, 필드, `save()` 호출로 안다는 위반 6줄 | 201 | 400 |
+| 바꾼 뒤 | 통과 | 201, 표 내용 같음 | 400 |
+
+- **편했던 것:** 지름길을 테스트가 잡았다. 코드를 고치지 않고 패키지에 역할만 적었는데 잡혔다.
+- **짐이었던 것:** 저장 모양을 도메인과 따로 두느라 JPA 엔티티와 옮겨 담는 코드(`from`, `toDomain`)가 생겼다.
+- **헷갈렸던 것:** 같은 들어오는 포트인데 `CreateSync` 는 interface와 구현, `SyncMappings` 는 클래스 하나였다. 둘 다 interface와 숨긴 구현으로 맞췄다. 다른 모듈에 공개하는 포트도 interface만 맨 위에 두고 구현은 `application` 에 숨긴다.
+- **표시를 다는 자리:** 역할이 패키지 전체에 걸치면 패키지에(`@PrimaryAdapter`, `@SecondaryAdapter`, `@Application`), 한 타입에만 해당하면 그 타입에(`@PrimaryPort`, `@SecondaryPort`) 단다.

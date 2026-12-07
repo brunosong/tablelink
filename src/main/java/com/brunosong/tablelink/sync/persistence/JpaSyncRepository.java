@@ -1,0 +1,31 @@
+package com.brunosong.tablelink.sync.persistence;
+
+import com.brunosong.tablelink.sync.domain.Sync;
+import com.brunosong.tablelink.sync.domain.SyncRepository;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+// 나가는 포트 SyncRepository 를 JPA 로 구현한다. JPA 사정(엔티티, lazy)은 여기서 끝난다
+@Component
+class JpaSyncRepository implements SyncRepository {
+
+    private final SyncJpaRepository jpaRepository;
+
+    JpaSyncRepository(SyncJpaRepository jpaRepository) {
+        this.jpaRepository = jpaRepository;
+    }
+
+    @Override
+    @Transactional
+    public Sync save(Sync sync) {
+        return jpaRepository.save(SyncJpaEntity.from(sync)).toDomain();
+    }
+
+    @Override
+    @Transactional(readOnly = true)   // 칸 매핑 목록(lazy)을 도메인으로 옮겨 담을 때까지 연결을 열어 둔다
+    public Optional<Sync> findBySourceTable(String sourceTable) {
+        return jpaRepository.findBySourceTable(sourceTable).map(SyncJpaEntity::toDomain);
+    }
+}

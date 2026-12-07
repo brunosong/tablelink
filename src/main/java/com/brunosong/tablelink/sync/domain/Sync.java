@@ -1,33 +1,19 @@
 package com.brunosong.tablelink.sync.domain;
 
 import com.brunosong.tablelink.sync.ColumnMapping;
-import jakarta.persistence.*;
 
 import java.util.List;
 
-// 동기화: 원본 표 하나를, 칸 매핑대로, 대상 표 하나에 계속 따라가게 하는 것
-@Entity
-@Table(name = "sync")
+// 동기화: 원본 표 하나를, 칸 매핑대로, 대상 표 하나에 계속 따라가게 하는 것 (애그리거트)
+// 저장 방식을 모른다. 저장은 SyncRepository 포트에 맡긴다
 public class Sync {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)   // id 는 DB 가 매긴다
-    private Long id;
-    private String sourceTable;
-    private String targetTable;
-    private String targetKeyColumn;
-
-    // 칸 매핑은 따로 id가 없는 값 목록이다. sync_column_mapping 표에 sync_id 로 묶어 둔다.
-    @ElementCollection
-    @CollectionTable(name = "sync_column_mapping", joinColumns = @JoinColumn(name = "sync_id"))
-    private List<ColumnMapping> columnMappings;
-
-    @Enumerated(EnumType.STRING)   // 표에는 DRAFT 같은 이름으로 적는다. 순서 번호로 적으면 상태를 끼워 넣을 때 뜻이 바뀐다
+    private Long id;                     // 저장해야 생긴다
+    private final String sourceTable;    // 예: public.product
+    private final String targetTable;    // 예: item
+    private final String targetKeyColumn;
+    private final List<ColumnMapping> columnMappings;
     private SyncStatus status;
-
-    protected Sync() {
-        // JPA 가 DB 에서 읽어 올 때 쓴다
-    }
 
     public Sync(String sourceTable, String targetTable, String targetKeyColumn,
                 List<ColumnMapping> columnMappings) {
@@ -41,23 +27,23 @@ public class Sync {
         this.sourceTable = sourceTable;
         this.targetTable = targetTable;
         this.targetKeyColumn = targetKeyColumn;
-        this.columnMappings = List.copyOf(columnMappings);   // 밖에서 받은 목록을 나중에 고쳐도 영향받지 않게 복사한다
-        this.status = SyncStatus.DRAFT;                      // 만들면 시작 전이다
+        this.columnMappings = List.copyOf(columnMappings);
+        this.status = SyncStatus.DRAFT;   // 만들면 시작 전이다
     }
 
-    public Long getId() {
-        return id;
+    // 저장소에서 다시 꺼낼 때 쓴다. 이미 있던 동기화라 id 와 상태를 그대로 받는다
+    public static Sync restore(Long id, String sourceTable, String targetTable, String targetKeyColumn,
+                               List<ColumnMapping> columnMappings, SyncStatus status) {
+        Sync sync = new Sync(sourceTable, targetTable, targetKeyColumn, columnMappings);
+        sync.id = id;
+        sync.status = status;
+        return sync;
     }
 
-    public String getTargetTable() {
-        return targetTable;
-    }
-
-    public String getTargetKeyColumn() {
-        return targetKeyColumn;
-    }
-
-    public List<ColumnMapping> getColumnMappings() {
-        return columnMappings;
-    }
+    public Long getId() { return id; }
+    public String getSourceTable() { return sourceTable; }
+    public String getTargetTable() { return targetTable; }
+    public String getTargetKeyColumn() { return targetKeyColumn; }
+    public List<ColumnMapping> getColumnMappings() { return columnMappings; }
+    public SyncStatus getStatus() { return status; }
 }

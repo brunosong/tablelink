@@ -1,0 +1,16 @@
+package com.brunosong.tablelink.sync.domain;
+
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
+
+import java.util.Optional;
+
+// 동기화 저장소 (나가는 포트). 도메인은 "동기화를 모아 두는 곳"이 있다는 것만 안다
+// JPA 인지 무엇인지는 persistence 어댑터가 정한다
+@SecondaryPort
+public interface SyncRepository {
+
+    Sync save(Sync sync);   // 저장하고, id 가 매겨진 동기화를 돌려준다
+
+    // 지금은 원본 표 하나에 동기화 하나다 (C 에서 동기화마다 토픽을 나누면 바뀐다)
+    Optional<Sync> findBySourceTable(String sourceTable);
+}

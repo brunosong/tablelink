@@ -3,7 +3,7 @@
  *
  * <p>모듈 지도: docs/system/module-map.md
  * 이 패키지 바로 아래 둔 타입만 다른 모듈이 쓸 수 있다. 하위 패키지는 모두 숨긴 것이다.
- * 업무 규칙은 하위 패키지 domain 에 스프링 없이 둔다.
+ * 모듈 안은 ADR 0002: domain(규칙), application(유스케이스), web(들어오는 어댑터), persistence(나가는 어댑터).
  */
 @ApplicationModule(displayName = "동기화 정의", allowedDependencies = "database")
 package com.brunosong.tablelink.sync;

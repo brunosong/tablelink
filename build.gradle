@@ -34,6 +34,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
 
+    // 모듈 안 경계: 헥사고날 역할 표시 (ADR 0002). verify() 가 함께 검사한다
+    implementation 'org.jmolecules:jmolecules-hexagonal-architecture:2.0.1'
+
     // 앱 DB 와 원본·대상 DB 드라이버
     runtimeOnly 'org.postgresql:postgresql'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
@@ -41,6 +44,7 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
+    testImplementation 'org.jmolecules.integrations:jmolecules-archunit:0.33.0'   // 표시를 읽어 규칙을 검사한다.
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
