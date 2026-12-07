@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.sync.domain;
 
+import com.brunosong.tablelink.sync.ColumnMapping;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.sync.domain;
 
+import com.brunosong.tablelink.sync.ColumnMapping;
 import jakarta.persistence.*;
 
 import java.util.List;
@@ -46,5 +47,17 @@ public class Sync {
 
     public Long getId() {
         return id;
+    }
+
+    public String getTargetTable() {
+        return targetTable;
+    }
+
+    public String getTargetKeyColumn() {
+        return targetKeyColumn;
+    }
+
+    public List<ColumnMapping> getColumnMappings() {
+        return columnMappings;
     }
 }

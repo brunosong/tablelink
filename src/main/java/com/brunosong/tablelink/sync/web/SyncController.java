@@ -1,6 +1,6 @@
 package com.brunosong.tablelink.sync.web;
 
-import com.brunosong.tablelink.sync.domain.ColumnMapping;
+import com.brunosong.tablelink.sync.ColumnMapping;
 import com.brunosong.tablelink.sync.domain.Sync;
 import com.brunosong.tablelink.sync.persistence.SyncRepository;
 import org.springframework.http.HttpStatus;
