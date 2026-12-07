@@ -70,6 +70,8 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | `d` | 메시지 키의 `id` 로 지운다. 없어도 성공 |
 | 값이 `null`(tombstone) | 건너뛴다 |
 
+동기화 만들기: 앱을 켠 뒤 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다. 원본 표, 대상 표, 대상 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 칸 매핑이 대상 기본 키 칸을 채우지 않으면 400이다. 반영은 아직 이 칸 매핑을 읽지 않고 코드에 박힌 것을 쓴다.
+
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 
 ```bash

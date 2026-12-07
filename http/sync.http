@@ -1,0 +1,28 @@
+### 동기화 만들기: 원본 product → 대상 item (201, 만든 id 가 돌아온다)
+POST http://localhost:8085/syncs
+Content-Type: application/json
+
+{
+  "sourceTable": "public.product",
+  "targetTable": "item",
+  "targetKeyColumn": "item_id",
+  "columnMappings": [
+    { "sourceColumn": "id",    "targetColumn": "item_id" },
+    { "sourceColumn": "name",  "targetColumn": "title" },
+    { "sourceColumn": "price", "targetColumn": "price_won" }
+  ]
+}
+
+### 대상 기본 키(item_id)를 빼면 만들 수 없다 (400, 불변식 2)
+POST http://localhost:8085/syncs
+Content-Type: application/json
+
+{
+  "sourceTable": "public.product",
+  "targetTable": "item",
+  "targetKeyColumn": "item_id",
+  "columnMappings": [
+    { "sourceColumn": "name",  "targetColumn": "title" },
+    { "sourceColumn": "price", "targetColumn": "price_won" }
+  ]
+}

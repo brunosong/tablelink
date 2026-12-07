@@ -43,4 +43,8 @@ public class Sync {
         this.columnMappings = List.copyOf(columnMappings);   // 밖에서 받은 목록을 나중에 고쳐도 영향받지 않게 복사한다
         this.status = SyncStatus.DRAFT;                      // 만들면 시작 전이다
     }
+
+    public Long getId() {
+        return id;
+    }
 }
