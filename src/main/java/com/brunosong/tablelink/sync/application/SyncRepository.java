@@ -1,10 +1,11 @@
-package com.brunosong.tablelink.sync.domain;
+package com.brunosong.tablelink.sync.application;
 
+import com.brunosong.tablelink.sync.domain.Sync;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 import java.util.Optional;
 
-// 동기화 저장소 (나가는 포트). 도메인은 "동기화를 모아 두는 곳"이 있다는 것만 안다
+// 동기화 저장소 (나가는 포트). 유스케이스는 "동기화를 모아 두는 곳"이 있다는 것만 안다
 // JPA 인지 무엇인지는 persistence 어댑터가 정한다
 @SecondaryPort
 public interface SyncRepository {

@@ -1,7 +1,7 @@
 package com.brunosong.tablelink.sync.persistence;
 
 import com.brunosong.tablelink.sync.domain.Sync;
-import com.brunosong.tablelink.sync.domain.SyncRepository;
+import com.brunosong.tablelink.sync.application.SyncRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 

@@ -2,7 +2,6 @@ package com.brunosong.tablelink.sync.application;
 
 import com.brunosong.tablelink.sync.SyncMapping;
 import com.brunosong.tablelink.sync.SyncMappings;
-import com.brunosong.tablelink.sync.domain.SyncRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;

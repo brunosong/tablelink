@@ -50,7 +50,7 @@
 | | 방식 | 예 |
 |---|---|---|
 | 예제 틀 | 책과 예제 저장소의 폴더를 그대로 | `application/port/in/CreateSyncUseCase`, `adapter/out/persistence/SyncPersistenceAdapter` |
-| **도메인 말** | **폴더는 역할만큼만, 이름은 용어집의 말로** | `domain/SyncRepository`, `application/CreateSync`, `web/`, `persistence/` |
+| **도메인 말** | **폴더는 역할만큼만, 이름은 용어집의 말로** | `domain/Sync`, `application/CreateSync`, `application/SyncRepository`, `web/`, `persistence/` |
 
 ### 3. 모듈 안 경계를 지키는 것
 
@@ -67,19 +67,19 @@
 
 ```
 <모듈>/                 공개: 다른 모듈이 부르는 들어오는 포트, 다른 모듈이 받는 이벤트, 공개 값
-├── domain/             애그리거트, 값 객체, 업무 규칙, 애그리거트 저장소(interface). 프레임워크 없음
-├── application/        유스케이스: 들어오는 포트(interface)와 구현, 그 밖의 나가는 포트(interface). 흐름만 쓰고 규칙은 도메인에 맡긴다
+├── domain/             애그리거트, 값 객체, 업무 규칙. 프레임워크도 포트도 모른다
+├── application/        유스케이스(들어오는 포트)와 구현, 나가는 포트(interface) 모두. 흐름만 쓰고 규칙은 도메인에 맡긴다
 ├── <들어오는 어댑터>/   web, kafka, event ...   @PrimaryAdapter
 └── <나가는 어댑터>/     persistence, jdbc, connect ...   @SecondaryAdapter
 ```
 
 | 모듈 | domain | application | 들어오는 어댑터 | 나가는 어댑터 |
 |---|---|---|---|---|
-| `sync` | `Sync`, `SyncStatus`, `SyncRepository`(저장 포트) | 동기화 만들기 | `web` | `persistence`(JPA) |
+| `sync` | `Sync`, `SyncStatus` | 동기화 만들기, `SyncRepository`(저장 포트) | `web` | `persistence`(JPA) |
 | `apply` | 변경 하나, 칸 매핑대로 바꾸기, 거절 | 변경 반영하기, 대상 표 쓰기 포트 | `kafka` | `jdbc` |
 | `operation` | `RejectedChange`, 저장 포트 | 거절된 변경 남기기 | `event` | `persistence`(JPA) |
 
-- **나가는 포트는 둘로 나눠 둔다.** 애그리거트를 모아 두는 저장소(`SyncRepository`)는 도메인 개념이라 `domain` 에 둔다(에반스). 바깥 시스템에 일을 시키는 포트(대상 표 쓰기, 커넥터 만들기)는 `application` 에 둔다. 도메인 모델이 아니라 유스케이스가 일을 해내려고 쓰는 도구라서다. 누가 부르느냐로는 가르지 않는다. 애그리거트 저장소도 유스케이스가 부른다.
+- **포트는 모두 `application` 에 둔다.** 애그리거트 저장소(`SyncRepository`)도, 바깥 시스템에 일을 시키는 포트(대상 표 쓰기, 커넥터 만들기)도 같다. 포트를 새로 만들 때 자리를 판단하지 않아도 된다. DDD 책(에반스, 버논)은 리포지토리 interface를 도메인 모델에 두지만, 그 해석은 버렸다(써 보며 알게 된 것).
 - **도메인은 저장을 모른다.** JPA 엔티티는 `persistence` 에 따로 두고 도메인과 옮겨 담는다. A-1에서 정한 "도메인에 JPA 표시를 바로 붙인다"를 바꾼다.
 - **모듈 사이도 같은 틀이다.** 다른 모듈을 부를 때는 그 모듈이 공개한 들어오는 포트(예: `sync.SyncMappings`)를 부른다. 다른 모듈의 이벤트를 받는 `@ApplicationModuleListener` 는 들어오는 어댑터(`event`)다.
 
@@ -148,3 +148,9 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 - **다듬은 규칙:** 나가는 포트 `TargetTable` 을 처음엔 `domain` 에 두었다가 `application` 으로 옮겼다. 애그리거트 저장소가 아니고 유스케이스만 부르기 때문이다.
 - **테스트가 못 잡는 것:** 같은 모듈 안에서 포트 대신 구현 클래스를 받아 쓰는 것은 헥사고날 규칙상 막히지 않는다(짐작). 구현 클래스에서 `public` 을 빼 컴파일러가 막게 한다.
 - **실험이 증명하지 못한 것:** 에러 처리기는 원인 예외까지 거슬러 보므로, 설정을 바꾸기 전(`DataIntegrityViolationException`)이었어도 거절 실험은 같았을 것이다(짐작). 이 실험은 동작이 그대로인지를 본 것이다.
+
+### 나가는 포트의 자리를 하나로 정했다 (2026-12-08)
+
+처음에는 "애그리거트 저장소는 `domain`, 바깥에 일을 시키는 포트는 `application`"으로 나눴다(에반스, 버논의 해석). 써 보니 포트를 만들 때마다 어느 쪽인지 판단해야 했고, 이틀 사이 두 번 헷갈렸다(`TargetTable`, `RejectedChangeRepository`). 처음 적은 이유("유스케이스만 부른다")도 저장소에 똑같이 들어맞아 기준이 되지 못했다.
+
+판단이 필요한 규칙은 모듈이 늘수록 사람마다 다르게 적용된다. 카카오페이 글이 짚은 "팀원마다 다르게 이해한다"와 같은 문제다. 그래서 헥사고날 쪽 해석(Hombergs)을 따라 **포트는 모두 `application`** 으로 정했다. `SyncRepository` 를 `application` 으로 옮겼다. 도메인은 프레임워크도 포트도 모르는 모델과 규칙만 남는다.

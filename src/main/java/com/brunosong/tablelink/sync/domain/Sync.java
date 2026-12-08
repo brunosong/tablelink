@@ -5,7 +5,7 @@ import com.brunosong.tablelink.sync.ColumnMapping;
 import java.util.List;
 
 // 동기화: 원본 표 하나를, 칸 매핑대로, 대상 표 하나에 계속 따라가게 하는 것 (애그리거트)
-// 저장 방식을 모른다. 저장은 SyncRepository 포트에 맡긴다
+// 저장 방식을 모른다. 저장은 유스케이스가 SyncRepository 포트로 한다
 public class Sync {
 
     private Long id;                     // 저장해야 생긴다
