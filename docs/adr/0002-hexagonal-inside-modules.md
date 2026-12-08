@@ -67,8 +67,8 @@
 
 ```
 <모듈>/                 공개: 다른 모듈이 부르는 들어오는 포트, 다른 모듈이 받는 이벤트, 공개 값
-├── domain/             애그리거트, 값 객체, 업무 규칙, 나가는 포트(interface). 프레임워크 없음
-├── application/        유스케이스: 들어오는 포트(interface)와 구현. 흐름만 쓰고 규칙은 도메인에 맡긴다
+├── domain/             애그리거트, 값 객체, 업무 규칙, 애그리거트 저장소(interface). 프레임워크 없음
+├── application/        유스케이스: 들어오는 포트(interface)와 구현, 그 밖의 나가는 포트(interface). 흐름만 쓰고 규칙은 도메인에 맡긴다
 ├── <들어오는 어댑터>/   web, kafka, event ...   @PrimaryAdapter
 └── <나가는 어댑터>/     persistence, jdbc, connect ...   @SecondaryAdapter
 ```
@@ -76,9 +76,10 @@
 | 모듈 | domain | application | 들어오는 어댑터 | 나가는 어댑터 |
 |---|---|---|---|---|
 | `sync` | `Sync`, `SyncStatus`, `SyncRepository`(저장 포트) | 동기화 만들기 | `web` | `persistence`(JPA) |
-| `apply` | 변경 하나, 칸 매핑대로 바꾸기, 거절, 대상 표 쓰기 포트 | 변경 반영하기 | `kafka` | `jdbc` |
+| `apply` | 변경 하나, 칸 매핑대로 바꾸기, 거절 | 변경 반영하기, 대상 표 쓰기 포트 | `kafka` | `jdbc` |
 | `operation` | `RejectedChange`, 저장 포트 | 거절된 변경 남기기 | `event` | `persistence`(JPA) |
 
+- **나가는 포트는 둘로 나눠 둔다.** 애그리거트를 모아 두는 저장소(`SyncRepository`)는 도메인 개념이라 `domain` 에 둔다(에반스). 유스케이스가 바깥에 시키는 일(대상 표 쓰기, 커넥터 만들기)은 `application` 에 둔다. 도메인 객체가 부르지 않고 유스케이스만 부르기 때문이다.
 - **도메인은 저장을 모른다.** JPA 엔티티는 `persistence` 에 따로 두고 도메인과 옮겨 담는다. A-1에서 정한 "도메인에 JPA 표시를 바로 붙인다"를 바꾼다.
 - **모듈 사이도 같은 틀이다.** 다른 모듈을 부를 때는 그 모듈이 공개한 들어오는 포트(예: `sync.SyncMappings`)를 부른다. 다른 모듈의 이벤트를 받는 `@ApplicationModuleListener` 는 들어오는 어댑터(`event`)다.
 

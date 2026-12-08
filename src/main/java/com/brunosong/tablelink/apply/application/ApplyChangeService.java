@@ -1,7 +1,6 @@
 package com.brunosong.tablelink.apply.application;
 
 import com.brunosong.tablelink.apply.domain.Change;
-import com.brunosong.tablelink.apply.domain.TargetTable;
 import org.springframework.stereotype.Service;
 
 @Service
