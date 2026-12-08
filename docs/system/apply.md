@@ -202,7 +202,7 @@ B의 로그:
 
 ### 거절된 변경 남기기
 
-recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 내보내고, `operation` 의 `RejectedChangeRecorder` 가 `@ApplicationModuleListener` 로 받아 앱 DB `rejected_change` 에 남긴다. `apply` 는 누가 받는지 모른다.
+recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 내보내고, `operation` 의 `RejectedChangeRecorder`(지금은 `operation/event/ChangeRejectedListener`)가 `@ApplicationModuleListener` 로 받아 앱 DB `rejected_change` 에 남긴다. `apply` 는 누가 받는지 모른다.
 
 `@ApplicationModuleListener` 는 내보낸 쪽 트랜잭션이 **커밋된 뒤에** 불린다. recoverer는 트랜잭션 밖에서 돌기 때문에 `TransactionTemplate` 으로 감싸서 내보낸다.
 

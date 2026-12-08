@@ -5,9 +5,10 @@
 - [x] ADR 0001: 모듈러 모놀리식 + Debezium (2026-12-02)
 - [x] 모듈 지도: 하위 도메인 → 모듈, 부르는 방향 제안 (2026-12-02)
 - [x] ADR 0002: 모듈 안도 헥사고날, 경계는 jMolecules + verify() 로 지킨다 (2026-12-07)
-- [ ] 모듈 안을 ADR 0002 구조로 옮기기: sync, apply, operation
+- [x] 모듈 안을 ADR 0002 구조로 옮기기: sync, apply, operation
   - [x] sync (2026-12-07)
   - [x] apply (2026-12-08)
+  - [x] operation (2026-12-08)
 
 ## 2. 처음 흐름 (원본 Postgres 표 하나 → 대상 표 하나)
 - [x] 로컬에서 Debezium으로 원본 변경을 Kafka까지 (2026-12-02)

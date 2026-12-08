@@ -154,3 +154,16 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 처음에는 "애그리거트 저장소는 `domain`, 바깥에 일을 시키는 포트는 `application`"으로 나눴다(에반스, 버논의 해석). 써 보니 포트를 만들 때마다 어느 쪽인지 판단해야 했고, 이틀 사이 두 번 헷갈렸다(`TargetTable`, `RejectedChangeRepository`). 처음 적은 이유("유스케이스만 부른다")도 저장소에 똑같이 들어맞아 기준이 되지 못했다.
 
 판단이 필요한 규칙은 모듈이 늘수록 사람마다 다르게 적용된다. 카카오페이 글이 짚은 "팀원마다 다르게 이해한다"와 같은 문제다. 그래서 헥사고날 쪽 해석(Hombergs)을 따라 **포트는 모두 `application`** 으로 정했다. `SyncRepository` 를 `application` 으로 옮겼다. 도메인은 프레임워크도 포트도 모르는 모델과 규칙만 남는다.
+
+### operation 을 옮긴 실험 (2026-12-08)
+
+`rejected/` 하나(JPA 엔티티, Spring Data, 리스너)를 domain, application, persistence, event 넷으로 나눴다. 리스너 이름은 `RejectedChangeRecorder` 에서 `ChangeRejectedListener` 로 바꿨다. 받은 이벤트를 넘기기만 하니 "무엇을 받는가"로 짓는다.
+
+| 실험 | 결과 |
+|---|---|
+| 새 리스너로 거절 하나(307번) | `rejected_change` 에 남고 `event_publication` 은 비었다. 옮기기 전과 같다 |
+| 끝나지 않은 이벤트 기록을 남기고 리스너를 옮긴 뒤 다시 켜기(306번) | 저장됐다. 그런데 Spring Modulith 2.2 소스(`DefaultFailedEventPublications`)는 적어 둔 리스너 이름을 못 찾으면 `Listener ... not found!` 를 남기고 실패로 둔다. 옛 리스너가 저장했을 가능성이 크다(짐작). 다시 해 봐야 한다 |
+
+- **편했던 것:** 다른 모듈의 이벤트 모양(`ChangeRejected`)을 아는 곳이 event 어댑터 하나로 줄었다.
+- **짐이었던 것:** 저장 한 줄을 위해 유스케이스, 포트, JPA 엔티티, 옮겨 담기가 생겼다. "감수한 것"에 적은 얇은 모듈의 비용이 가장 크게 보인 곳이다.
+- **조심할 것:** 이벤트 기록은 받을 리스너를 클래스와 메서드 이름으로 적는다. 리스너를 옮기거나 이름을 바꾸기 전에 `event_publication` 에 끝나지 않은 기록이 없는지 본다.
