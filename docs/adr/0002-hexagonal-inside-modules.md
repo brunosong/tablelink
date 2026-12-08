@@ -138,3 +138,13 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 - **짐이었던 것:** 저장 모양을 도메인과 따로 두느라 JPA 엔티티와 옮겨 담는 코드(`from`, `toDomain`)가 생겼다.
 - **헷갈렸던 것:** 같은 들어오는 포트인데 `CreateSync` 는 interface와 구현, `SyncMappings` 는 클래스 하나였다. 둘 다 interface와 숨긴 구현으로 맞췄다. 다른 모듈에 공개하는 포트도 interface만 맨 위에 두고 구현은 `application` 에 숨긴다.
 - **표시를 다는 자리:** 역할이 패키지 전체에 걸치면 패키지에(`@PrimaryAdapter`, `@SecondaryAdapter`, `@Application`), 한 타입에만 해당하면 그 타입에(`@PrimaryPort`, `@SecondaryPort`) 단다.
+
+### apply 를 옮긴 실험 (2026-12-08)
+
+`ChangeListener` 하나를 kafka, application, domain, jdbc 넷으로 나눴다. 넣기·고치기·지우기와 거절 실험 결과가 옮기기 전과 같았다([반영](../system/apply.md) 2장).
+
+- **편했던 것:** Debezium 말(`op`, `payload`, tombstone)과 Spring JDBC 말(`DataIntegrityViolationException`)이 각 어댑터에서 끝난다. 에러 처리기도 도메인 예외 하나만 본다.
+- **짐이었던 것:** 유스케이스 `ApplyChangeService` 가 지금은 변경 종류에 따라 포트를 부르는 것뿐이라 얇다. B-2에서 칸 매핑 찾기와 바꾸기가 들어오면 두꺼워진다.
+- **다듬은 규칙:** 나가는 포트 `TargetTable` 을 처음엔 `domain` 에 두었다가 `application` 으로 옮겼다. 애그리거트 저장소가 아니고 유스케이스만 부르기 때문이다.
+- **테스트가 못 잡는 것:** 같은 모듈 안에서 포트 대신 구현 클래스를 받아 쓰는 것은 헥사고날 규칙상 막히지 않는다(짐작). 구현 클래스에서 `public` 을 빼 컴파일러가 막게 한다.
+- **실험이 증명하지 못한 것:** 에러 처리기는 원인 예외까지 거슬러 보므로, 설정을 바꾸기 전(`DataIntegrityViolationException`)이었어도 거절 실험은 같았을 것이다(짐작). 이 실험은 동작이 그대로인지를 본 것이다.

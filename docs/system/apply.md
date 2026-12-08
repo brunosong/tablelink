@@ -57,11 +57,29 @@ DELETE FROM item WHERE item_id = ?;
 
 스프링은 `DataSource` 빈이 하나라도 있으면 "직접 만들었네" 하고 자동 설정을 끈다. 대상 DB를 빈으로 만들면 앱 DB의 DataSource, JPA, Flyway까지 직접 설정해야 한다. 나중에는 운영자가 등록한 DB에 실행 중에 연결해야 하니, 지금 모양이 그때와도 같다.
 
-### 한 파일에 둔다
+### 층으로 나눈다 (ADR 0002)
 
-받기 → 꺼내기 → 쓰기를 `apply/listener/ChangeListener` 하나에 두었다. 처음 흐름에서는 흐름이 한눈에 보이는 게 낫다. 모듈 지도에 적은 `apply/domain`(변경 하나를 칸 매핑대로 바꾸기)은 칸 매핑을 저장하고 표가 여럿이 될 때 나눈다.
+처음에는 받기 → 꺼내기 → 쓰기를 `ChangeListener` 하나에 두었다. [ADR 0002](../adr/0002-hexagonal-inside-modules.md)에 따라 2026-12-08 넷으로 나눴다.
 
-리스너는 하위 패키지에 둔다. 다른 모듈이 부를 일이 없는 입구라서, 맨 위 패키지(공개)에 두지 않는다.
+```
+kafka/        @PrimaryAdapter    ChangeListener: Debezium 메시지 → Change. 에러 처리기(ErrorHandlerConfig)
+application/  @Application       ApplyChange(유스케이스), TargetTable(나가는 포트: 대상 표)
+domain/       @Application       Change(UPSERT/DELETE), RejectedByTargetException(거절)
+jdbc/         @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL. 제약 위반 → RejectedByTargetException
+```
+
+- Debezium 말(`payload`, `op` r/c/u/d, tombstone)은 kafka 어댑터에서 끝난다. 도메인은 "있게 하라(UPSERT)", "없게 하라(DELETE)"만 안다.
+- 값은 칸 이름 → 값(`Map`)으로 넘기고 타입은 JDBC 에 맡긴다. 원본 표를 실행 중에 고르니 칸을 필드로 만들 수 없다.
+- 리스너와 구현 클래스는 공개하지 않는다. 다른 모듈이 부를 일이 없다.
+- 칸 매핑은 아직 `JdbcTargetTable` 의 SQL 에 박혀 있다. 동작을 그대로 두고 옮기는 일이라 일부러 남겼다. 동기화 정의 B-2에서 도메인으로 가져간다.
+
+옮긴 뒤 같은 실험을 다시 했다.
+
+| 실험 | 옮기기 전 | 옮긴 뒤 |
+|---|---|---|
+| 넣기, 고치기, 지우기 | 대상에 그대로 | 같다 (305번 넣고 고침, 302번 지움) |
+| 가격 -1 (대상 `CHECK (price_won > 0)`) | 바로 거절, 뒤 행은 들어감, `rejected_change` 한 줄 | 같다 (303번 거절, 304번 들어감, `reason` 문구 같음) |
+| `verify()` | 층 검사 없음 | 통과 |
 
 ### 거절 기준: 행의 값 문제만 거절하고, 나머지는 버리지 않고 다시 한다
 
@@ -76,7 +94,7 @@ DELETE FROM item WHERE item_id = ?;
 
 가르는 것은 DB 에러 코드(SQLState)가 아니라 Spring 예외 종류다. Spring이 Postgres와 MySQL의 에러 코드를 같은 예외로 바꿔 주니, MySQL 대상이 와도 기준이 그대로다.
 
-- ① `DataIntegrityViolationException`
+- ① `DataIntegrityViolationException`. jdbc 어댑터가 도메인 예외 `RejectedByTargetException` 으로 바꿔 던지고, 에러 처리기는 그것만 본다
 - ② `DataAccessResourceFailureException`, `TransientDataAccessException`
 - ③ `BadSqlGrammarException`
 
@@ -168,7 +186,7 @@ B의 로그:
 
 ## 7. 거절 기준을 넣은 뒤
 
-에러 처리기를 바꿨다(`apply/listener/ErrorHandlerConfig`). Spring Boot는 `CommonErrorHandler` 빈을 찾아 리스너에 끼워 주니 리스너 코드는 그대로다.
+에러 처리기를 바꿨다(지금은 `apply/kafka/ErrorHandlerConfig`). Spring Boot는 `CommonErrorHandler` 빈을 찾아 리스너에 끼워 주니 리스너 코드는 그대로다.
 
 - `DataIntegrityViolationException`(①)은 다시 하지 않고 바로 그만둔다. 그만둘 때 부르는 곳(recoverer)에서 지금은 `거절` 로그만 남긴다.
 - 그 밖의 에러는 5초 쉬고 끝없이 다시 한다. 실제 간격은 접속 대기 30초를 더해 35초쯤이다.

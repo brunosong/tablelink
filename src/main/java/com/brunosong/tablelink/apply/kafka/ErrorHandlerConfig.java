@@ -1,13 +1,13 @@
-package com.brunosong.tablelink.apply.listener;
+package com.brunosong.tablelink.apply.kafka;
 
 import com.brunosong.tablelink.apply.ChangeRejected;
+import com.brunosong.tablelink.apply.domain.RejectedByTargetException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.NestedExceptionUtils;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.backoff.FixedBackOff;
@@ -16,7 +16,7 @@ import java.time.Instant;
 
 // 거절 기준 대로 대상에 쓰다 난 에러를 처리한다.
 @Configuration
-public class ErrorHandlerConfig {
+class ErrorHandlerConfig {
 
     private static final Logger log = LoggerFactory.getLogger(ErrorHandlerConfig.class);
 
@@ -37,7 +37,7 @@ public class ErrorHandlerConfig {
                 new FixedBackOff(5_000L, FixedBackOff.UNLIMITED_ATTEMPTS));
 
         // 1. 행의 값 문제 : 다시 해도 안 되니 바로 그만두고 위의 로그로 보낸다.
-        handler.addNotRetryableExceptions(DataIntegrityViolationException.class);
+        handler.addNotRetryableExceptions(RejectedByTargetException.class);
         return handler;
     }
 
