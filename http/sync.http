@@ -1,4 +1,4 @@
-### 동기화 만들기: 원본 product → 대상 item (201, 만든 id 가 돌아온다)
+### 동기화 만들기: 원본 product → 대상 item (201, 만든 id 가 돌아온다. 한 번 더 보내면 400, 불변식 3)
 POST http://localhost:8085/syncs
 Content-Type: application/json
 

@@ -14,4 +14,7 @@ public interface SyncRepository {
 
     // 지금은 원본 표 하나에 동기화 하나다 (C 에서 동기화마다 토픽을 나누면 바뀐다)
     Optional<Sync> findBySourceTable(String sourceTable);
+
+    // 대상 표 하나에는 동기화가 하나뿐이다 (불변식 3). 만들기 전에 이미 있는지 묻는다
+    boolean existsByTargetTable(String targetTable);
 }

@@ -28,4 +28,10 @@ class JpaSyncRepository implements SyncRepository {
     public Optional<Sync> findBySourceTable(String sourceTable) {
         return jpaRepository.findBySourceTable(sourceTable).map(SyncJpaEntity::toDomain);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean existsByTargetTable(String targetTable) {
+        return jpaRepository.existsByTargetTable(targetTable);
+    }
 }

@@ -8,4 +8,6 @@ import java.util.Optional;
 interface SyncJpaRepository extends JpaRepository<SyncJpaEntity, Long> {
 
     Optional<SyncJpaEntity> findBySourceTable(String sourceTable);
+
+    boolean existsByTargetTable(String targetTable);
 }

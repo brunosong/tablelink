@@ -1,0 +1,52 @@
+package com.brunosong.tablelink.sync.application;
+
+import com.brunosong.tablelink.sync.ColumnMapping;
+import com.brunosong.tablelink.sync.domain.Sync;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CreateSyncServiceTest {
+
+    // 확인하는 것: 같은 대상 표로 두 번째 동기화를 만들면 막고, 저장하지 않는다 (불변식 3)
+    @Test
+    void 같은_대상_표로는_두_번_만들_수_없다() {
+        // 준비 : DB 대신 메모리에 담는 가짜 저장소를 끼운다. 포트 덕분에 Spring, DB 없이 돈다
+        FakeSyncRepository repository = new FakeSyncRepository();
+        CreateSyncService service = new CreateSyncService(repository);
+        List<ColumnMapping> columnMappings = List.of(new ColumnMapping("id", "item_id"));
+
+        // 실행 : 첫 번째는 만들어진다.
+        service.create("public.product", "item", "item_id", columnMappings);
+
+        // 확인 : 두 번째는 예외가 나고, 저장된 것은 여전히 하나다
+        assertThrows(IllegalArgumentException.class,
+                () -> service.create("public.product", "item", "item_id", columnMappings));
+        assertEquals(1, repository.saved.size());
+    }
+
+    // 가짜 저장소: 저장한 동기화를 목록에 담기만 한다
+    static class FakeSyncRepository implements SyncRepository {
+        final List<Sync> saved = new ArrayList<>();
+
+        @Override
+        public Sync save(Sync sync) {
+            saved.add(sync);
+            return sync;
+        }
+
+        @Override
+        public Optional<Sync> findBySourceTable(String sourceTable) {
+            return Optional.empty();   // 이 테스트에서는 쓰지 않는다
+        }
+
+        @Override
+        public boolean existsByTargetTable(String targetTable) {
+            return saved.stream().anyMatch(s -> s.getTargetTable().equals(targetTable));
+        }
+    }
+}
