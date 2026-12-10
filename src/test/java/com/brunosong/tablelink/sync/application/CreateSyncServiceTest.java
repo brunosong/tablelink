@@ -45,6 +45,11 @@ class CreateSyncServiceTest {
         }
 
         @Override
+        public Optional<Sync> findById(Long id) {
+            return Optional.empty();   // 이 테스트에서는 쓰지 않는다
+        }
+
+        @Override
         public boolean existsByTargetTable(String targetTable) {
             return saved.stream().anyMatch(s -> s.getTargetTable().equals(targetTable));
         }

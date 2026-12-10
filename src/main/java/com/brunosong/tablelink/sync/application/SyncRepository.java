@@ -17,4 +17,6 @@ public interface SyncRepository {
 
     // 대상 표 하나에는 동기화가 하나뿐이다 (불변식 3). 만들기 전에 이미 있는지 묻는다
     boolean existsByTargetTable(String targetTable);
+
+    Optional<Sync> findById(Long id);
 }

@@ -34,4 +34,10 @@ class JpaSyncRepository implements SyncRepository {
     public boolean existsByTargetTable(String targetTable) {
         return jpaRepository.existsByTargetTable(targetTable);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Sync> findById(Long id) {
+        return jpaRepository.findById(id).map(SyncJpaEntity::toDomain);
+    }
 }

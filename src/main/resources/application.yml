@@ -34,6 +34,14 @@ tablelink:
     url: jdbc:postgresql://localhost:35432/target
     username: tablelink
     password: ${TARGET_POSTGRES_PASSWORD}
+  connect:
+    url: http://localhost:8083
+  # Kafka Connect 가 원본 DB 에 붙을 때 쓰는 값. Connect 는 컨테이너 안이라 호스트가 source-postgres 다
+  source:
+    hostname: source-postgres
+    port: 5432
+    dbname: source
+    username: tablelink
 
 # 실행되는 SQL 을 로그로 본다
 logging:
