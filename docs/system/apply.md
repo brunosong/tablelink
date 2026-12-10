@@ -1,7 +1,7 @@
 # 반영
 
 > 시스템 설계. [모듈 지도](module-map.md)의 `apply` 모듈이 하는 일을 처음 흐름(원본 `product` → 대상 `item`)으로 만들고 정한 것을 적는다.
-> 상태: 처음 흐름 끝 (2026-12-05), 거절·대상 꺼짐 실험, 거절 기준 적용, 거절된 변경 남기기 (2026-12-06). 칸 매핑은 아직 코드에 박혀 있다. 용어는 [용어집](../domain/glossary.md)을 따른다.
+> 상태: 처음 흐름 끝 (2026-12-05), 거절·대상 꺼짐 실험, 거절 기준 적용, 거절된 변경 남기기 (2026-12-06), 저장된 칸 매핑으로 반영 (2026-12-10, 8장). 용어는 [용어집](../domain/glossary.md)을 따른다.
 
 ## 한 줄로
 
@@ -24,14 +24,16 @@ Connect와 앱은 Kafka를 사이에 두고 서로를 모른다. 앱이 꺼져 �
 | 값이 `null` (tombstone) | 건너뛴다 | Kafka에게 하는 말이라 반영할 것이 없다 (아래 3장) |
 | 그 밖의 `op` (`t` 등) | 로그만 남긴다 | 지금 원본 설정에서는 오지 않는다 |
 
-칸 매핑은 지금 코드에 박아 두었다: `id → item_id`, `name → title`, `price → price_won`.
+칸 매핑은 앱 DB에 저장된 동기화에서 읽는다(8장). 지금 동기화의 매핑 `id → item_id`, `name → title`, `price → price_won` 으로 만들어지는 SQL은 이렇다.
 
 ```sql
-INSERT INTO item (item_id, title, price_won) VALUES (?, ?, ?)
-ON CONFLICT (item_id) DO UPDATE SET title = EXCLUDED.title, price_won = EXCLUDED.price_won;
+INSERT INTO "item" ("item_id", "title", "price_won") VALUES (?, ?, ?)
+ON CONFLICT ("item_id") DO UPDATE SET "title" = EXCLUDED."title", "price_won" = EXCLUDED."price_won";
 
-DELETE FROM item WHERE item_id = ?;
+DELETE FROM "item" WHERE "item_id" = ?;
 ```
+
+`EXCLUDED` 는 "넣으려다 충돌해서 못 넣은 행"이다. 없으면 넣고, 있으면 그 행의 새 값으로 고친다. 한 문장이라 사이에 다른 쓰기가 끼지 않는다.
 
 메시지는 키와 값 모두 `{"schema": ..., "payload": ...}` 로 감싸여 온다(Connect의 JSON 변환기 기본값). 쓰는 것은 `payload` 뿐이다. 메시지마다 `schema` 가 붙어 무겁지만, 끄려면 커넥터 설정을 바꿔야 해서 지금은 그대로 둔다.
 
@@ -64,14 +66,14 @@ DELETE FROM item WHERE item_id = ?;
 ```
 kafka/        @PrimaryAdapter    ChangeListener: Debezium 메시지 → Change. 에러 처리기(ErrorHandlerConfig)
 application/  @Application       ApplyChange(유스케이스), TargetTable(나가는 포트: 대상 표)
-domain/       @Application       Change(UPSERT/DELETE), RejectedByTargetException(거절)
+domain/       @Application       Change(UPSERT/DELETE, 칸 매핑대로 바꾸기), RejectedByTargetException·NoSyncException(거절)
 jdbc/         @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL. 제약 위반 → RejectedByTargetException
 ```
 
 - Debezium 말(`payload`, `op` r/c/u/d, tombstone)은 kafka 어댑터에서 끝난다. 도메인은 "있게 하라(UPSERT)", "없게 하라(DELETE)"만 안다.
 - 값은 칸 이름 → 값(`Map`)으로 넘기고 타입은 JDBC 에 맡긴다. 원본 표를 실행 중에 고르니 칸을 필드로 만들 수 없다.
 - 리스너와 구현 클래스는 공개하지 않는다. 다른 모듈이 부를 일이 없다.
-- 칸 매핑은 아직 `JdbcTargetTable` 의 SQL 에 박혀 있다. 동작을 그대로 두고 옮기는 일이라 일부러 남겼다. 동기화 정의 B-2에서 도메인으로 가져간다.
+- 칸 매핑은 옮길 때 `JdbcTargetTable` 의 SQL 에 박아 둔 채로 두었다가, B-2에서 저장된 동기화에서 읽게 했다(8장).
 
 옮긴 뒤 같은 실험을 다시 했다.
 
@@ -89,7 +91,8 @@ jdbc/         @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL. 제약 �
 |---|---|---|---|---|
 | ① 행의 값 | 제약 위반(5장), 값이 너무 김 | 안 됨 | 아니오, 그 행만 | **거절된 변경으로 남기고 다음 행으로** |
 | ② 대상 접속 | DB 꺼짐, 타임아웃(6장) | 기다리면 됨 | 예 | 버리지 않고 다시 한다 |
-| ③ 대상 표 모양 | 운영자가 대상 표에서 칸을 지움 | 안 됨 | 예 | 지금은 ②처럼 다시 한다 |
+| ③ 대상 표 모양 | 운영자가 대상 표에서 칸을 지움, 매핑의 칸 이름이 대상에 없음 | 안 됨 | 예 | 지금은 ②처럼 다시 한다 |
+| ④ 동기화 없음 | 동기화를 지웠는데 그 원본 표의 변경이 옴 (8장) | 안 됨 | 그 원본 표 전부 | **거절된 변경으로 남기고 다음 행으로** |
 | 그 밖의 모르는 에러 | | 모름 | 모름 | ②처럼 다시 한다 |
 
 가르는 것은 DB 에러 코드(SQLState)가 아니라 Spring 예외 종류다. Spring이 Postgres와 MySQL의 에러 코드를 같은 예외로 바꿔 주니, MySQL 대상이 와도 기준이 그대로다.
@@ -97,6 +100,7 @@ jdbc/         @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL. 제약 �
 - ① `DataIntegrityViolationException`. jdbc 어댑터가 도메인 예외 `RejectedByTargetException` 으로 바꿔 던지고, 에러 처리기는 그것만 본다
 - ② `DataAccessResourceFailureException`, `TransientDataAccessException`
 - ③ `BadSqlGrammarException`
+- ④ 유스케이스가 던지는 도메인 예외 `NoSyncException`
 
 고른 이유:
 - **확실히 행의 문제인 것만 거절한다.** ②를 거절로 남기면 DB가 1분 꺼진 동안의 변경 수천 개가 거절된 변경으로 쌓인다. 모르는 에러는 잃지 않는 쪽으로 둔다.
@@ -248,10 +252,83 @@ a에서 사라진 이유: 받는 쪽은 내보낸 트랜잭션이 커밋된 **�
 
 실패한 송장까지 지우면 앞의 구멍이 다시 열리는데, `delete` 는 끝난 것만 지운다.
 
-## 8. 아직 안 한 것
+## 8. 저장된 칸 매핑으로 반영 (B-2, 2026-12-10)
+
+반영이 코드에 박힌 칸 매핑 대신, 만들기 API로 앱 DB에 저장한 동기화의 칸 매핑을 쓴다.
+
+```
+ChangeListener      메시지의 source 에서 원본 표 이름(public.product), Change 는 원본 칸 이름 {id, name, price}
+      ▼
+ApplyChangeService  ① sync 의 SyncMappings 에 원본 표 이름으로 묻는다 → 대상 표, 칸 매핑
+                    ② change.mappedBy(칸 매핑) → 대상 칸 이름 {item_id, title, price_won}   ← 이름이 바뀌는 곳은 여기 하나
+      ▼
+JdbcTargetTable     표·키·행의 이름으로 SQL 을 만든다. 이름은 따옴표로 감싸고 값은 ? 로 넘긴다
+```
+
+고른 것:
+- **칸 이름 바꾸기는 도메인(`Change.mappedBy`)에 둔다.** 반영의 업무 규칙이다. `Change` 는 값 객체(record)라서 고치지 않고 새 `Change` 를 돌려준다. 원본 칸 이름의 변경이 그대로 남아, 두 번 불려도 결과가 같다.
+- **지우기의 키도 바꾼다.** 원본 키 `{id: 5}` 를 대상 키 `{item_id: 5}` 로. 가장 놓치기 쉬워 테스트(`ChangeTest`)를 이것 하나로 했다.
+- **원본 표 이름은 토픽 이름이 아니라 메시지의 `source` 에서 꺼낸다.** 토픽 이름은 커넥터 설정으로 바뀔 수 있다.
+- **sync 가 공개한 `SyncMappings` 를 유스케이스가 바로 부른다.** apply 안에 포트를 하나 더 두면 넘겨주기만 하는 클래스가 된다.
+- **메시지마다 앱 DB에서 칸 매핑을 읽는다.** 캐시는 두지 않았다. 덕분에 매핑을 고치면 멈춰 있던 메시지가 다음 재시도에서 바로 풀린다(아래 B2-4a).
+
+| | 한 것 | 결과 |
+|---|---|---|
+| B2-3 | 원본에서 310번 넣기(1200) → 고치기(1500) → 지우기 | 대상에 생김 → 1500으로 고쳐짐 → 사라짐. 거절 없음, lag 0 |
+
+### 이름에 SQL 조각을 넣으면 (주입)
+
+JDBC의 `?` 는 값에만 쓸 수 있고 표·칸 이름에는 못 쓴다. 이름은 문자열로 붙는데, 그 이름이 운영자 입력(만들기 API)에서 온다. 칸 이름을 `item_id = item_id OR item_id` 로 한 동기화를 API로 만들고(201로 통과) 원본에서 한 줄을 지웠다.
+
+| | 바꾸기 전 (이름을 그대로 붙임) | A: 따옴표로 감쌈 | A + B: 만들 때 이름 검사 |
+|---|---|---|---|
+| 만들기 API | 201 | 201 | **400** |
+| 원본에서 지운 것 | 304 한 줄 | 307 한 줄 | |
+| 실행된 SQL | `DELETE FROM item WHERE item_id = item_id OR item_id = ?` | `DELETE FROM "item" WHERE "item_id = item_id OR item_id" = ?` | |
+| 대상 `item` | 7줄 → **0줄** | 7줄 그대로 | |
+| 반영 | 조용히 성공, 거절 없음, lag 0 | "그런 칸 없음" 에러, 5초마다 재시도 | |
+
+동기화를 정상 매핑으로 다시 만들자, A에서 멈춰 있던 307 지우기가 다음 재시도에서 통과했다(lag 0).
+
+두 겹으로 막는다.
+
+| 겹 | 자리 | 하는 일 |
+|---|---|---|
+| A 마지막 | `JdbcTargetTable.quote` | 이름을 `"` 로 감싸고 안의 `"` 는 `""` 로. 이름이 어디서 왔든 SQL로 읽히지 않는다 |
+| B 앞문 | `Sync` 생성자 | 대상 표·칸 이름은 소문자 영문, 숫자, `_` 만. 이상한 이름은 만들 때 400 |
+
+감수한 것:
+- **따옴표를 쓰면 Postgres가 대소문자를 구분한다.** B를 소문자만 받게 한 이유다. 대문자·한글 이름을 쓰는 대상 표는 지금 연결할 수 없다. DB 등록이 생기면 대상의 실제 칸 목록과 맞춰 보는 방식으로 바꾼다.
+- **스키마가 붙은 대상 표(`public.item`)는 안 된다.** 감싸면 표 하나의 이름으로 읽힌다.
+- **따옴표와 upsert 문법은 Postgres 것이다.** MySQL은 백틱(`` ` ``)과 `ON DUPLICATE KEY UPDATE` 를 쓴다. MySQL 대상은 `TargetTable` 의 구현을 하나 더 두는 쪽으로 간다.
+
+### 동기화가 없으면
+
+처음에는 동기화가 없으면 `IllegalStateException` 을 던졌다. 거절이 아니라서 에러 처리기가 끝없이 다시 했다.
+
+| | 한 것 | 바꾸기 전 | 바꾼 뒤 (`NoSyncException` 을 거절로) |
+|---|---|---|---|
+| 1 | 동기화를 지우고 원본 풀 10번 가격을 950으로 | lag 1에서 멈춤. 그 뒤 변경도 모두 멈춤 | `rejected_change` 에 한 줄, lag 0 |
+| 2 | 동기화를 다시 만들고 990으로 | | 대상 10번이 990 |
+
+계속 다시 하기(뒤의 변경이 모두 멈춤), 건너뛰기(조용히 버림) 대신 거절로 남겼다. 잃지 않고, 운영자 눈에 보이고, 반영은 계속 흐른다.
+
+감수한 것: 동기화를 지워도 커넥터는 그대로라, 그 원본 표가 바뀔 때마다 거절이 쌓인다. 동기화를 지울 때 커넥터도 지우는 일(지우기 기능)에서 막는다.
+
+`RejectedByTargetException` 을 다시 쓰지 않았다. 대상까지 가지도 않았는데 "대상이 거절했다"고 남으면 `rejected_change` 를 읽는 사람이 헷갈린다.
+
+### 원인을 모르고 넘어간 것
+
+B2-2를 앱으로 시험할 때 309번 넣기에서 반영이 멈췄고, 그동안 대상에 쓴 수가 0이었다. 앱 로그를 보지 않고 넘어가서 원인은 모른다(짐작: 고치기 전 코드로 앱이 떠 있었다). B2-3에서 그 코드가 통째로 바뀐 뒤 앱을 다시 켜자 309번이 반영됐다.
+
+## 9. 아직 안 한 것
 
 - **앱을 켜지 않아도 다시 보내기.** 지금은 앱을 다시 켤 때만 남은 이벤트를 다시 보낸다.
 - **거절된 변경 다시 넣기.** 원인을 고친 뒤 남긴 메시지를 다시 반영한다.
-- **칸 매핑 저장.** 토픽 이름, 대상 표, 칸 짝이 코드에 박혀 있다. 동기화 정의에서 앱 DB에 저장하고 `sync` 에서 읽어 온다.
+- **토픽 이름.** 리스너가 듣는 토픽 `tablelink.public.product` 는 아직 코드에 박혀 있다. 동기화를 시작할 때 커넥터를 만들면서 정해진다.
+- **원본 하나, 대상 여럿.** `findBySourceTable` 은 하나만 돌려준다. 원본 하나를 여러 대상에 보내는 동기화가 생기면 목록으로 바꾼다.
+- **`DRAFT` 도 반영한다.** 시작 기능이 없어서다. 시작·멈춤을 만들면 `RUNNING` 만 반영한다.
+- **원본 키와 대상 키가 어긋날 때.** 원본 기본 키를 대상 기본 키가 아닌 칸에 짝지으면 `ON CONFLICT` 칸이 어긋난다. 만들 때 검사할 일이다.
+- **③ 대상 표 모양 문제는 여전히 끝없이 다시 한다.** 동기화를 `FAILED` 로 멈추는 일은 동기화 상태를 만들 때 한다.
 - **MySQL 대상.** upsert 문법이 다르다(Postgres `ON CONFLICT`, MySQL `ON DUPLICATE KEY UPDATE`). 대상 DB 종류마다 SQL을 만드는 곳이 필요하다.
 - **초기 복사 끝 알리기.** 마지막 `r` 메시지에 `snapshot=last` 가 붙는다. 이걸 보고 `SNAPSHOTTING` → `RUNNING` 을 누가 알릴지는 모듈 지도의 열린 문제로 남아 있다.

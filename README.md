@@ -20,7 +20,7 @@
 
 ## 로컬에서 돌려 보기
 
-지금은 원본 Postgres 표 하나(`product`)의 변경을 Debezium으로 Kafka까지 보내고, 앱이 칸 매핑대로 대상 Postgres 표(`item`)에 반영하는 데까지다. 칸 매핑은 아직 코드에 박혀 있다.
+지금은 원본 Postgres 표 하나(`product`)의 변경을 Debezium으로 Kafka까지 보내고, 앱이 저장된 동기화의 칸 매핑대로 대상 Postgres 표(`item`)에 반영하는 데까지다.
 
 ```bash
 cd infrastructure/docker-compose
@@ -67,11 +67,11 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 
 | 받은 메시지 | 대상 `item` 에 |
 |---|---|
-| `r`, `c`, `u` | `after` 를 upsert (`id → item_id`, `name → title`, `price → price_won`) |
-| `d` | 메시지 키의 `id` 로 지운다. 없어도 성공 |
+| `r`, `c`, `u` | `after` 를 칸 매핑대로 바꿔 upsert (예: `id → item_id`, `name → title`, `price → price_won`) |
+| `d` | 메시지 키를 대상 키 칸 이름으로 바꿔 지운다. 없어도 성공 |
 | 값이 `null`(tombstone) | 건너뛴다 |
 
-동기화 만들기: 앱을 켠 뒤 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다. 원본 표, 대상 표, 대상 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 칸 매핑이 대상 기본 키 칸을 채우지 않으면 400이다. 반영은 아직 이 칸 매핑을 읽지 않고 코드에 박힌 것을 쓴다.
+동기화 만들기: 앱을 켠 뒤 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다. 원본 표, 대상 표, 대상 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 칸 매핑이 대상 기본 키 칸을 채우지 않거나, 대상 표에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 칸 매핑을 읽는다. 원본 표에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
 
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 
