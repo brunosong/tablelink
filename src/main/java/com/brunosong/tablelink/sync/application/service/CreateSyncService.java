@@ -1,6 +1,8 @@
-package com.brunosong.tablelink.sync.application;
+package com.brunosong.tablelink.sync.application.service;
 
 import com.brunosong.tablelink.sync.ColumnMapping;
+import com.brunosong.tablelink.sync.application.port.in.CreateSync;
+import com.brunosong.tablelink.sync.application.port.out.SyncRepository;
 import com.brunosong.tablelink.sync.domain.Sync;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

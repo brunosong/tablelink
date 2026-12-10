@@ -1,4 +1,4 @@
-package com.brunosong.tablelink.sync.application;
+package com.brunosong.tablelink.sync.application.port.in;
 
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 

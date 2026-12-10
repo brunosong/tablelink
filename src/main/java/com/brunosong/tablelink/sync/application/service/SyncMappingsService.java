@@ -1,7 +1,8 @@
-package com.brunosong.tablelink.sync.application;
+package com.brunosong.tablelink.sync.application.service;
 
 import com.brunosong.tablelink.sync.SyncMapping;
 import com.brunosong.tablelink.sync.SyncMappings;
+import com.brunosong.tablelink.sync.application.port.out.SyncRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;

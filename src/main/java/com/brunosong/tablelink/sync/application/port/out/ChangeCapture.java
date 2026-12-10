@@ -1,4 +1,4 @@
-package com.brunosong.tablelink.sync.application;
+package com.brunosong.tablelink.sync.application.port.out;
 
 import com.brunosong.tablelink.sync.domain.Sync;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;

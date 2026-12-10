@@ -1,8 +1,8 @@
 package com.brunosong.tablelink.sync.web;
 
 import com.brunosong.tablelink.sync.ColumnMapping;
-import com.brunosong.tablelink.sync.application.CreateSync;
-import com.brunosong.tablelink.sync.application.ControlSync;
+import com.brunosong.tablelink.sync.application.port.in.ControlSync;
+import com.brunosong.tablelink.sync.application.port.in.CreateSync;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;

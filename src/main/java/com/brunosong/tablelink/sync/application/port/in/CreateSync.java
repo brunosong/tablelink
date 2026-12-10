@@ -1,4 +1,4 @@
-package com.brunosong.tablelink.sync.application;
+package com.brunosong.tablelink.sync.application.port.in;
 
 import com.brunosong.tablelink.sync.ColumnMapping;
 import com.brunosong.tablelink.sync.domain.Sync;

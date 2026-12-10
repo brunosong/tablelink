@@ -1,6 +1,6 @@
 package com.brunosong.tablelink.sync.connect;
 
-import com.brunosong.tablelink.sync.application.ChangeCapture;
+import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
 import com.brunosong.tablelink.sync.domain.Sync;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
