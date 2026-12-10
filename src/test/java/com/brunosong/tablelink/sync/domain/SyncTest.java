@@ -36,4 +36,20 @@ class SyncTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new Sync("public.product", "item", "item_id", injected));
     }
+
+    // 확인하는 것: 시작한 동기화는 멈추지 않고는 지울 수 없다. 흐르는 중에 지우면 커넥터와 슬롯이 남는다
+    @Test
+    void 시작한_동기화는_멈춰야_지울_수_있다() {
+        // 준비 : 동기화를 만들고 시작한다
+        Sync sync = new Sync("public.product", "item", "item_id",
+                List.of(new ColumnMapping("id", "item_id")));
+        sync.start();
+
+        // 실행과 확인 : 따라가는 중에는 지울 수 없다
+        assertThrows(IllegalStateException.class, sync::checkDeletable);
+
+        // 실행과 확인 : 멈추면 지울 수 있다 (예외가 나지 않는다)
+        sync.pause();
+        assertDoesNotThrow(sync::checkDeletable);
+    }
 }

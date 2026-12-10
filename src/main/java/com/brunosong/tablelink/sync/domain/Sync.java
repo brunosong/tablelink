@@ -53,6 +53,35 @@ public class Sync {
         }
     }
 
+    // 시작: 시작 전(DRAFT)인 것만 시작할 수 있다
+    public void start() {
+        changeStatus(SyncStatus.DRAFT, SyncStatus.RUNNING);
+    }
+
+    // 멈춤: 따라가는 중(RUNNING)인 것만 멈출 수 있다
+    public void pause() {
+        changeStatus(SyncStatus.RUNNING, SyncStatus.PAUSED);
+    }
+
+    // 다시 시작: 멈춘(PAUSED) 것만 다시 시작할 수 있다
+    public void resume() {
+        changeStatus(SyncStatus.PAUSED, SyncStatus.RUNNING);
+    }
+
+    // 지우기 전 검사: 따라가는 중에 지우면 커넥터와 원본 슬롯이 남는다. 먼저 멈춰야 한다
+    public void checkDeletable() {
+        if (status != SyncStatus.DRAFT && status != SyncStatus.PAUSED) {
+            throw new IllegalStateException("시작 전이거나 멈춘 동기화만 지울 수 있다. 지금: " + status);
+        }
+    }
+
+    private void changeStatus(SyncStatus from, SyncStatus to) {
+        if (status != from) {
+            throw new IllegalStateException(from + " 인 동기화만 " + to + " 로 바꿀 수 있다. 지금: " + status);
+        }
+        status = to;
+    }
+
     public Long getId() { return id; }
     public String getSourceTable() { return sourceTable; }
     public String getTargetTable() { return targetTable; }
