@@ -36,7 +36,7 @@ class KafkaConnectChangeCapture implements ChangeCapture {
 
     @Override
     public void start(Sync sync) {
-        String name = "tablelink_sync_" + sync.getId();
+        String name = connectorName(sync);
         Map<String, String> config = Map.ofEntries(
                 entry("connector.class", "io.debezium.connector.postgresql.PostgresConnector"),
                 entry("plugin.name", "pgoutput"),
@@ -57,5 +57,26 @@ class KafkaConnectChangeCapture implements ChangeCapture {
                 .body(Map.of("name", name, "config", config))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    @Override
+    public void pause(Sync sync) {
+        // PUT /connectors/{name}/pause : 커넥터를 멈춘다. 슬롯은 남아 그동안의 변경을 붙잡아 둔다
+        connect.put().uri("/connectors/{name}/pause", connectorName(sync))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    @Override
+    public void resume(Sync sync) {
+        // PUT /connectors/{name}/resume : 멈춘 자리(슬롯 위치)부터 다시 읽는다
+        connect.put().uri("/connectors/{name}/resume", connectorName(sync))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    // 커넥터·슬롯·publication 이름. 동기화마다 하나
+    private static String connectorName(Sync sync) {
+        return "tablelink_sync_" + sync.getId();
     }
 }

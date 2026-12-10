@@ -26,3 +26,14 @@ Content-Type: application/json
     { "sourceColumn": "price", "targetColumn": "price_won" }
   ]
 }
+
+### 동기화 시작 (커넥터를 만든다)
+POST http://localhost:8085/syncs/8/start
+
+
+### 동기화 일시정지
+POST http://localhost:8085/syncs/8/pause
+
+
+### 동기화 재시작
+POST http://localhost:8085/syncs/8/resume

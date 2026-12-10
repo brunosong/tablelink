@@ -2,7 +2,7 @@ package com.brunosong.tablelink.sync.web;
 
 import com.brunosong.tablelink.sync.ColumnMapping;
 import com.brunosong.tablelink.sync.application.CreateSync;
-import com.brunosong.tablelink.sync.application.StartSync;
+import com.brunosong.tablelink.sync.application.ControlSync;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
@@ -13,11 +13,11 @@ import java.util.List;
 class SyncController {
 
     private final CreateSync createSync;
-    private final StartSync startSync;
+    private final ControlSync controlSync;
 
-    SyncController(CreateSync createSync, StartSync startSync) {
+    SyncController(CreateSync createSync, ControlSync controlSync) {
         this.createSync = createSync;
-        this.startSync = startSync;
+        this.controlSync = controlSync;
     }
 
     @PostMapping("/syncs")
@@ -29,7 +29,17 @@ class SyncController {
 
     @PostMapping("/syncs/{id}/start")
     void start(@PathVariable Long id) {
-        startSync.start(id);
+        controlSync.start(id);
+    }
+
+    @PostMapping("/syncs/{id}/pause")
+    void pause(@PathVariable Long id) {
+        controlSync.pause(id);
+    }
+
+    @PostMapping("/syncs/{id}/resume")
+    void resume(@PathVariable Long id) {
+        controlSync.resume(id);
     }
 
     // 규칙을 어기면 400 과 이유를 돌려준다
