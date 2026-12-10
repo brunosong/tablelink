@@ -1,6 +1,7 @@
 package com.brunosong.tablelink.apply.application;
 
 import com.brunosong.tablelink.apply.domain.Change;
+import com.brunosong.tablelink.apply.domain.NoSyncException;
 import com.brunosong.tablelink.sync.SyncMapping;
 import com.brunosong.tablelink.sync.SyncMappings;
 import org.springframework.stereotype.Service;
@@ -18,9 +19,9 @@ class ApplyChangeService implements ApplyChange {
 
     @Override
     public void apply(String sourceTable, Change change) {
-        // 저장된 동기화에서 칸 매핑을 찾는다. 없을 때 어떻게 할지는 B2-5 에서 실험으로 정한다
+        // 저장된 동기화에서 칸 매핑을 찾는다. 없으면 반영할 곳을 모르니 거절로 남긴다
         SyncMapping mapping = syncMappings.findBySourceTable(sourceTable)
-                .orElseThrow(() -> new IllegalStateException("원본 표 " + sourceTable + " 에 동기화가 없다"));
+                .orElseThrow(() -> new NoSyncException(sourceTable));
 
         Change mapped = change.mappedBy(mapping.columnMappings());
 

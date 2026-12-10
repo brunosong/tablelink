@@ -1,6 +1,7 @@
 package com.brunosong.tablelink.apply.kafka;
 
 import com.brunosong.tablelink.apply.ChangeRejected;
+import com.brunosong.tablelink.apply.domain.NoSyncException;
 import com.brunosong.tablelink.apply.domain.RejectedByTargetException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +24,7 @@ class ErrorHandlerConfig {
     @Bean
     DefaultErrorHandler errorHandler(ApplicationEventPublisher events, TransactionTemplate tx) {
         DefaultErrorHandler handler = new DefaultErrorHandler(
-                // 다시 하기를 그만둘 때 부른다. 아래 설정으로는 1 행의 값 문제일 때만 온다
+                // 다시 하기를 그만둘 때 부른다. 아래 설정으로는 1 의 경우에만 온다
                 ((record, exception) -> {
                     String reason = NestedExceptionUtils.getMostSpecificCause(exception).getMessage();
                     log.warn("거절 key={}, cause={}", record.key(), reason);
@@ -36,8 +37,8 @@ class ErrorHandlerConfig {
                 // 2. 대상 접속 문제와 모르는 에러 : 5초 쉬고 끝없이 다시 한다. 버리지 않는다.
                 new FixedBackOff(5_000L, FixedBackOff.UNLIMITED_ATTEMPTS));
 
-        // 1. 행의 값 문제 : 다시 해도 안 되니 바로 그만두고 위의 로그로 보낸다.
-        handler.addNotRetryableExceptions(RejectedByTargetException.class);
+        // 1. 다시 해도 안 되는 것 : 행의 값 문제, 동기화가 없음. 바로 그만두고 위의 거절로 보낸다
+        handler.addNotRetryableExceptions(RejectedByTargetException.class, NoSyncException.class);
         return handler;
     }
 
