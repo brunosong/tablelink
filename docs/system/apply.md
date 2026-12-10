@@ -61,13 +61,15 @@ DELETE FROM "item" WHERE "item_id" = ?;
 
 ### 층으로 나눈다 (ADR 0002)
 
-처음에는 받기 → 꺼내기 → 쓰기를 `ChangeListener` 하나에 두었다. [ADR 0002](../adr/0002-hexagonal-inside-modules.md)에 따라 2026-12-08 넷으로 나눴다.
+처음에는 받기 → 꺼내기 → 쓰기를 `ChangeListener` 하나에 두었다. [ADR 0002](../adr/0002-hexagonal-inside-modules.md)에 따라 2026-12-08 넷으로 나눴다. 2026-12-10에 `application` 안을 `port/in`, `port/out`, `service` 로 다시 나눴다.
 
 ```
-kafka/        @PrimaryAdapter    ChangeListener: Debezium 메시지 → Change. 에러 처리기(ErrorHandlerConfig)
-application/  @Application       ApplyChange(유스케이스), TargetTable(나가는 포트: 대상 표)
-domain/       @Application       Change(UPSERT/DELETE, 칸 매핑대로 바꾸기), RejectedByTargetException·NoSyncException(거절)
-jdbc/         @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL. 제약 위반 → RejectedByTargetException
+kafka/                 @PrimaryAdapter    ChangeListener: Debezium 메시지 → Change. 에러 처리기(ErrorHandlerConfig)
+application/port/in/   @PrimaryPort       ApplyChange(유스케이스)
+application/port/out/  @SecondaryPort     TargetTable(나가는 포트: 대상 표)
+application/service/                      ApplyChangeService
+domain/                @Application       Change(UPSERT/DELETE, 칸 매핑대로 바꾸기), RejectedByTargetException·NoSyncException(거절)
+jdbc/                  @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL. 제약 위반 → RejectedByTargetException
 ```
 
 - Debezium 말(`payload`, `op` r/c/u/d, tombstone)은 kafka 어댑터에서 끝난다. 도메인은 "있게 하라(UPSERT)", "없게 하라(DELETE)"만 안다.

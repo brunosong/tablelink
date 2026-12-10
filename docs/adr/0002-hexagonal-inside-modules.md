@@ -50,7 +50,7 @@
 | | 방식 | 예 |
 |---|---|---|
 | 예제 틀 | 책과 예제 저장소의 폴더를 그대로 | `application/port/in/CreateSyncUseCase`, `adapter/out/persistence/SyncPersistenceAdapter` |
-| **도메인 말** | **폴더는 역할만큼만, 이름은 용어집의 말로** | `domain/Sync`, `application/CreateSync`, `application/SyncRepository`, `web/`, `persistence/` |
+| **도메인 말** | **이름은 용어집의 말로. 폴더는 역할만큼만** (2026-12-10에 `application` 안만 `port/in`, `port/out`, `service` 로 나눔) | `domain/Sync`, `application/port/in/CreateSync`, `application/port/out/SyncRepository`, `web/`, `persistence/` |
 
 ### 3. 모듈 안 경계를 지키는 것
 
@@ -61,21 +61,24 @@
 
 ## 결정
 
-**1-C, 2-도메인 말, 3-테스트.**
+**1-C, 2-도메인 말, 3-테스트.** 2는 2026-12-10에 `application` 안의 폴더만 예제 틀처럼 나눴다. 이름은 그대로 도메인 말이다(써 보며 알게 된 것).
 
 ### 모양 (모든 모듈 같음)
 
 ```
 <모듈>/                 공개: 다른 모듈이 부르는 들어오는 포트, 다른 모듈이 받는 이벤트, 공개 값
 ├── domain/             애그리거트, 값 객체, 업무 규칙. 프레임워크도 포트도 모른다
-├── application/        유스케이스(들어오는 포트)와 구현, 나가는 포트(interface) 모두. 흐름만 쓰고 규칙은 도메인에 맡긴다
+├── application/        흐름만 쓰고 규칙은 도메인에 맡긴다
+│   ├── port/in/        들어오는 포트(유스케이스 interface)    @PrimaryPort
+│   ├── port/out/       나가는 포트(interface) 모두            @SecondaryPort
+│   └── service/        유스케이스 구현. 공개하지 않는다
 ├── <들어오는 어댑터>/   web, kafka, event ...   @PrimaryAdapter
 └── <나가는 어댑터>/     persistence, jdbc, connect ...   @SecondaryAdapter
 ```
 
 | 모듈 | domain | application | 들어오는 어댑터 | 나가는 어댑터 |
 |---|---|---|---|---|
-| `sync` | `Sync`, `SyncStatus` | 동기화 만들기, `SyncRepository`(저장 포트) | `web` | `persistence`(JPA) |
+| `sync` | `Sync`, `SyncStatus` | 동기화 만들기·다루기, `SyncRepository`(저장 포트), `ChangeCapture`(변경 잡기 포트) | `web` | `persistence`(JPA), `connect`(Kafka Connect) |
 | `apply` | 변경 하나, 칸 매핑대로 바꾸기, 거절 | 변경 반영하기, 대상 표 쓰기 포트 | `kafka` | `jdbc` |
 | `operation` | `RejectedChange`, 저장 포트 | 거절된 변경 남기기 | `event` | `persistence`(JPA) |
 
@@ -167,3 +170,19 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 - **편했던 것:** 다른 모듈의 이벤트 모양(`ChangeRejected`)을 아는 곳이 event 어댑터 하나로 줄었다.
 - **짐이었던 것:** 저장 한 줄을 위해 유스케이스, 포트, JPA 엔티티, 옮겨 담기가 생겼다. "감수한 것"에 적은 얇은 모듈의 비용이 가장 크게 보인 곳이다.
 - **조심할 것:** 이벤트 기록은 받을 리스너를 클래스와 메서드 이름으로 적는다. 리스너를 옮기거나 이름을 바꾸기 전에 `event_publication` 에 끝나지 않은 기록이 없는지 본다.
+
+### application 을 port/in, port/out, service 로 나눴다 (2026-12-10)
+
+`application` 한 폴더에 들어오는 포트, 나가는 포트, 구현을 함께 두었다. sync 에 시작·멈춤(`ControlSync`, `ChangeCapture`)이 들어오자 파일이 일곱 개가 됐고, 이름만 보고는 어느 쪽 문인지 알 수 없었다. 새 코드를 칠 때마다 "이건 들어오는 쪽인가 나가는 쪽인가"를 파일을 열어 확인했다.
+
+| | 모양 | 판단 |
+|---|---|---|
+| A | `application/in`, `application/out`, 구현은 `application` 바로 아래 | 처음 골랐다. 방향 구분은 이것으로 충분하고 한 층이 적다 |
+| **B** | **`application/port/in`, `application/port/out`, `application/service`** | **써 보고 바꿨다.** 포트(문), 구현이 같은 높이에 나란히 서서 폴더 이름만으로 셋이 갈린다 |
+
+예제 틀을 그대로 옮기지 않겠다고 2에서 정했는데, 폴더는 결국 예제 틀(Hombergs)로 갔다. 그 모양이 왜 그렇게 생겼는지는 포트가 늘어 본 뒤에야 보였다. 이름은 그대로 도메인 말이다(`CreateSyncUseCase` 가 아니라 `CreateSync`). 세 모듈을 함께 옮겼고(1-C), `verify()` 와 테스트는 옮기기 전후 모두 통과했다.
+
+- **편했던 것:** 포트를 새로 만들 때 자리를 고민하지 않는다. 들어오면 `port/in`, 나가면 `port/out`.
+- **짐이었던 것:** 서비스가 `service` 패키지로 가서, package-private 서비스를 만드는 테스트도 같은 패키지로 따라가야 한다.
+- **가짜 저장소의 단점:** 유스케이스 테스트의 가짜 저장소(`FakeSyncRepository`)는 포트를 구현한다. 포트에 `findById` 가 늘자 그 테스트와 상관없는데도 컴파일이 깨져 함께 고쳤다. 포트 메서드가 늘수록 가짜도 늘어난다.
+- **표시가 빠져도 통과했다:** sync 의 `application` 에는 처음부터 `@Application` 표시(package-info)가 없었는데 `verify()` 는 계속 통과했다. 표시가 없는 패키지는 헥사고날 규칙이 어느 쪽으로도 보지 않아 검사할 것이 적었던 것으로 보인다(짐작). 이번에 넣었다. 표시를 빠뜨려도 테스트가 알려 주지 않는다는 뜻이라, 새 모듈을 만들 때 package-info 를 먼저 만든다.
