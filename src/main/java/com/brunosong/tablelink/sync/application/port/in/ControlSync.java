@@ -11,4 +11,6 @@ public interface ControlSync {
     void pause(Long syncId);
 
     void resume(Long syncId);
+
+    void delete(Long syncId);
 }

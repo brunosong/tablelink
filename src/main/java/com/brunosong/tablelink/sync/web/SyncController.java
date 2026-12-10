@@ -42,6 +42,11 @@ class SyncController {
         controlSync.resume(id);
     }
 
+    @DeleteMapping("/syncs/{id}")
+    void delete(@PathVariable Long id) {
+        controlSync.delete(id);
+    }
+
     // 규칙을 어기면 400 과 이유를 돌려준다
     @ExceptionHandler(IllegalArgumentException.class)
     ProblemDetail rejected(IllegalArgumentException e) {

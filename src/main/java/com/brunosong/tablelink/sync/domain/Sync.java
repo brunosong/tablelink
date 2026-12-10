@@ -75,6 +75,11 @@ public class Sync {
         }
     }
 
+    // 시작한 적이 있나. 있으면 원본 쪽에 커넥터·슬롯이 있어 지울 때 정리해야 한다
+    public boolean wasStarted() {
+        return status != SyncStatus.DRAFT;
+    }
+
     private void changeStatus(SyncStatus from, SyncStatus to) {
         if (status != from) {
             throw new IllegalStateException(from + " 인 동기화만 " + to + " 로 바꿀 수 있다. 지금: " + status);

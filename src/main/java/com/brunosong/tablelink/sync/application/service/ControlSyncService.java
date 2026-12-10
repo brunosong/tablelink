@@ -45,6 +45,17 @@ class ControlSyncService implements ControlSync {
         syncRepository.save(sync);   // RUNNING
     }
 
+    @Override
+    @Transactional
+    public void delete(Long syncId) {
+        Sync sync = find(syncId);
+        sync.checkDeletable();             // 시작 전이거나 멈춘 것만
+        if (sync.wasStarted()) {
+            changeCapture.remove(sync);    // 원본 쪽부터 치운다. 실패하면 앱 DB 의 동기화는 남아 다시 지울 수 있다
+        }
+        syncRepository.delete(sync);
+    }
+
     private Sync find(Long syncId) {
         return syncRepository.findById(syncId)
                 .orElseThrow(() -> new IllegalArgumentException("없는 동기화다: " + syncId));

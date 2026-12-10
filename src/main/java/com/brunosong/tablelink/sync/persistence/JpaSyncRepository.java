@@ -40,4 +40,10 @@ class JpaSyncRepository implements SyncRepository {
     public Optional<Sync> findById(Long id) {
         return jpaRepository.findById(id).map(SyncJpaEntity::toDomain);
     }
+
+    @Override
+    @Transactional
+    public void delete(Sync sync) {
+        jpaRepository.deleteById(sync.getId());   // 칸 매핑(sync_column_mapping)도 함께 지워진다
+    }
 }

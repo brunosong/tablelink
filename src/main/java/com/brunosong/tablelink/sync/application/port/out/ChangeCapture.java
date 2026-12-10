@@ -12,4 +12,6 @@ public interface ChangeCapture {
     void pause(Sync sync);    // 변경 잡기를 멈춘다. 그동안의 변경은 원본 DB 슬롯에 쌓인다
 
     void resume(Sync sync);   // 멈춘 자리부터 다시 잡는다
+
+    void remove(Sync sync);   // 변경 잡기를 정리한다 (커넥터, 슬롯, publication). 다시 이어 읽을 수 없다
 }

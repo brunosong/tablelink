@@ -19,4 +19,6 @@ public interface SyncRepository {
     boolean existsByTargetTable(String targetTable);
 
     Optional<Sync> findById(Long id);
+
+    void delete(Sync sync);
 }

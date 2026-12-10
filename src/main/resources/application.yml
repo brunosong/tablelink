@@ -42,6 +42,9 @@ tablelink:
     port: 5432
     dbname: source
     username: tablelink
+    # 여기부터는 앱이 원본 DB 에 붙을 때 쓰는 값 (슬롯·publication 지우기). 앱은 호스트에서 돌아 localhost:15432 다
+    jdbc-url: jdbc:postgresql://localhost:15432/source
+    password: ${SOURCE_DB_PASSWORD}
 
 # 실행되는 SQL 을 로그로 본다
 logging:

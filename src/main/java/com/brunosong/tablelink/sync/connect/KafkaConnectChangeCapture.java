@@ -3,7 +3,9 @@ package com.brunosong.tablelink.sync.connect;
 import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
 import com.brunosong.tablelink.sync.domain.Sync;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -21,17 +23,23 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     private final String port;
     private final String dbname;
     private final String username;
+    private final JdbcTemplate source;   // 슬롯·publication 을 지우려고 앱이 원본 DB 에 직접 붙는다
 
     KafkaConnectChangeCapture(@Value("${tablelink.connect.url}") String connectUrl,
                               @Value("${tablelink.source.hostname}") String hostname,
                               @Value("${tablelink.source.port}") String port,
                               @Value("${tablelink.source.dbname}") String dbname,
-                              @Value("${tablelink.source.username}") String username) {
+                              @Value("${tablelink.source.username}") String username,
+                              @Value("${tablelink.source.jdbc-url}") String jdbcUrl,
+                              @Value("${tablelink.source.password}") String password) {
         this.connect = RestClient.create(connectUrl);
         this.hostname = hostname;
         this.port = port;
         this.dbname = dbname;
         this.username = username;
+        // 원본 DB 연결은 빈으로 만들지 않는다. 빈으로 만들면 앱 DB 자동 설정이 꺼진다 (JdbcTargetTable 과 같다)
+        this.source = new JdbcTemplate(DataSourceBuilder.create()
+                .url(jdbcUrl).username(username).password(password).build());
     }
 
     @Override
@@ -73,6 +81,24 @@ class KafkaConnectChangeCapture implements ChangeCapture {
         connect.put().uri("/connectors/{name}/resume", connectorName(sync))
                 .retrieve()
                 .toBodilessEntity();
+    }
+
+    @Override
+    public void remove(Sync sync) {
+        String name = connectorName(sync);
+
+        // 1. DELETE /connectors/{name} : 커넥터를 지운다. 슬롯과 publication 은 남는다 (S-2a 에서 봄)
+        connect.delete().uri("/connectors/{name}", name)
+                .retrieve()
+                .toBodilessEntity();
+
+        // 2. 슬롯을 지운다. 남기면 아무도 안 읽는 WAL 을 원본 DB 가 계속 붙잡는다
+        //    있을 때만 지운다. 다시 지우기를 눌러도 에러가 나지 않게
+        source.query("SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = ?",
+                rs -> null, name);
+
+        // 3. publication 을 지운다. 이름은 우리가 만든 것(tablelink_sync_ + 숫자)이라 그대로 붙여도 된다
+        source.execute("DROP PUBLICATION IF EXISTS " + name);
     }
 
     // 커넥터·슬롯·publication 이름. 동기화마다 하나
