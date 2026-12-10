@@ -45,10 +45,13 @@ class ChangeListener {
 
         log.info("op={} key={}", op, key);
 
+        JsonNode source = value.get("source");   // 어디서 왔나: {"schema": "public", "table": "product", ...}
+        String sourceTable = source.get("schema").asString() + "." + source.get("table").asString();
+
         // r(처음 읽기), c(넣기), u(고치기)는 모두 "대상에 이 행이 있게 하라"다
         switch (op) {
-            case "r", "c", "u" -> applyChange.apply(Change.upsert(key, toColumns(value.get("after"))));
-            case "d" -> applyChange.apply(Change.delete(key));
+            case "r", "c", "u" -> applyChange.apply(sourceTable, Change.upsert(key, toColumns(value.get("after"))));
+            case "d" -> applyChange.apply(sourceTable, Change.delete(key));
             default -> log.info("아직 처리하지 않는 op={}", op);   // t(TRUNCATE) 등
         }
     }

@@ -16,7 +16,7 @@ import java.util.Map;
 @Component
 class JdbcTargetTable implements TargetTable {
 
-    // 칸 매핑(지금은 코드에 박아 둔다): product.id -> item_id, name -> title, price -> price_won
+    // 대상 표와 칸 이름은 아직 코드에 박아 둔다 (B2-3 에서 칸 매핑으로 만든다). 값은 칸 매핑을 거친 대상 칸 이름으로 꺼낸다
     // 이미 있으면 고치고 없으면 넣는다. 같은 메시지가 두 번 와도 결과가 같다
     private static final String UPSERT = """
                   INSERT INTO item (item_id, title, price_won) VALUES (?,?,?)
@@ -37,18 +37,18 @@ class JdbcTargetTable implements TargetTable {
     }
 
     @Override
-    public void upsert(Map<String, Object> row) {
+    public void upsert(String table, Map<String, Object> key, Map<String, Object> row) {
         try {
-            target.update(UPSERT, row.get("id"), row.get("name"), row.get("price"));
+            target.update(UPSERT, row.get("item_id"), row.get("title"), row.get("price_won"));
         } catch (DataIntegrityViolationException e) {
             throw rejected(e);
         }
     }
 
     @Override
-    public void delete(Map<String, Object> key) {
+    public void delete(String table, Map<String, Object> key) {
         try {
-            target.update(DELETE, key.get("id"));
+            target.update(DELETE, key.get("item_id"));
         } catch (DataIntegrityViolationException e) {
             throw rejected(e);
         }

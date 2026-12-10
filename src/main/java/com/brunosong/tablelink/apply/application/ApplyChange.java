@@ -7,5 +7,5 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 @PrimaryPort
 public interface ApplyChange {
 
-    void apply(Change change);
+    void apply(String sourceTable, Change change);   // 어느 원본 표의 변경인지 알아야 칸 매핑을 찾는다
 }

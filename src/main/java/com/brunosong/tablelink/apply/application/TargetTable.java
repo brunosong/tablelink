@@ -9,7 +9,8 @@ import java.util.Map;
 @SecondaryPort
 public interface TargetTable {
 
-    void upsert(Map<String, Object> row);   // 없으면 넣고 있으면 고친다
+    // key, row 는 대상 칸 이름 → 값이다
+    void upsert(String table, Map<String, Object> key, Map<String, Object> row);   // 없으면 넣고 있으면 고친다
 
-    void delete(Map<String, Object> key);   // 없는 행을 지워도 성공이다
+    void delete(String table, Map<String, Object> key);   // 없는 행을 지워도 성공이다
 }
