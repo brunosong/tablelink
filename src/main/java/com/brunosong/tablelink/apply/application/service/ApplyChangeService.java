@@ -1,5 +1,7 @@
-package com.brunosong.tablelink.apply.application;
+package com.brunosong.tablelink.apply.application.service;
 
+import com.brunosong.tablelink.apply.application.port.in.ApplyChange;
+import com.brunosong.tablelink.apply.application.port.out.TargetTable;
 import com.brunosong.tablelink.apply.domain.Change;
 import com.brunosong.tablelink.apply.domain.NoSyncException;
 import com.brunosong.tablelink.sync.SyncMapping;

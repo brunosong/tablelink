@@ -1,4 +1,4 @@
-package com.brunosong.tablelink.apply.application;
+package com.brunosong.tablelink.apply.application.port.in;
 
 import com.brunosong.tablelink.apply.domain.Change;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;

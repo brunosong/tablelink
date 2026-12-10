@@ -1,4 +1,4 @@
-package com.brunosong.tablelink.apply.application;
+package com.brunosong.tablelink.apply.application.port.out;
 
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 

@@ -1,6 +1,6 @@
 package com.brunosong.tablelink.apply.jdbc;
 
-import com.brunosong.tablelink.apply.application.TargetTable;
+import com.brunosong.tablelink.apply.application.port.out.TargetTable;
 import com.brunosong.tablelink.apply.domain.RejectedByTargetException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jdbc.DataSourceBuilder;

@@ -1,6 +1,6 @@
 package com.brunosong.tablelink.apply.kafka;
 
-import com.brunosong.tablelink.apply.application.ApplyChange;
+import com.brunosong.tablelink.apply.application.port.in.ApplyChange;
 import com.brunosong.tablelink.apply.domain.Change;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
