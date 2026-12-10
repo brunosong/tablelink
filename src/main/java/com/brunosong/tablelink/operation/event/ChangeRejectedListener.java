@@ -1,7 +1,7 @@
 package com.brunosong.tablelink.operation.event;
 
 import com.brunosong.tablelink.apply.ChangeRejected;
-import com.brunosong.tablelink.operation.application.RecordRejectedChange;
+import com.brunosong.tablelink.operation.application.port.in.RecordRejectedChange;
 import com.brunosong.tablelink.operation.domain.RejectedChange;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;

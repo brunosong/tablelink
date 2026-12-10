@@ -1,4 +1,4 @@
-package com.brunosong.tablelink.operation.application;
+package com.brunosong.tablelink.operation.application.port.in;
 
 import com.brunosong.tablelink.operation.domain.RejectedChange;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;

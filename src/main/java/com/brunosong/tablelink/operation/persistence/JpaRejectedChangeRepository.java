@@ -1,6 +1,6 @@
 package com.brunosong.tablelink.operation.persistence;
 
-import com.brunosong.tablelink.operation.application.RejectedChangeRepository;
+import com.brunosong.tablelink.operation.application.port.out.RejectedChangeRepository;
 import com.brunosong.tablelink.operation.domain.RejectedChange;
 import org.springframework.stereotype.Component;
 

@@ -1,5 +1,7 @@
-package com.brunosong.tablelink.operation.application;
+package com.brunosong.tablelink.operation.application.service;
 
+import com.brunosong.tablelink.operation.application.port.in.RecordRejectedChange;
+import com.brunosong.tablelink.operation.application.port.out.RejectedChangeRepository;
 import com.brunosong.tablelink.operation.domain.RejectedChange;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
