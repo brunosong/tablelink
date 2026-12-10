@@ -34,3 +34,11 @@ tablelink:
     url: jdbc:postgresql://localhost:35432/target
     username: tablelink
     password: ${TARGET_POSTGRES_PASSWORD}
+
+# 실행되는 SQL 을 로그로 본다
+logging:
+  level:
+    org.hibernate.SQL: debug                                   # JPA(앱 DB)가 만든 SQL
+    org.hibernate.orm.jdbc.bind: trace                         # 그 SQL 의 ? 에 들어간 값
+    org.springframework.jdbc.core.JdbcTemplate: debug          # 반영(대상 DB)이 만든 SQL
+    org.springframework.jdbc.core.StatementCreatorUtils: trace # 그 SQL 의 ? 에 들어간 값
