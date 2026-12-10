@@ -11,20 +11,11 @@ import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 // 나가는 포트 TargetTable 을 JdbcTemplate 으로 구현한다
 @Component
 class JdbcTargetTable implements TargetTable {
-
-    // 대상 표와 칸 이름은 아직 코드에 박아 둔다 (B2-3 에서 칸 매핑으로 만든다). 값은 칸 매핑을 거친 대상 칸 이름으로 꺼낸다
-    // 이미 있으면 고치고 없으면 넣는다. 같은 메시지가 두 번 와도 결과가 같다
-    private static final String UPSERT = """
-                  INSERT INTO item (item_id, title, price_won) VALUES (?,?,?)
-                  ON CONFLICT (item_id) DO UPDATE SET title = EXCLUDED.title, price_won = EXCLUDED.price_won
-                  """;
-
-    // 없는 행을 지워도 0행이 지워질 뿐 에러가 아니다. 두 번 와도 결과가 같다
-    private static final String DELETE = "DELETE FROM item WHERE item_id = ?";
 
     private final JdbcTemplate target;
 
@@ -38,8 +29,24 @@ class JdbcTargetTable implements TargetTable {
 
     @Override
     public void upsert(String table, Map<String, Object> key, Map<String, Object> row) {
+        // 예: INSERT INTO item (item_id, title, price_won) VALUES (?, ?, ?)
+        //     ON CONFLICT (item_id) DO UPDATE SET title = EXCLUDED.title, price_won = EXCLUDED.price_won
+        // 이미 있으면 고치고 없으면 넣는다. 같은 메시지가 두 번 와도 결과가 같다
+        String columns = String.join(", ", row.keySet());
+        String values = row.keySet().stream().map(c -> "?").collect(Collectors.joining(", "));
+        String conflict = String.join(", ", key.keySet());
+
+        String updates = row.keySet().stream()
+                .filter(c -> !key.containsKey(c))                 // 키 칸은 고치지 않는다
+                .map(c -> c + " = EXCLUDED." + c)
+                .collect(Collectors.joining(", "));
+
+        String onConflict = updates.isEmpty() ? "DO NOTHING" : "DO UPDATE SET " + updates;   // 키 칸만 매핑하면 고칠 칸이 없다
+
+        // 칸 이름을 그대로 SQL 에 붙인다. 위험한지는 B2-4 에서 실험한다
+        String sql = "INSERT INTO " + table + " (" + columns + ") VALUES (" + values + ") ON CONFLICT (" + conflict + ") " + onConflict;
         try {
-            target.update(UPSERT, row.get("item_id"), row.get("title"), row.get("price_won"));
+            target.update(sql, row.values().toArray());   // 값은 ? 로 넘긴다
         } catch (DataIntegrityViolationException e) {
             throw rejected(e);
         }
@@ -47,8 +54,11 @@ class JdbcTargetTable implements TargetTable {
 
     @Override
     public void delete(String table, Map<String, Object> key) {
+        // 예: DELETE FROM item WHERE item_id = ?
+        // 없는 행을 지워도 0행이 지워질 뿐 에러가 아니다. 두 번 와도 결과가 같다
+        String where = key.keySet().stream().map(c -> c + " = ?").collect(Collectors.joining(" AND "));
         try {
-            target.update(DELETE, key.get("item_id"));
+            target.update("DELETE FROM " + table + " WHERE " + where, key.values().toArray());
         } catch (DataIntegrityViolationException e) {
             throw rejected(e);
         }
