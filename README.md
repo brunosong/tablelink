@@ -14,6 +14,7 @@
 - [반영](docs/system/apply.md): Kafka의 변경을 칸 매핑대로 대상 표에 쓰기, tombstone, 두 번 받기 실험
 - [시작·멈춤·지우기](docs/system/sync-lifecycle.md): 앱이 커넥터를 만들고 멈추고 지우기, 슬롯이 남는 실험
 - [Debezium 따라 하기](docs/system/debezium-walkthrough.md): WAL, 복제 슬롯, publication, 커넥터, 메시지 모양을 한 단계씩
+- [동기화 화면](docs/ui/sync-screens.md): 목록과 만들기, 상태마다 되는 버튼, 칸 매핑에서 기본 키 고르기
 - [용어집](docs/domain/glossary.md)
 - [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
 - [ADR 0002](docs/adr/0002-hexagonal-inside-modules.md): 모듈 안도 헥사고날로 나누고, 그 경계를 테스트가 지킨다
