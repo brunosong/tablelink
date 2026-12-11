@@ -1,72 +1,79 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>동기화 - tablelink</title>
-    <link rel="stylesheet" th:href="@{/css/tablelink.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('동기화')}"></head>
 <body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
 <main>
-    <header>
-        <h1>동기화</h1>
-        <a class="button primary" th:href="@{/syncs/new}">+ 동기화 만들기</a>
+    <header class="page-header">
+        <div>
+            <h1>동기화</h1>
+            <p class="muted">원본 표의 변경을 칸 매핑대로 대상 표에 계속 따라가게 한다.</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/syncs/new}">+ 동기화 만들기</a>
     </header>
 
     <!-- 버튼을 누른 결과. 목록으로 돌아온 뒤 한 번만 보인다 -->
-    <p class="notice" th:if="${message}" th:text="${message}">동기화 9 — 멈췄다</p>
-    <p class="notice error" th:if="${error}" th:text="'⚠ ' + ${error}">⚠ 이유</p>
+    <div class="alert" th:if="${message}"><span class="alert-icon">✓</span><span th:text="${message}">동기화 9 — 멈췄다</span></div>
+    <div class="alert alert-error" th:if="${error}"><span class="alert-icon">!</span><span th:text="${error}">이유</span></div>
 
-    <p class="empty" th:if="${#lists.isEmpty(syncs)}">
-        아직 동기화가 없다. 만들기로 원본 표와 대상 표를 짝지어 보자.
-    </p>
+    <div class="card empty" th:if="${#lists.isEmpty(syncs)}">
+        <div class="empty-icon">⇄</div>
+        <h2>아직 동기화가 없다</h2>
+        <p class="muted">만들기로 원본 표와 대상 표를 짝지어 보자.</p>
+        <a class="btn btn-primary" th:href="@{/syncs/new}">+ 동기화 만들기</a>
+    </div>
 
-    <table th:unless="${#lists.isEmpty(syncs)}">
-        <thead>
-        <tr>
-            <th>#</th>
-            <th>원본 표</th>
-            <th></th>
-            <th>대상 표</th>
-            <th>칸 매핑</th>
-            <th>상태</th>
-            <th>할 수 있는 일</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="sync : ${syncs}">
-            <td th:text="${sync.id}">9</td>
-            <td><code th:text="${sync.sourceTable}">public.product</code></td>
-            <td class="arrow">→</td>
-            <td><code th:text="${sync.targetTable}">item</code></td>
-            <td th:text="${#lists.size(sync.columnMappings)}">3</td>
-            <!-- 상태는 코드 이름(RUNNING)이 아니라 운영자의 말로 보인다 -->
-            <td th:switch="${sync.status.name()}">
-                <span th:case="'DRAFT'" class="status draft">○ 시작 전</span>
-                <span th:case="'RUNNING'" class="status running">● 따라가는 중</span>
-                <span th:case="'PAUSED'" class="status paused">‖ 멈춤</span>
-            </td>
-            <!-- 지금 상태에서 되는 버튼만 (Sync.start, pause, resume, checkDeletable). 되는지는 서버가 다시 정한다 -->
-            <td class="actions">
-                <form th:if="${sync.status.name() == 'DRAFT'}" th:action="@{/syncs/{id}/start(id=${sync.id})}" method="post">
-                    <button>시작</button>
-                </form>
-                <form th:if="${sync.status.name() == 'RUNNING'}" th:action="@{/syncs/{id}/pause(id=${sync.id})}" method="post">
-                    <button>멈춤</button>
-                </form>
-                <form th:if="${sync.status.name() == 'PAUSED'}" th:action="@{/syncs/{id}/resume(id=${sync.id})}" method="post">
-                    <button>다시 시작</button>
-                </form>
-                <!-- 따라가는 중에는 지우기가 없다. 지우기만 한 번 더 묻고, 슬롯을 기다리는 몇 초 동안 다시 못 누르게 한다 -->
-                <form th:if="${sync.status.name() != 'RUNNING'}" th:action="@{/syncs/{id}/delete(id=${sync.id})}" method="post"
-                      onsubmit="if (!confirm('커넥터와 원본 DB 의 슬롯까지 지운다. 다시 이어 읽을 수 없다.')) return false;
-                                this.querySelector('button').disabled = true;
-                                this.querySelector('button').textContent = '지우는 중…';">
-                    <button class="danger">지우기</button>
-                </form>
-            </td>
-        </tr>
-        </tbody>
-    </table>
+    <div class="card" th:unless="${#lists.isEmpty(syncs)}">
+        <table class="table">
+            <thead>
+            <tr>
+                <th class="col-id">#</th>
+                <th>원본 표 → 대상 표</th>
+                <th>칸 매핑</th>
+                <th>상태</th>
+                <th class="col-actions"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="sync : ${syncs}">
+                <td class="col-id muted" th:text="${sync.id}">9</td>
+                <td>
+                    <div class="flow">
+                        <code class="chip" th:text="${sync.sourceTable}">public.product</code>
+                        <span class="flow-arrow">→</span>
+                        <code class="chip" th:text="${sync.targetTable}">item</code>
+                    </div>
+                </td>
+                <td class="muted" th:text="${#lists.size(sync.columnMappings)} + '개 짝'">3개 짝</td>
+                <!-- 상태는 코드 이름(RUNNING)이 아니라 운영자의 말로 보인다 -->
+                <td th:switch="${sync.status.name()}">
+                    <span th:case="'DRAFT'" class="badge badge-draft"><span class="dot"></span>시작 전</span>
+                    <span th:case="'RUNNING'" class="badge badge-running"><span class="dot pulse"></span>따라가는 중</span>
+                    <span th:case="'PAUSED'" class="badge badge-paused"><span class="dot"></span>멈춤</span>
+                </td>
+                <!-- 지금 상태에서 되는 버튼만 (Sync.start, pause, resume, checkDeletable). 되는지는 서버가 다시 정한다 -->
+                <td class="col-actions">
+                    <form th:if="${sync.status.name() == 'DRAFT'}" th:action="@{/syncs/{id}/start(id=${sync.id})}" method="post">
+                        <button class="btn btn-sm btn-primary">▶ 시작</button>
+                    </form>
+                    <form th:if="${sync.status.name() == 'RUNNING'}" th:action="@{/syncs/{id}/pause(id=${sync.id})}" method="post">
+                        <button class="btn btn-sm btn-outline">❚❚ 멈춤</button>
+                    </form>
+                    <form th:if="${sync.status.name() == 'PAUSED'}" th:action="@{/syncs/{id}/resume(id=${sync.id})}" method="post">
+                        <button class="btn btn-sm btn-primary">▶ 다시 시작</button>
+                    </form>
+                    <!-- 따라가는 중에는 지우기가 없다. 지우기만 한 번 더 묻고, 슬롯을 기다리는 몇 초 동안 다시 못 누르게 한다 -->
+                    <form th:if="${sync.status.name() != 'RUNNING'}" th:action="@{/syncs/{id}/delete(id=${sync.id})}" method="post"
+                          onsubmit="if (!confirm('커넥터와 원본 DB 의 슬롯까지 지운다. 다시 이어 읽을 수 없다.')) return false;
+                                    this.querySelector('button').disabled = true;
+                                    this.querySelector('button').textContent = '지우는 중…';">
+                        <button class="btn btn-sm btn-ghost-danger">지우기</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 </body>
 </html>
