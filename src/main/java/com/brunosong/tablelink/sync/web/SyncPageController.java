@@ -1,10 +1,12 @@
 package com.brunosong.tablelink.sync.web;
 
 import com.brunosong.tablelink.sync.application.port.in.ControlSync;
+import com.brunosong.tablelink.sync.application.port.in.CreateSync;
 import com.brunosong.tablelink.sync.application.port.in.FindSyncs;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -15,10 +17,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 class SyncPageController {
 
     private final FindSyncs findSyncs;
+    private final CreateSync createSync;
     private final ControlSync controlSync;
 
-    SyncPageController(FindSyncs findSyncs, ControlSync controlSync) {
+    SyncPageController(FindSyncs findSyncs, CreateSync createSync, ControlSync controlSync) {
         this.findSyncs = findSyncs;
+        this.createSync = createSync;
         this.controlSync = controlSync;
     }
 
@@ -27,6 +31,27 @@ class SyncPageController {
     String list(Model model) {
         model.addAttribute("syncs", findSyncs.findAll());
         return "syncs/list";
+    }
+
+    // 동기화 만들기 화면
+    @GetMapping("/syncs/new")
+    String newForm(Model model) {
+        model.addAttribute("form", SyncForm.empty());
+        return "syncs/new";
+    }
+
+    // 만들면 목록으로. 규칙에 걸리면(400 과 같은 경우) 입력을 그대로 두고 이유를 폼 아래에 보인다
+    @PostMapping("/syncs")
+    String create(@ModelAttribute("form") SyncForm form, Model model, RedirectAttributes redirect) {
+        try {
+            Long id = createSync.create(form.sourceTable(), form.targetTable(),
+                    form.targetKeyColumn(), form.columnMappings()).getId();
+            redirect.addFlashAttribute("message", "동기화 " + id + " — 만들었다. 칸 매핑을 보고 시작을 누른다");
+            return "redirect:/syncs";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());
+            return "syncs/new";
+        }
     }
 
     @PostMapping("/syncs/{id}/start")

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>동기화 만들기 - tablelink</title>
+    <link rel="stylesheet" th:href="@{/css/tablelink.css}">
+</head>
+<body>
+<main>
+    <header>
+        <h1>동기화 만들기</h1>
+    </header>
+
+    <!-- 표 이름은 지금은 직접 입력한다. DB 등록이 생기면 표 목록에서 고르기로 바꾼다 (docs/ui/sync-screens.md 4장) -->
+    <form class="card" th:action="@{/syncs}" th:object="${form}" method="post">
+        <label class="field">
+            <span>원본 표</span>
+            <input name="sourceTable" th:value="*{sourceTable}" placeholder="public.product" required>
+            <small>스키마.표</small>
+        </label>
+        <label class="field">
+            <span>대상 표</span>
+            <input name="targetTable" th:value="*{targetTable}" placeholder="item" required>
+            <small>소문자 영문, 숫자, _</small>
+        </label>
+
+        <h2>칸 매핑</h2>
+        <table class="mappings">
+            <thead>
+            <tr>
+                <th>기본 키</th>
+                <th>원본 칸</th>
+                <th></th>
+                <th>대상 칸</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody id="rows">
+            <!-- 짝 한 줄. 기본 키는 짝마다 붙은 동그라미로 고른다. 줄 번호(value)는 더하고 뺄 때 다시 매긴다 -->
+            <tr th:each="source, row : *{sourceColumn}">
+                <td class="key"><input type="radio" name="keyRow" th:value="${row.index}"
+                                       th:checked="${row.index == form.keyRow}" required></td>
+                <td><input name="sourceColumn" th:value="${source}" placeholder="id" required></td>
+                <td class="arrow">→</td>
+                <td><input name="targetColumn" th:value="${form.targetColumn[row.index]}" placeholder="item_id" required></td>
+                <td><button type="button" onclick="removeRow(this)">빼기</button></td>
+            </tr>
+            </tbody>
+        </table>
+        <button type="button" onclick="addRow()">+ 짝 더하기</button>
+
+        <!-- 서버 규칙에 걸리면 입력은 그대로 두고 이유를 여기에 -->
+        <p class="notice error" th:if="${error}" th:text="'⚠ ' + ${error}">⚠ 이유</p>
+
+        <div class="buttons">
+            <a class="button" th:href="@{/syncs}">취소</a>
+            <button class="primary">만들기</button>
+        </div>
+    </form>
+</main>
+<script>
+    const rows = document.getElementById('rows');
+
+    // 마지막 줄을 본떠 빈 줄을 더한다
+    function addRow() {
+        const row = rows.lastElementChild.cloneNode(true);
+        row.querySelectorAll('input[type=text], input:not([type])').forEach(input => input.value = '');
+        row.querySelector('input[type=radio]').checked = false;
+        rows.appendChild(row);
+        renumber();
+    }
+
+    // 짝은 한 줄은 남긴다
+    function removeRow(button) {
+        if (rows.children.length === 1) return;
+        button.closest('tr').remove();
+        renumber();
+    }
+
+    // 동그라미의 값이 몇 번째 줄인지 가리키게 다시 매긴다
+    function renumber() {
+        [...rows.children].forEach((row, i) => row.querySelector('input[type=radio]').value = i);
+    }
+</script>
+</body>
+</html>
