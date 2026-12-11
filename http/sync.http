@@ -27,13 +27,16 @@ Content-Type: application/json
   ]
 }
 
-### 동기화 시작 (커넥터를 만든다)
-POST http://localhost:8085/syncs/8/start
+### 아래 넷의 id 는 만들기에서 돌려받은 값으로 바꾼다
 
+### 동기화 시작: 커넥터를 만든다 (DRAFT → RUNNING, 또 보내면 409)
+POST http://localhost:8085/syncs/9/start
 
-### 동기화 일시정지
-POST http://localhost:8085/syncs/8/pause
+### 동기화 멈춤 (RUNNING → PAUSED)
+POST http://localhost:8085/syncs/9/pause
 
+### 동기화 다시 시작 (PAUSED → RUNNING)
+POST http://localhost:8085/syncs/9/resume
 
-### 동기화 재시작
-POST http://localhost:8085/syncs/8/resume
+### 동기화 지우기: 멈춘 것만 (커넥터, 슬롯, publication 까지 지운다. 흐르는 중이면 409)
+DELETE http://localhost:8085/syncs/9

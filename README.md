@@ -12,6 +12,7 @@
 - [동기화 도메인](docs/domain/sync-model.md): 핵심·지원·일반 하위 도메인, 생애, 불변식
 - [모듈 지도](docs/system/module-map.md): 모듈 넷과 부르는 방향
 - [반영](docs/system/apply.md): Kafka의 변경을 칸 매핑대로 대상 표에 쓰기, tombstone, 두 번 받기 실험
+- [시작·멈춤·지우기](docs/system/sync-lifecycle.md): 앱이 커넥터를 만들고 멈추고 지우기, 슬롯이 남는 실험
 - [Debezium 따라 하기](docs/system/debezium-walkthrough.md): WAL, 복제 슬롯, publication, 커넥터, 메시지 모양을 한 단계씩
 - [용어집](docs/domain/glossary.md)
 - [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
@@ -27,7 +28,7 @@ cd infrastructure/docker-compose
 cp .env.example .env          # DB 비밀번호 넷을 정한다. .env 는 커밋하지 않는다
 docker compose up -d          # 원본 Postgres(15432), 앱 DB(25432), 대상 Postgres(35432)·MySQL(23306), Kafka(29092), Kafka Connect + Debezium(8083)
 
-# 커넥터 만들기. 원본 표 public.product 를 따라간다
+# 커넥터를 손으로 만들어 본다 (Debezium 따라 하기용). 앱을 쓸 때는 앱이 동기화마다 만든다(아래)
 curl -X POST -H "Content-Type: application/json" \
   --data @source-connector.json localhost:8083/connectors
 
@@ -55,10 +56,10 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-console-consumer.sh \
 
 ```bash
 cp src/main/resources/application-local-secret.yml.example src/main/resources/application-local-secret.yml
-# APP_DB_PASSWORD, TARGET_POSTGRES_PASSWORD 를 .env 의 값과 맞춘다. 이 파일은 커밋하지 않는다
+# APP_DB_PASSWORD, TARGET_POSTGRES_PASSWORD, SOURCE_DB_PASSWORD 를 .env 의 값과 맞춘다. 이 파일은 커밋하지 않는다
 
 ./gradlew test       # 모듈 경계 검사 (DB, Kafka 없이 돈다)
-./gradlew bootRun    # 8085. compose 의 app-postgres, kafka, target-postgres 가 떠 있어야 한다
+./gradlew bootRun    # 8085. compose 의 컨테이너가 모두 떠 있어야 한다 (지우기는 원본 DB 에도 붙는다)
 ```
 
 모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다.
@@ -72,6 +73,17 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | 값이 `null`(tombstone) | 건너뛴다 |
 
 동기화 만들기: 앱을 켠 뒤 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다. 원본 표, 대상 표, 대상 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 칸 매핑이 대상 기본 키 칸을 채우지 않거나, 대상 표에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 칸 매핑을 읽는다. 원본 표에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
+
+시작·멈춤·지우기도 같은 파일에 있다. 손으로 만든 커넥터(`tablelink-product`)가 있으면 먼저 지운다. 같은 표를 둘이 잡으면 변경이 두 번 온다.
+
+| 요청 | 상태 | 앱이 하는 일 |
+|---|---|---|
+| `POST /syncs/{id}/start` | `DRAFT` → `RUNNING` | 커넥터 `tablelink_sync_{id}` 를 만든다. 초기 복사부터 한다 |
+| `POST /syncs/{id}/pause` | `RUNNING` → `PAUSED` | 커넥터를 멈춘다. 그동안의 변경은 원본 슬롯에 쌓인다 |
+| `POST /syncs/{id}/resume` | `PAUSED` → `RUNNING` | 멈춘 자리부터 다시 읽는다 |
+| `DELETE /syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 동기화를 지운다 |
+
+할 수 없는 상태면 409다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
 
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 
