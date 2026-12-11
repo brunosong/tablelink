@@ -88,17 +88,41 @@ class KafkaConnectChangeCapture implements ChangeCapture {
         String name = connectorName(sync);
 
         // 1. DELETE /connectors/{name} : 커넥터를 지운다. 슬롯과 publication 은 남는다 (S-2a 에서 봄)
+        //    이미 없으면(404) 지운 것으로 본다. 앞선 지우기가 중간에 실패했어도 다시 누르면 이어서 지워진다
         connect.delete().uri("/connectors/{name}", name)
                 .retrieve()
+                .onStatus(status -> status.value() == 404, (request, response) -> { })
                 .toBodilessEntity();
 
         // 2. 슬롯을 지운다. 남기면 아무도 안 읽는 WAL 을 원본 DB 가 계속 붙잡는다
+        //    커넥터를 지워도 task 가 원본 DB 연결을 끊는 건 조금 뒤라, 슬롯이 놓일 때까지 기다린다
         //    있을 때만 지운다. 다시 지우기를 눌러도 에러가 나지 않게
+        waitUntilSlotReleased(name);
         source.query("SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = ?",
                 rs -> null, name);
 
         // 3. publication 을 지운다. 이름은 우리가 만든 것(tablelink_sync_ + 숫자)이라 그대로 붙여도 된다
         source.execute("DROP PUBLICATION IF EXISTS " + name);
+    }
+
+    // 슬롯을 쥔 연결이 끊길 때까지 0.5초마다 본다. 최대 10초
+    // 연결을 강제로 끊지(pg_terminate_backend) 않는다. 원본은 고객의 DB 다
+    private void waitUntilSlotReleased(String name) {
+        for (int i = 0; i < 20; i++) {
+            Boolean active = source.query("SELECT active FROM pg_replication_slots WHERE slot_name = ?",
+                    rs -> rs.next() && rs.getBoolean(1), name);
+            if (!Boolean.TRUE.equals(active)) {
+                return;   // 놓였거나 슬롯이 없다
+            }
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        // 409 로 돌려준다. 커넥터는 이미 지워졌으니 잠시 뒤 다시 지우면 이어서 지워진다
+        throw new IllegalStateException("슬롯 " + name + " 이 아직 쓰이고 있다. 잠시 뒤 다시 지운다");
     }
 
     // 커넥터·슬롯·publication 이름. 동기화마다 하나
