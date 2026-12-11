@@ -1,5 +1,5 @@
 ### 동기화 만들기: 원본 product → 대상 item (201, 만든 id 가 돌아온다. 한 번 더 보내면 400, 불변식 3)
-POST http://localhost:8085/syncs
+POST http://localhost:8085/api/syncs
 Content-Type: application/json
 
 {
@@ -14,7 +14,7 @@ Content-Type: application/json
 }
 
 ### 대상 기본 키(item_id)를 빼면 만들 수 없다 (400, 불변식 2)
-POST http://localhost:8085/syncs
+POST http://localhost:8085/api/syncs
 Content-Type: application/json
 
 {
@@ -30,13 +30,13 @@ Content-Type: application/json
 ### 아래 넷의 id 는 만들기에서 돌려받은 값으로 바꾼다
 
 ### 동기화 시작: 커넥터를 만든다 (DRAFT → RUNNING, 또 보내면 409)
-POST http://localhost:8085/syncs/9/start
+POST http://localhost:8085/api/syncs/9/start
 
 ### 동기화 멈춤 (RUNNING → PAUSED)
-POST http://localhost:8085/syncs/9/pause
+POST http://localhost:8085/api/syncs/9/pause
 
 ### 동기화 다시 시작 (PAUSED → RUNNING)
-POST http://localhost:8085/syncs/9/resume
+POST http://localhost:8085/api/syncs/9/resume
 
 ### 동기화 지우기: 멈춘 것만 (커넥터, 슬롯, publication 까지 지운다. 흐르는 중이면 409)
-DELETE http://localhost:8085/syncs/9
+DELETE http://localhost:8085/api/syncs/9

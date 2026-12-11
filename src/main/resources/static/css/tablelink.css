@@ -13,3 +13,9 @@ code { font-size: 13px; }
 .status.draft { color: #59636e; }
 .status.running { color: #1a7f37; }
 .status.paused { color: #9a6700; }
+.notice { padding: 10px 14px; background: #ddf4ff; border: 1px solid #b6e3ff; border-radius: 6px; }
+.notice.error { background: #fff1e5; border-color: #ffd8b5; }
+.actions form { display: inline; }
+button { font: inherit; font-size: 13px; padding: 4px 12px; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f8fa; cursor: pointer; }
+button.danger { color: #cf222e; }
+button:disabled { color: #8c959f; cursor: default; }

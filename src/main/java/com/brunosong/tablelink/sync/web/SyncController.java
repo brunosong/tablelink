@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// 화면용 API. 화면(SyncPageController)이 /syncs 를 쓰므로 API 는 /api 아래에 둔다
 @RestController
+@RequestMapping("/api/syncs")
 class SyncController {
 
     private final CreateSync createSync;
@@ -20,29 +22,29 @@ class SyncController {
         this.controlSync = controlSync;
     }
 
-    @PostMapping("/syncs")
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Long create(@RequestBody CreateSyncRequest request) {
         return createSync.create(request.sourceTable(), request.targetTable(),
                 request.targetKeyColumn(), request.columnMappings()).getId();
     }
 
-    @PostMapping("/syncs/{id}/start")
+    @PostMapping("/{id}/start")
     void start(@PathVariable Long id) {
         controlSync.start(id);
     }
 
-    @PostMapping("/syncs/{id}/pause")
+    @PostMapping("/{id}/pause")
     void pause(@PathVariable Long id) {
         controlSync.pause(id);
     }
 
-    @PostMapping("/syncs/{id}/resume")
+    @PostMapping("/{id}/resume")
     void resume(@PathVariable Long id) {
         controlSync.resume(id);
     }
 
-    @DeleteMapping("/syncs/{id}")
+    @DeleteMapping("/{id}")
     void delete(@PathVariable Long id) {
         controlSync.delete(id);
     }

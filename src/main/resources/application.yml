@@ -28,6 +28,9 @@ spring:
 
 server:
   port: 8085   # 8080 은 transfersystem 등이 쓴다
+  servlet:
+    session:
+      tracking-modes: cookie   # 버튼 결과 한 줄(flash)이 세션을 쓴다. 세션 번호를 주소(;jsessionid=)에 붙이지 않는다
 
 tablelink:
   target:

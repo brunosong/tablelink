@@ -79,12 +79,12 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 
 | 요청 | 상태 | 앱이 하는 일 |
 |---|---|---|
-| `POST /syncs/{id}/start` | `DRAFT` → `RUNNING` | 커넥터 `tablelink_sync_{id}` 를 만든다. 초기 복사부터 한다 |
-| `POST /syncs/{id}/pause` | `RUNNING` → `PAUSED` | 커넥터를 멈춘다. 그동안의 변경은 원본 슬롯에 쌓인다 |
-| `POST /syncs/{id}/resume` | `PAUSED` → `RUNNING` | 멈춘 자리부터 다시 읽는다 |
-| `DELETE /syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 동기화를 지운다 |
+| `POST /api/syncs/{id}/start` | `DRAFT` → `RUNNING` | 커넥터 `tablelink_sync_{id}` 를 만든다. 초기 복사부터 한다 |
+| `POST /api/syncs/{id}/pause` | `RUNNING` → `PAUSED` | 커넥터를 멈춘다. 그동안의 변경은 원본 슬롯에 쌓인다 |
+| `POST /api/syncs/{id}/resume` | `PAUSED` → `RUNNING` | 멈춘 자리부터 다시 읽는다 |
+| `DELETE /api/syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 동기화를 지운다 |
 
-할 수 없는 상태면 409다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
+할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 의 목록에서도 같은 일을 버튼으로 한다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
 
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 
