@@ -51,6 +51,11 @@ class CreateSyncServiceTest {
         }
 
         @Override
+        public List<Sync> findAll() {
+            return saved;   // 이 테스트에서는 쓰지 않는다
+        }
+
+        @Override
         public void delete(Sync sync) {
             saved.remove(sync);   // 이 테스트에서는 쓰지 않는다
         }

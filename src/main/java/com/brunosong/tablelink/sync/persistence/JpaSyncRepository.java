@@ -2,9 +2,11 @@ package com.brunosong.tablelink.sync.persistence;
 
 import com.brunosong.tablelink.sync.application.port.out.SyncRepository;
 import com.brunosong.tablelink.sync.domain.Sync;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 // 나가는 포트 SyncRepository 를 JPA 로 구현한다. JPA 사정(엔티티, lazy)은 여기서 끝난다
@@ -45,5 +47,13 @@ class JpaSyncRepository implements SyncRepository {
     @Transactional
     public void delete(Sync sync) {
         jpaRepository.deleteById(sync.getId());   // 칸 매핑(sync_column_mapping)도 함께 지워진다
+    }
+
+    @Override
+    @Transactional(readOnly = true)   // 칸 매핑 목록(lazy)을 도메인으로 옮길 때까지 연결을 잇는다
+    public List<Sync> findAll() {
+        return jpaRepository.findAll(Sort.by("id")).stream()
+                .map(SyncJpaEntity::toDomain)
+                .toList();
     }
 }

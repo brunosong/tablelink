@@ -1,0 +1,15 @@
+/* 꾸밈은 최소로. 화면이 보여 줄 것은 동기화의 상태와 흐름이다 (docs/ui/sync-screens.md) */
+body { font-family: system-ui, "Malgun Gothic", sans-serif; margin: 0; background: #f6f7f9; color: #1f2328; }
+main { max-width: 960px; margin: 40px auto; padding: 0 24px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 22px; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d8dee4; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eaeef2; }
+th { font-size: 13px; color: #59636e; font-weight: 600; }
+td.arrow { color: #8c959f; }
+code { font-size: 13px; }
+.empty { padding: 24px; background: #fff; border: 1px dashed #d8dee4; color: #59636e; }
+.status { font-size: 13px; }
+.status.draft { color: #59636e; }
+.status.running { color: #1a7f37; }
+.status.paused { color: #9a6700; }

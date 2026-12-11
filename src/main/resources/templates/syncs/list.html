@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>동기화 - tablelink</title>
+    <link rel="stylesheet" th:href="@{/css/tablelink.css}">
+</head>
+<body>
+<main>
+    <header>
+        <h1>동기화</h1>
+    </header>
+
+    <p class="empty" th:if="${#lists.isEmpty(syncs)}">
+        아직 동기화가 없다. 만들기로 원본 표와 대상 표를 짝지어 보자.
+    </p>
+
+    <table th:unless="${#lists.isEmpty(syncs)}">
+        <thead>
+        <tr>
+            <th>#</th>
+            <th>원본 표</th>
+            <th></th>
+            <th>대상 표</th>
+            <th>칸 매핑</th>
+            <th>상태</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="sync : ${syncs}">
+            <td th:text="${sync.id}">9</td>
+            <td><code th:text="${sync.sourceTable}">public.product</code></td>
+            <td class="arrow">→</td>
+            <td><code th:text="${sync.targetTable}">item</code></td>
+            <td th:text="${#lists.size(sync.columnMappings)}">3</td>
+            <!-- 상태는 코드 이름(RUNNING)이 아니라 운영자의 말로 보인다 -->
+            <td th:switch="${sync.status.name()}">
+                <span th:case="'DRAFT'" class="status draft">○ 시작 전</span>
+                <span th:case="'RUNNING'" class="status running">● 따라가는 중</span>
+                <span th:case="'PAUSED'" class="status paused">‖ 멈춤</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

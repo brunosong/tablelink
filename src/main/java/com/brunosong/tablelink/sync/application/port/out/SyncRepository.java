@@ -3,6 +3,7 @@ package com.brunosong.tablelink.sync.application.port.out;
 import com.brunosong.tablelink.sync.domain.Sync;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
+import java.util.List;
 import java.util.Optional;
 
 // 동기화 저장소 (나가는 포트). 유스케이스는 "동기화를 모아 두는 곳"이 있다는 것만 안다
@@ -21,4 +22,6 @@ public interface SyncRepository {
     Optional<Sync> findById(Long id);
 
     void delete(Sync sync);
+
+    List<Sync> findAll();   // id 순
 }
