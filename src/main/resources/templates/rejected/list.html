@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('거절된 변경')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('rejected')}"></nav>
+<div th:replace="~{fragments/layout :: sample}"></div>
+<main>
+    <header class="page-header">
+        <div>
+            <h1>거절된 변경</h1>
+            <p class="muted">대상이 받지 않은 행 하나의 변경. 동기화는 멈추지 않고, 여기에 따로 남는다.</p>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <a class="tab active">남은 것 <span class="count">2</span></a>
+        <a class="tab">다시 넣음 <span class="count">1</span></a>
+        <a class="tab">버림 <span class="count">1</span></a>
+        <a class="tab">모두 <span class="count">4</span></a>
+    </div>
+
+    <div class="card">
+        <!-- 동기화 하나 화면도 이 줄 모양을 같이 쓴다 -->
+        <table class="table" th:fragment="rows(rejected)">
+            <thead>
+            <tr>
+                <th>언제</th>
+                <th>동기화</th>
+                <th>변경</th>
+                <th>이유</th>
+                <th>상태</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="r : ${rejected}" class="clickable"
+                th:onclick="|location.href='@{/preview/rejected-changes/{id}(id=${r.id})}'|">
+                <td class="muted nowrap" th:text="${r.at}">12-11 17:11</td>
+                <td>
+                    <span th:if="${r.syncId != null}" th:text="${r.syncId}" class="muted">12</span>
+                    <span th:if="${r.syncId == null}" class="muted">없음</span>
+                    <div class="sub mono" th:text="${r.flow}">public.product → item</div>
+                </td>
+                <td class="nowrap">
+                    <span class="op" th:text="${r.op == 'c'} ? '넣기' : (${r.op == 'u'} ? '고치기' : '지우기')">고치기</span>
+                    <code th:text="${r.key}">id = 306</code>
+                </td>
+                <td class="reason" th:text="${r.reason}">check constraint</td>
+                <td th:switch="${r.status}" class="nowrap">
+                    <span th:case="'LEFT'" class="badge badge-red"><span class="dot"></span>남음</span>
+                    <span th:case="'RETRIED'" class="badge badge-running"><span class="dot"></span>다시 넣음</span>
+                    <span th:case="'DISCARDED'" class="badge badge-draft"><span class="dot"></span>버림</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
