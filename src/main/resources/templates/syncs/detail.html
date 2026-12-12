@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('동기화 ' + ${sync.id})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
+<div th:replace="~{fragments/layout :: sample}"></div>
+<main>
+    <a class="back" th:href="@{/syncs}">← 동기화</a>
+    <header class="page-header">
+        <div>
+            <div class="title-row">
+                <h1 th:text="'동기화 ' + ${sync.id}">동기화 12</h1>
+                <span class="badge badge-running"><span class="dot pulse"></span>따라가는 중</span>
+            </div>
+            <div class="flow">
+                <span class="muted" th:text="${sync.sourceDb}">운영 원본</span>
+                <code class="chip" th:text="${sync.sourceTable}">public.product</code>
+                <span class="flow-arrow">→</span>
+                <span class="muted" th:text="${sync.targetDb}">분석 대상</span>
+                <code class="chip" th:text="${sync.targetTable}">item</code>
+            </div>
+        </div>
+        <!-- 목록과 같은 규칙: 따라가는 중에는 멈춤만 -->
+        <button class="btn btn-outline">❚❚ 멈춤</button>
+    </header>
+
+    <!-- "지금 맞게 따라가고 있나"를 숫자 넷으로 -->
+    <div class="stats">
+        <div class="card stat">
+            <div class="stat-label">지연</div>
+            <div class="stat-value" th:text="${stats.lag}">1.2초</div>
+            <div class="stat-sub">원본에서 바뀐 뒤 대상에 들어가기까지</div>
+        </div>
+        <div class="card stat">
+            <div class="stat-label">밀린 변경</div>
+            <div class="stat-value" th:text="${stats.backlog}">0</div>
+            <div class="stat-sub">Kafka 에 와 있지만 아직 반영하지 않은 수</div>
+        </div>
+        <div class="card stat">
+            <div class="stat-label">오늘 반영</div>
+            <div class="stat-value" th:text="${stats.applied}">1,284</div>
+            <div class="stat-sub">넣기·고치기·지우기</div>
+        </div>
+        <a class="card stat stat-link" th:href="@{/preview/rejected-changes}">
+            <div class="stat-label">거절된 변경</div>
+            <div class="stat-value warn" th:text="${stats.rejected}">3</div>
+            <div class="stat-sub">대상이 받지 않은 행 · 모두 보기 →</div>
+        </a>
+    </div>
+
+    <div class="grid-detail">
+        <section class="card section">
+            <h2>칸 매핑</h2>
+            <p class="muted">시작한 뒤에는 고칠 수 없다.</p>
+            <table class="table compact">
+                <thead><tr><th>원본 칸</th><th></th><th>대상 칸</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${mappings}">
+                    <td><code th:text="${m.source}">id</code></td>
+                    <td class="flow-arrow">→</td>
+                    <td>
+                        <code th:text="${m.target}">item_id</code>
+                        <span class="badge badge-key" th:if="${m.target == sync.targetKeyColumn}">기본 키</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 변경 잡기: Debezium 커넥터와 원본 슬롯. 멈춰도 슬롯은 쓰이는 중이다 (docs/system/sync-lifecycle.md) -->
+        <section class="card section">
+            <h2>변경 잡기</h2>
+            <p class="muted">원본에서 변경을 읽어 Kafka 로 보내는 쪽.</p>
+            <dl class="kv">
+                <dt>커넥터</dt>
+                <dd><code th:text="${capture.connector}">tablelink_sync_12</code>
+                    <span class="badge badge-running"><span class="dot"></span><th:block th:text="${capture.connectorState}">RUNNING</th:block></span></dd>
+                <dt>task</dt>
+                <dd><span class="badge badge-running"><span class="dot"></span><th:block th:text="${capture.taskState}">RUNNING</th:block></span></dd>
+                <dt>원본 슬롯</dt>
+                <dd><code th:text="${capture.slot}">tablelink_sync_12</code> <span class="muted">쓰이는 중</span></dd>
+                <dt>붙잡은 WAL</dt>
+                <dd><span th:text="${capture.walHeld}">5.4 kB</span> <span class="muted">· 커지면 원본 디스크가 찬다</span></dd>
+                <dt>토픽</dt>
+                <dd><code th:text="${capture.topic}">tablelink.public.product</code></dd>
+            </dl>
+        </section>
+    </div>
+
+    <section class="card section">
+        <div class="section-head">
+            <div>
+                <h2>최근 거절된 변경</h2>
+                <p class="muted">한 행이 거절돼도 동기화는 멈추지 않는다.</p>
+            </div>
+            <a class="btn btn-sm btn-outline" th:href="@{/preview/rejected-changes}">모두 보기</a>
+        </div>
+        <table th:replace="~{rejected/list :: rows(${rejected})}"></table>
+    </section>
+
+    <section class="card section">
+        <h2>기록</h2>
+        <ul class="timeline">
+            <li th:each="h : ${history}">
+                <span class="muted" th:text="${h.at}">12-11 21:30</span>
+                <strong th:text="${h.what}">시작했다</strong>
+                <span class="muted" th:text="${h.detail}">초기 복사 7행</span>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>
