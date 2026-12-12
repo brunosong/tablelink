@@ -2,11 +2,34 @@
 
 > 2026-12-03. Debezium을 처음 쓰면서 한 단계씩 직접 해 본 기록이다. 코드 없이 설정만으로 한다.
 > 구조는 [ADR 0001](../adr/0001-modular-monolith-debezium.md), 용어는 [용어집](../domain/glossary.md)을 따른다.
+>
+> **지금은 (2026-12-11):** 커넥터를 손으로 만들지 않는다. 동기화를 시작하면 앱이 동기화마다 커넥터를 만들고, 지우면 슬롯과 publication까지 치운다. 이름은 셋 다 `tablelink_sync_{id}` 다([시작·멈춤·지우기](sync-lifecycle.md)). 이 문서의 `tablelink-product` 커넥터와 `source-connector.json` 은 따라 하기용이다. 앱과 함께 쓰면 같은 표의 변경이 두 번 오니, 앱을 쓰기 전에 지운다.
 
+```mermaid
+flowchart LR
+    SRC["원본 DB<br/>1-1 ~ 1-3"] --> DBZ["Debezium<br/>1-4, 1-5"]
+    DBZ --> K["Kafka 토픽<br/>1-6"]
+    K --> APP["앱의 반영<br/>apply 모듈"]
+    APP --> TGT["대상 DB"]
 ```
-원본 DB ──→ Debezium ──→ Kafka ──→ 앱(반영) ──→ 대상 DB
- 1-1~1-3     1-4, 1-5     1-6        (다음 단계)
+
+이 문서는 왼쪽 셋(원본 DB, Debezium, Kafka)을 다룬다. 반영은 [반영](apply.md)에 있다.
+
+### 원본 DB 안에서 Kafka 까지
+
+```mermaid
+flowchart LR
+    TX["트랜잭션<br/>INSERT, UPDATE, DELETE"] --> WAL["WAL<br/>pg_wal 폴더의 파일"]
+    WAL --> DEC["논리 디코딩<br/>pgoutput 플러그인"]
+    SLOT["복제 슬롯<br/>어디까지 읽었나"] -. "여기부터 읽는다" .-> DEC
+    DEC --> PUB{"publication<br/>목록에 있는 표인가"}
+    PUB -- "예" --> TASK["커넥터 task<br/>Kafka Connect 안"]
+    PUB -- "아니오" --> DROP["건너뛴다"]
+    TASK --> TOPIC["토픽<br/>tablelink.public.product"]
+    TASK -. "보낸 뒤 위치를 알린다" .-> SLOT
 ```
+
+WAL 은 DB 전체의 변경을 담는다. 슬롯이 어디서부터 읽을지, publication 이 어느 표만 내보낼지 정한다. 1-1부터 1-3에서 이 셋을 하나씩 손으로 해 본다.
 
 Debezium을 바로 띄우지 않고, Debezium이 원본 DB 안에서 하는 일을 먼저 손으로 해 봤다. 그래야 나중에 앱이 커넥터를 만들고 지울 때 무엇을 치워야 하는지 안다.
 
@@ -44,7 +67,7 @@ SELECT name, size FROM pg_ls_waldir() ORDER BY name;   -- WAL 파일 목록
 
 해 본 결과: 원본은 `logical`(compose에서 `-c wal_level=logical`로 띄움), 대상은 `replica`.
 
-**tablelink에서는:** 원본 DB가 `logical`이 아니면 동기화를 만들 수 없다. 동기화를 만들 때 검사할 것.
+**tablelink에서는:** 원본 DB가 `logical`이 아니면 동기화를 만들 수 없다. DB를 등록할 때 연결 시험에서 검사한다([등록된 DB 화면](../ui/database-screens.md)). 아직 서버는 없다.
 
 ## 1-2. 복제 슬롯: 어디까지 읽었나를 적은 메모
 
@@ -114,7 +137,17 @@ SELECT pg_drop_replication_slot('practice');
 
 **아무도 읽지 않는 슬롯을 남기면 WAL이 계속 쌓여 원본 DB 디스크가 찬다.** 연습이 끝나면 꼭 지운다.
 
-**tablelink에서는:** 동기화 하나에 슬롯 하나. 동기화를 지울 때 슬롯도 지운다.
+```mermaid
+flowchart LR
+    W1["WAL 1<br/>다 읽음"] --> W2["WAL 2<br/>다 읽음"] --> W3["WAL 3<br/>아직 안 읽음"] --> W4["WAL 4<br/>아직 안 읽음"]
+    SLOT["슬롯 위치<br/>confirmed_flush_lsn"] -. "여기까지 읽었다" .-> W2
+    PG["Postgres 정리"] -- "지워도 된다" --> W1
+    PG -- "지울 수 없다" --> W3
+```
+
+슬롯 위치 앞의 WAL 은 지워도 되고, 뒤의 WAL 은 읽을 때까지 남는다. 읽는 쪽이 오래 없으면 뒤쪽이 계속 늘어난다.
+
+**tablelink에서는:** 동기화 하나에 슬롯 하나(`tablelink_sync_{id}`). 동기화를 지울 때 앱이 슬롯도 지운다.
 
 ## 1-3. publication: 어느 표만 내보낼지 정한 목록
 
@@ -124,6 +157,14 @@ WAL에는 DB 전체의 변경이 섞여 있다. 슬롯은 "누가, 어디까지"
 |---|---|
 | 슬롯 | 누가, 어디까지 읽었나 |
 | publication | 어느 표(와 칸, 행)를 내보내나 |
+
+```mermaid
+flowchart LR
+    WAL["WAL<br/>product 와 memo 의 변경이 섞여 있음"] --> READ["슬롯으로 읽기<br/>publication_names 를 넘김"]
+    READ --> F{"practice_pub 에<br/>있는 표인가"}
+    F -- "product" --> OUT["내보낸다"]
+    F -- "memo" --> SKIP["건너뛴다"]
+```
 
 ```sql
 CREATE TABLE memo (id BIGINT PRIMARY KEY, body TEXT);
@@ -231,6 +272,26 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server ka
 | `publication.autocreate.mode` | `filtered`: 목록이 없으면 include.list의 표만 넣어 만든다. `all_tables`: 모든 표. `disabled`: 만들지 않는다(DBA가 미리 만드는 곳) | 1-3 |
 | `topic.prefix` | 토픽 이름 앞부분 | |
 
+커넥터를 등록하면 이 순서로 일이 일어난다.
+
+```mermaid
+sequenceDiagram
+    participant OP as 운영자 또는 앱
+    participant C as Kafka Connect
+    participant DB as 원본 DB
+    participant K as Kafka
+    OP->>C: POST /connectors 설정 JSON
+    C->>DB: 슬롯이 없으면 만든다
+    C->>DB: publication 이 없으면 만든다
+    C->>DB: 표 전체를 한 번 읽는다
+    C->>K: 행마다 op r 초기 복사
+    loop 그 뒤로 계속
+        DB-->>C: 슬롯으로 새 변경
+        C->>K: op c, u, d
+        C->>DB: 여기까지 보냈다 슬롯 위치를 옮긴다
+    end
+```
+
 ```powershell
 curl.exe -X POST -H "Content-Type: application/json" --data "@source-connector.json" localhost:8083/connectors
 curl.exe localhost:8083/connectors/tablelink-product/status    # "state":"RUNNING" 두 군데
@@ -245,7 +306,7 @@ SELECT * FROM pg_publication_tables;                          -- tablelink_produ
 - 슬롯의 `active`가 `t`다. Debezium이 붙어서 계속 읽고 있다. 손으로 할 때는 `f`였다.
 - **커넥터를 지워도 Debezium은 슬롯과 publication을 지우지 않는다.** 다시 등록하면 이어 읽게 하려는 것이다. 대신 그대로 두면 아무도 안 읽는 슬롯이 WAL을 붙잡아 디스크가 찬다.
 
-**tablelink에서는:** 동기화를 지울 때 앱이 커넥터를 지우고, 원본 DB의 슬롯과 publication도 직접 지운다.
+**tablelink에서는:** 동기화를 지울 때 앱이 커넥터를 지우고, 원본 DB의 슬롯과 publication도 직접 지운다. 커넥터를 지운 바로 뒤에는 슬롯이 아직 쓰이고 있어, 놓일 때까지 기다린 뒤 지운다([시작·멈춤·지우기](sync-lifecycle.md) 3장).
 
 ## 1-6. Kafka에 온 것
 
@@ -272,6 +333,24 @@ DELETE FROM product WHERE id = 20;
 | `after` | 바뀐 뒤 행 |
 | `source.snapshot` | 초기 복사 중이었나. 첫 행 `first`, 마지막 행 `last` |
 
+```mermaid
+flowchart TB
+    subgraph R["r 초기 복사"]
+        R1["before: null<br/>after: 행 전체"]
+    end
+    subgraph C["c 추가"]
+        C1["before: null<br/>after: 행 전체"]
+    end
+    subgraph U["u 수정"]
+        U1["before: null<br/>REPLICA IDENTITY DEFAULT 라서<br/>after: 행 전체"]
+    end
+    subgraph D["d 삭제"]
+        D1["before: 기본 키만 진짜 값<br/>after: null"] --> T["tombstone<br/>키만 있고 값이 null"]
+    end
+```
+
+넣기와 고치기는 `after` 만 보면 된다. 지우기는 기본 키만 온다. 그 뒤의 tombstone 은 변경이 아니다.
+
 - **처음 나온 메시지는 모두 `r`이다.** 커넥터를 등록할 때 이미 있던 행이다. 슬롯은 만든 뒤의 변경만 보므로, Debezium은 처음에 표 전체를 한 번 읽어 보낸다(초기 복사). 동기화 생애의 `SNAPSHOTTING`이 이것이다.
 - **`d`는 `after`가 `null`이고 `before`에 기본 키만 진짜 값이다.** `"name":""`, `"price":0`은 값이 안 와서 빈 값으로 채운 것이다.
 - **`d` 바로 뒤에 키만 있고 값이 `null`인 메시지(tombstone)가 하나 더 온다.** 변경이 아니라 Kafka 토픽 압축(compaction)용 신호다.
@@ -279,6 +358,15 @@ DELETE FROM product WHERE id = 20;
 PowerShell에서 한글이 깨져 보여도 Kafka 안의 데이터는 바른 UTF-8이다.
 
 ## 그래서 반영은 이렇게 한다
+
+```mermaid
+flowchart LR
+    M["받은 메시지"] --> N{"값이 null 인가"}
+    N -- "예, tombstone" --> SKIP["건너뛴다"]
+    N -- "아니오" --> OP{"op"}
+    OP -- "r, c, u" --> UP["after 를 칸 매핑대로 바꿔<br/>대상에 upsert"]
+    OP -- "d" --> DEL["키로 대상 행을 지운다<br/>없어도 성공"]
+```
 
 | 받은 메시지 | 반영이 할 일 |
 |---|---|
@@ -294,6 +382,14 @@ PowerShell에서 한글이 깨져 보여도 Kafka 안의 데이터는 바른 UTF
 코드 없이 설정 JSON 하나로 "슬롯과 목록 만들기, 초기 복사, 변경을 실시간으로 토픽에 넣기"가 됐다. 동기화 도메인에서 변경 잡기와 나르기를 **일반 하위 도메인(사 온다)** 으로 둔 이유다.
 
 tablelink가 직접 만들 것은 이 앞과 뒤다.
-- **앞, 동기화 정의:** 지금은 JSON을 손으로 쓰고 curl로 보냈다. 앱이 운영자가 고른 표로 검사하고, 커넥터를 만들고, 지울 때 슬롯과 목록까지 치운다.
-- **뒤, 반영:** 토픽의 메시지를 칸 매핑대로 대상 표에 넣는다(`product.name` → `item.title`).
-- **뒤, 동기화 운영:** 지금은 터미널을 보고 "흐르네" 했다. 얼마나 늦었는지, 거절된 변경이 몇 개인지를 화면에 보인다.
+
+```mermaid
+flowchart LR
+    DEF["앞: 동기화 정의<br/>표·칸 매핑 검사<br/>커넥터 만들기·지우기"] --> BUY["사 온 것: Debezium, Kafka<br/>변경 잡기와 나르기"]
+    BUY --> APPLY["뒤: 반영<br/>칸 매핑대로 대상에 쓰기"]
+    APPLY --> OPS["뒤: 동기화 운영<br/>지연, 거절된 변경"]
+```
+
+- **앞, 동기화 정의:** 이 문서에서는 JSON을 손으로 쓰고 curl로 보냈다. 지금은 앱이 동기화를 시작할 때 커넥터를 만들고, 지울 때 슬롯과 목록까지 치운다(2026-12-11, [시작·멈춤·지우기](sync-lifecycle.md)).
+- **뒤, 반영:** 토픽의 메시지를 칸 매핑대로 대상 표에 넣는다(`product.name` → `item.title`). 만들었다(2026-12-10, [반영](apply.md)).
+- **뒤, 동기화 운영:** 이 문서에서는 터미널을 보고 "흐르네" 했다. 얼마나 늦었는지, 거절된 변경이 몇 개인지를 화면에 보인다. 화면은 미리 보기만 있다([운영 화면](../ui/operation-screens.md)).
