@@ -76,11 +76,57 @@
 └── <나가는 어댑터>/     persistence, jdbc, connect ...   @SecondaryAdapter
 ```
 
+그림으로 보면 의존은 모두 안쪽(domain)으로 향한다. 나가는 어댑터는 `port/out` 을 구현할 뿐, 유스케이스가 어댑터를 부르지 않는다.
+
+```mermaid
+flowchart LR
+    subgraph IN["들어오는 어댑터"]
+        WEB["web<br/>컨트롤러"]
+        KAF["kafka · event<br/>리스너"]
+    end
+    subgraph APP["application"]
+        PIN["port/in<br/>유스케이스 interface"]
+        SVC["service<br/>유스케이스 구현"]
+        POUT["port/out<br/>나가는 포트 interface"]
+    end
+    DOM["domain<br/>애그리거트·값 객체·규칙"]
+    subgraph OUT["나가는 어댑터"]
+        PER["persistence · jdbc · connect"]
+    end
+    WEB --> PIN
+    KAF --> PIN
+    SVC -. "구현" .-> PIN
+    SVC --> DOM
+    SVC --> POUT
+    PER -. "구현" .-> POUT
+```
+
 | 모듈 | domain | application | 들어오는 어댑터 | 나가는 어댑터 |
 |---|---|---|---|---|
-| `sync` | `Sync`, `SyncStatus` | 동기화 만들기·다루기, `SyncRepository`(저장 포트), `ChangeCapture`(변경 잡기 포트) | `web` | `persistence`(JPA), `connect`(Kafka Connect) |
-| `apply` | 변경 하나, 칸 매핑대로 바꾸기, 거절 | 변경 반영하기, 대상 표 쓰기 포트 | `kafka` | `jdbc` |
-| `operation` | `RejectedChange`, 저장 포트 | 거절된 변경 남기기 | `event` | `persistence`(JPA) |
+| `sync` | `Sync`, `SyncStatus` | 동기화 만들기(`CreateSync`)·다루기(`ControlSync`)·목록(`FindSyncs`), 다른 모듈에 공개하는 `SyncMappings`, `SyncRepository`(저장 포트), `ChangeCapture`(변경 잡기 포트) | `web`(API `SyncController`, 화면 `SyncPageController`) | `persistence`(JPA), `connect`(Kafka Connect) |
+| `apply` | `Change`(변경 하나, 칸 매핑대로 바꾸기), 거절 예외 둘 | 변경 반영하기(`ApplyChange`), 대상 표 쓰기 포트(`TargetTable`) | `kafka` | `jdbc` |
+| `operation` | `RejectedChange` | 거절된 변경 남기기, 저장 포트 | `event` | `persistence`(JPA) |
+
+`preview` 패키지는 모듈이 아니라 잠시 둔 것이다. 서버가 없는 화면을 샘플 데이터로 그린다(2026-12-12). 다른 모듈을 부르지 않아 층을 두지 않았고, 서버를 만들면 지운다.
+
+### 요청 하나가 층을 지나는 길: 동기화 시작
+
+```mermaid
+flowchart TB
+    REQ["POST /api/syncs/12/start<br/>또는 화면의 시작 버튼"] --> CTL["web: SyncController · SyncPageController"]
+    CTL --> PORT["port/in: ControlSync.start"]
+    PORT --> SVC["service: ControlSyncService"]
+    SVC -->|"1. 찾기"| REPO1["port/out: SyncRepository.findById"]
+    SVC -->|"2. 규칙"| DOM["domain: Sync.start<br/>DRAFT 만 RUNNING 으로"]
+    SVC -->|"3. 바깥"| CC["port/out: ChangeCapture.start"]
+    CC -. "구현" .-> KC["connect: KafkaConnectChangeCapture<br/>Connect REST 로 커넥터 만들기"]
+    SVC -->|"4. 저장"| REPO2["port/out: SyncRepository.save"]
+    REPO1 -. "구현" .-> JPA["persistence: JpaSyncRepository"]
+    REPO2 -. "구현" .-> JPA
+```
+
+- 규칙에 걸리면(이미 시작함) 2에서 예외가 나 3과 4를 하지 않는다. 컨트롤러가 409로 바꾼다.
+- 유스케이스는 Debezium도 JPA도 모른다. 아는 것은 포트 이름과 도메인뿐이다.
 
 - **포트는 모두 `application` 에 둔다.** 애그리거트 저장소(`SyncRepository`)도, 바깥 시스템에 일을 시키는 포트(대상 표 쓰기, 커넥터 만들기)도 같다. 포트를 새로 만들 때 자리를 판단하지 않아도 된다. DDD 책(에반스, 버논)은 리포지토리 interface를 도메인 모델에 두지만, 그 해석은 버렸다(써 보며 알게 된 것).
 - **도메인은 저장을 모른다.** JPA 엔티티는 `persistence` 에 따로 두고 도메인과 옮겨 담는다. A-1에서 정한 "도메인에 JPA 표시를 바로 붙인다"를 바꾼다.
