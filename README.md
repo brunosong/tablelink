@@ -7,6 +7,33 @@
 
 앞 프로젝트 [transfersystem](https://github.com/brunosong/transfersystem)(커리큘럼 배포, MSA)에서 갈라져 나왔다.
 
+## 한눈에
+
+```mermaid
+flowchart LR
+    OP["운영자"] -->|"화면 /syncs<br/>API /api/syncs"| SYNC
+
+    subgraph APP["tablelink 앱 (Spring Modulith)"]
+        SYNC["sync<br/>동기화 정의·시작·멈춤·지우기"]
+        APPLY["apply<br/>칸 매핑대로 반영"]
+        OPER["operation<br/>거절된 변경 남기기"]
+        SYNC -.->|"칸 매핑 읽기"| APPLY
+        APPLY -.->|"거절 이벤트"| OPER
+    end
+
+    SYNC -->|"커넥터 만들기·멈추기·지우기<br/>tablelink_sync_{id}"| CONNECT
+    SYNC -->|"지울 때 슬롯·publication 정리"| SRC
+
+    SRC[("원본 DB<br/>Postgres product")] -->|"WAL 을 복제 슬롯으로 읽음"| CONNECT["Kafka Connect<br/>+ Debezium"]
+    CONNECT -->|"변경 메시지 r·c·u·d"| KAFKA[["Kafka<br/>tablelink.public.product"]]
+    KAFKA -->|"컨슈머 그룹 tablelink-apply"| APPLY
+    APPLY -->|"upsert·delete"| TGT[("대상 DB<br/>Postgres item")]
+    OPER --> APPDB[("앱 DB<br/>sync, rejected_change")]
+    SYNC --> APPDB
+```
+
+위쪽 줄은 운영자가 동기화를 정하고 켜고 끄는 길이고, 아래쪽 줄은 원본의 변경이 대상까지 흐르는 길이다. 앱은 원본 DB 를 직접 읽지 않는다. 변경은 Debezium 이 잡아 Kafka 로 보내고, 앱은 Kafka 에서 받아 대상에 쓴다.
+
 ## 문서
 
 - [동기화 도메인](docs/domain/sync-model.md): 핵심·지원·일반 하위 도메인, 생애, 불변식
@@ -24,7 +51,20 @@
 
 ## 로컬에서 돌려 보기
 
-지금은 원본 Postgres 표 하나(`product`)의 변경을 Debezium으로 Kafka까지 보내고, 앱이 저장된 동기화의 칸 매핑대로 대상 Postgres 표(`item`)에 반영하는 데까지다.
+지금은 원본 Postgres 표 하나(`product`)를 대상 Postgres 표(`item`)로 따라가게 하는 데까지다. 동기화를 만들고 시작하면 앱이 커넥터를 만들고, 원본의 변경을 저장된 칸 매핑대로 대상에 반영한다. 멈춤·다시 시작·지우기도 된다.
+
+```mermaid
+flowchart TD
+    A["1. 컨테이너 켜기<br/>docker compose up -d"] --> B["2. 비밀번호 파일<br/>application-local-secret.yml"]
+    B --> C["3. 앱 켜기<br/>./gradlew bootRun (8085)"]
+    C --> D["4. 동기화 만들기<br/>화면 /syncs/new 또는 http/sync.http"]
+    D --> E["5. 시작<br/>앱이 커넥터를 만든다. 초기 복사부터"]
+    E --> F["6. 원본 product 를 바꾼다"]
+    F --> G["7. 대상 item 에서 본다"]
+    A -.->|"Debezium 만 따로 볼 때"| H["손으로 커넥터 만들기<br/>source-connector.json"]
+```
+
+앱을 쓸 때는 손으로 커넥터를 만들지 않는다(점선은 [Debezium 따라 하기](docs/system/debezium-walkthrough.md)용). 둘이 같은 표를 잡으면 변경이 두 번 온다.
 
 ```bash
 cd infrastructure/docker-compose
@@ -65,7 +105,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 ./gradlew bootRun    # 8085. compose 의 컨테이너가 모두 떠 있어야 한다 (지우기는 원본 DB 에도 붙는다)
 ```
 
-모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다.
+모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. `database` 는 아직 비어 있다. 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다. 모듈 안은 `domain`, `application`(`port/in`, `port/out`, `service`), 어댑터(`web`, `persistence`, `connect`, `kafka`, `jdbc` 등)로 나눈다([ADR 0002](docs/adr/0002-hexagonal-inside-modules.md)). `preview` 는 서버가 없는 화면을 샘플 데이터로 그리는 임시 패키지다.
 
 앱을 켜면 `apply` 모듈이 토픽 `tablelink.public.product` 를 컨슈머 그룹 `tablelink-apply` 로 읽어 대상 `item` 에 쓴다.
 
@@ -75,7 +115,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | `d` | 메시지 키를 대상 키 칸 이름으로 바꿔 지운다. 없어도 성공 |
 | 값이 `null`(tombstone) | 건너뛴다 |
 
-동기화 만들기: 앱을 켠 뒤 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다. 원본 표, 대상 표, 대상 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 칸 매핑이 대상 기본 키 칸을 채우지 않거나, 대상 표에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 칸 매핑을 읽는다. 원본 표에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
+동기화 만들기: 앱을 켠 뒤 화면 http://localhost:8085/syncs/new 에서 만들거나, [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다(`POST /api/syncs`). 원본 표, 대상 표, 대상 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 칸 매핑이 대상 기본 키 칸을 채우지 않거나, 대상 표에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 칸 매핑을 읽는다. 원본 표에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
 
 시작·멈춤·지우기도 같은 파일에 있다. 손으로 만든 커넥터(`tablelink-product`)가 있으면 먼저 지운다. 같은 표를 둘이 잡으면 변경이 두 번 온다.
 
