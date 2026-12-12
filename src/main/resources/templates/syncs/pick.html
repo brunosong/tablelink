@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('동기화 만들기')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
+<div th:replace="~{fragments/layout :: sample}"></div>
+<main>
+    <a class="back" th:href="@{/syncs}">← 동기화</a>
+    <header class="page-header">
+        <div>
+            <h1>동기화 만들기</h1>
+            <p class="muted">등록된 DB 에서 표를 고르고, 원본 칸마다 받을 대상 칸을 고른다.</p>
+        </div>
+    </header>
+
+    <form>
+        <!-- 1. 표 고르기: 원본 → 대상 -->
+        <div class="pick-tables">
+            <section class="card section">
+                <span class="badge badge-blue">원본</span>
+                <label class="field gap-top">
+                    <span class="label">DB</span>
+                    <select class="input">
+                        <option th:each="db : ${sources}" th:text="${db.name}">운영 원본</option>
+                    </select>
+                </label>
+                <label class="field gap-top">
+                    <span class="label">표</span>
+                    <select class="input mono">
+                        <option th:each="t : ${sourceTables}" th:text="${t}">public.product</option>
+                    </select>
+                    <span class="hint">칸 4개 · 기본 키 <code>id</code></span>
+                </label>
+            </section>
+            <div class="pick-arrow">→</div>
+            <section class="card section">
+                <span class="badge badge-violet">대상</span>
+                <label class="field gap-top">
+                    <span class="label">DB</span>
+                    <!-- 연결이 안 되는 DB 는 고를 수 없다 -->
+                    <select class="input">
+                        <option th:each="db : ${targets}" th:text="${db.ok} ? ${db.name} : ${db.name} + ' (연결 안 됨)'"
+                                th:disabled="${!db.ok}">분석 대상</option>
+                    </select>
+                </label>
+                <label class="field gap-top">
+                    <span class="label">표</span>
+                    <select class="input mono">
+                        <option th:each="t : ${targetTables}" th:text="${t}">item</option>
+                    </select>
+                    <span class="hint">칸 4개 · 기본 키 <code>item_id</code> · 이미 동기화가 있는 표는 목록에 없다</span>
+                </label>
+            </section>
+        </div>
+
+        <!-- 2. 칸 매핑: 원본 칸마다 한 줄. 이름이 같은 칸은 미리 짝지어 둔다 -->
+        <section class="card section">
+            <h2>칸 매핑</h2>
+            <p class="muted">원본 칸마다 받을 대상 칸을 고른다. 받지 않는 칸은 대상으로 가지 않는다.</p>
+            <table class="table pick-table">
+                <thead>
+                <tr>
+                    <th>원본 칸</th>
+                    <th></th>
+                    <th>대상 칸</th>
+                    <th>형식</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${rows}" th:classappend="${r.check == 'SKIP'} ? 'skipped'">
+                    <td>
+                        <code th:text="${r.source}">id</code>
+                        <span class="type" th:text="${r.type}">integer</span>
+                        <span class="badge badge-key" th:if="${r.sourceKey}">기본 키</span>
+                    </td>
+                    <td class="flow-arrow">→</td>
+                    <td>
+                        <select class="input mono">
+                            <option value="" th:selected="${r.target == ''}">받지 않는다</option>
+                            <option th:each="c : ${targetColumns}" th:text="${c.name} + '  ·  ' + ${c.type} + (${c.key} ? '  ·  기본 키' : '')"
+                                    th:selected="${c.name == r.target}">item_id</option>
+                        </select>
+                    </td>
+                    <td th:switch="${r.check}">
+                        <span th:case="'OK'" class="type-ok">✓ 맞다</span>
+                        <span th:case="'WARN'" class="type-warn" th:text="'⚠ ' + ${r.note}">⚠</span>
+                        <span th:case="'SKIP'" class="muted" th:text="${r.note}">받지 않는다</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <!-- 불변식 2: 칸 매핑은 대상 기본 키를 채운다. 화면이 먼저 보인다 -->
+            <ul class="checks">
+                <li class="ok"><span class="check">✓</span><span>대상 기본 키 <code>item_id</code> 를 <code>id</code> 가 채운다</span></li>
+                <li class="ok"><span class="check">✓</span><span>대상의 <code>memo</code> 는 받는 칸이 없다. 비워 둘 수 있는 칸이다(NULL 허용)</span></li>
+            </ul>
+        </section>
+
+        <div class="form-actions">
+            <a class="btn btn-outline" th:href="@{/syncs}">취소</a>
+            <button type="button" class="btn btn-primary">만들기</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>
