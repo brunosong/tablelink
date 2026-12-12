@@ -29,6 +29,18 @@
                 <td><span class="badge badge-running"><span class="dot"></span>진짜</span></td>
                 <td class="col-actions"><a class="btn btn-sm btn-outline" th:href="@{/syncs/new}">열기</a></td>
             </tr>
+            <tr>
+                <td><strong>등록된 DB</strong></td>
+                <td class="muted">원본·대상 DB 목록과 연결 상태</td>
+                <td><span class="badge badge-sample"><span class="dot"></span>샘플</span></td>
+                <td class="col-actions"><a class="btn btn-sm btn-outline" th:href="@{/preview/databases}">열기</a></td>
+            </tr>
+            <tr>
+                <td><strong>DB 등록</strong></td>
+                <td class="muted">접속 정보, 연결 시험(원본은 wal_level·복제 권한까지)</td>
+                <td><span class="badge badge-sample"><span class="dot"></span>샘플</span></td>
+                <td class="col-actions"><a class="btn btn-sm btn-outline" th:href="@{/preview/databases/new(result='ok')}">열기</a></td>
+            </tr>
             </tbody>
         </table>
     </div>
