@@ -126,3 +126,9 @@ h2 { margin: 0 0 2px; font-size: 16px; font-weight: 600; letter-spacing: -.01em;
 .key input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
 .add { margin-top: 4px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+
+/* 미리 보기 */
+.nav-right { margin-left: auto; }
+.sample-banner { background: #fef9c3; border-bottom: 1px solid #fde68a; color: #854d0e; font-size: 13px; text-align: center; padding: 8px 16px; }
+.sample-banner a { color: inherit; font-weight: 600; }
+.badge-sample { background: #fef9c3; color: #a16207; border-color: #fde68a; }

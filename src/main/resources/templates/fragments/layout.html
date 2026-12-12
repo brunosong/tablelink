@@ -9,11 +9,19 @@
     <link rel="stylesheet" th:href="@{/css/tablelink.css}">
 </head>
 <body>
-<nav th:fragment="nav" class="topbar">
+<!-- active: 지금 화면이 어느 메뉴인지 (syncs, databases, rejected). 등록된 DB 와 거절된 변경은 아직 미리 보기다 -->
+<nav th:fragment="nav(active)" class="topbar">
     <div class="topbar-inner">
         <a class="brand" th:href="@{/syncs}"><span class="logo">⇄</span> tablelink</a>
-        <a class="nav-link active" th:href="@{/syncs}">동기화</a>
+        <a class="nav-link" th:classappend="${active == 'syncs'} ? 'active'" th:href="@{/syncs}">동기화</a>
+        <a class="nav-link" th:classappend="${active == 'databases'} ? 'active'" th:href="@{/preview/databases}">등록된 DB</a>
+        <a class="nav-link" th:classappend="${active == 'rejected'} ? 'active'" th:href="@{/preview/rejected-changes}">거절된 변경</a>
+        <a class="nav-link nav-right" th:classappend="${active == 'preview'} ? 'active'" th:href="@{/preview}">화면 미리 보기</a>
     </div>
 </nav>
+<!-- 미리 보기 화면 맨 위 띠 -->
+<div th:fragment="sample" class="sample-banner">
+    샘플 데이터로 그린 미리 보기다. 서버는 아직 없다 · <a th:href="@{/preview}">미리 보기 목록</a>
+</div>
 </body>
 </html>

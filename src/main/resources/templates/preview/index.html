@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('화면 미리 보기')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('preview')}"></nav>
+<main>
+    <header class="page-header">
+        <div>
+            <h1>화면 미리 보기</h1>
+            <p class="muted">tablelink 의 화면 전체. 서버가 있는 화면은 진짜 데이터로, 없는 화면은 샘플 데이터로 본다.</p>
+        </div>
+    </header>
+
+    <div class="card">
+        <table class="table">
+            <thead>
+            <tr><th>화면</th><th>하는 일</th><th>데이터</th><th class="col-actions"></th></tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td><strong>동기화 목록</strong></td>
+                <td class="muted">상태를 보고 시작·멈춤·지우기</td>
+                <td><span class="badge badge-running"><span class="dot"></span>진짜</span></td>
+                <td class="col-actions"><a class="btn btn-sm btn-outline" th:href="@{/syncs}">열기</a></td>
+            </tr>
+            <tr>
+                <td><strong>동기화 만들기 (표 이름 입력)</strong></td>
+                <td class="muted">표 이름과 칸 매핑을 직접 입력</td>
+                <td><span class="badge badge-running"><span class="dot"></span>진짜</span></td>
+                <td class="col-actions"><a class="btn btn-sm btn-outline" th:href="@{/syncs/new}">열기</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
