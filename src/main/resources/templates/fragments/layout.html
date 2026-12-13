@@ -58,7 +58,7 @@
     </style>
 </head>
 <body>
-<!-- active: 지금 화면이 어느 메뉴인지 (syncs, databases, rejected, inspect, preview). 등록된 DB 와 거절된 변경은 아직 미리 보기다 -->
+<!-- active: 지금 화면이 어느 메뉴인지 (syncs, databases, rejected, inspect, preview). 등록된 DB 는 아직 미리 보기다 -->
 <nav th:fragment="nav(active)" class="sticky top-0 z-10 border-b border-zinc-200 bg-white/80 backdrop-blur">
     <div class="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
         <a class="flex items-center gap-2 text-[15px] font-bold tracking-tight" th:href="@{/syncs}">
@@ -68,7 +68,7 @@
            th:classappend="${active == 'syncs'} ? 'text-zinc-950' : 'text-zinc-500'">동기화</a>
         <a th:href="@{/preview/databases}" class="font-medium transition-colors hover:text-zinc-950"
            th:classappend="${active == 'databases'} ? 'text-zinc-950' : 'text-zinc-500'">등록된 DB</a>
-        <a th:href="@{/preview/rejected-changes}" class="font-medium transition-colors hover:text-zinc-950"
+        <a th:href="@{/rejected-changes}" class="font-medium transition-colors hover:text-zinc-950"
            th:classappend="${active == 'rejected'} ? 'text-zinc-950' : 'text-zinc-500'">거절된 변경</a>
         <a th:href="@{/inspect}" class="ml-auto font-medium transition-colors hover:text-zinc-950"
            th:classappend="${active == 'inspect'} ? 'text-zinc-950' : 'text-zinc-500'">DB 보기</a>

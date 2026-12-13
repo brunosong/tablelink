@@ -54,6 +54,12 @@
             </tr>
             <tr>
                 <td class="font-semibold">거절된 변경</td>
+                <td class="text-zinc-500">대상이 받지 않은 변경 목록, 원본 표·종류·키·이유</td>
+                <td><span class="badge badge-green"><span class="dot"></span>진짜</span></td>
+                <td class="text-right"><a class="btn btn-sm btn-outline" th:href="@{/rejected-changes}">열기</a></td>
+            </tr>
+            <tr>
+                <td class="font-semibold">거절된 변경 (다시 넣기 제안)</td>
                 <td class="text-zinc-500">대상이 받지 않은 변경 목록, 이유, 다시 넣기·버리기(제안)</td>
                 <td><span class="badge badge-yellow"><span class="dot"></span>샘플</span></td>
                 <td class="text-right"><a class="btn btn-sm btn-outline" th:href="@{/preview/rejected-changes}">열기</a></td>

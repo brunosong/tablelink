@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('거절된 변경')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('rejected')}"></nav>
+<main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
+    <header class="mb-6">
+        <h1 class="text-2xl font-bold tracking-tight">거절된 변경</h1>
+        <p class="mt-1 text-zinc-500">대상이 받지 않은 행 하나의 변경. 동기화는 멈추지 않고, 여기에 따로 남는다. 최근 것부터 보인다.</p>
+    </header>
+
+    <div class="card overflow-hidden">
+        <table class="data-table">
+            <thead>
+            <tr><th>#</th><th>언제</th><th>원본 표</th><th>변경</th><th>이유</th></tr>
+            </thead>
+            <tbody>
+            <tr th:if="${rejected.isEmpty()}">
+                <td colspan="5" class="py-10 text-center text-zinc-500">거절된 변경이 없다</td>
+            </tr>
+            <!-- V5 전에 남은 줄은 원본 표·종류·키가 비어 있어 — 로 보인다 -->
+            <tr th:each="r : ${rejected}">
+                <td class="text-zinc-500" th:text="${r.id}">19</td>
+                <td class="whitespace-nowrap text-zinc-500"
+                    th:text="${#temporals.format(r.rejectedAt, 'MM-dd HH:mm:ss', 'Asia/Seoul')}">12-13 19:20:01</td>
+                <td>
+                    <code class="chip" th:if="${r.sourceTable != null}" th:text="${r.sourceTable}">public.product</code>
+                    <span class="text-zinc-400" th:if="${r.sourceTable == null}">—</span>
+                </td>
+                <td class="whitespace-nowrap">
+                    <th:block th:if="${r.op != null}">
+                        <span class="mr-1.5 text-xs text-zinc-500" th:switch="${r.op}">
+                            <th:block th:case="'c'">넣기</th:block>
+                            <th:block th:case="'u'">고치기</th:block>
+                            <th:block th:case="'d'">지우기</th:block>
+                            <th:block th:case="'r'">처음 읽기</th:block>
+                            <th:block th:case="*" th:text="${r.op}">?</th:block>
+                        </span>
+                        <code th:text="${r.rowKey}">{id=306}</code>
+                    </th:block>
+                    <span class="text-zinc-400" th:if="${r.op == null}">—</span>
+                </td>
+                <td class="max-w-md truncate text-[13px] text-zinc-700" th:text="${r.reason}" th:title="${r.reason}">이유</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
