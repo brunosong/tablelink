@@ -3,62 +3,96 @@
 <head th:replace="~{fragments/layout :: head('DB 보기')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('inspect')}"></nav>
-<main class="wide">
-    <header class="page-header">
+<main class="mx-auto max-w-[1400px] px-6 pt-10 pb-20">
+    <header class="mb-6 flex items-end justify-between gap-4">
         <div>
-            <h1>DB 보기</h1>
-            <p class="muted">원본 → Kafka Connect → Kafka → 대상 → 앱 DB 의 지금 상태. 로컬 개발 도구다.</p>
+            <h1 class="text-2xl font-bold tracking-tight">DB 보기</h1>
+            <p class="mt-1 text-zinc-500">원본 → Kafka Connect → Kafka → 대상 → 앱 DB 의 지금 상태. 로컬 개발 도구다.</p>
         </div>
-        <div class="header-actions">
-            <a class="btn btn-outline" th:href="@{/inspect}">새로고침</a>
-            <a class="btn" th:classappend="${auto} ? 'btn-primary' : 'btn-outline'"
-               th:href="${auto} ? @{/inspect} : @{/inspect(auto=true)}"
-               th:text="${auto} ? '● 자동 새로고침 끄기' : '자동 새로고침 (3초)'">자동 새로고침</a>
+        <div class="flex gap-2">
+            <button class="btn btn-outline" onclick="location.reload()">새로고침</button>
+            <!-- 자동 새로고침은 고른 탭(#)을 그대로 둔다 -->
+            <button id="auto" class="btn" th:classappend="${auto} ? 'btn-primary' : 'btn-outline'"
+                    th:attr="data-on=${auto}" onclick="toggleAuto()"
+                    th:text="${auto} ? '● 자동 새로고침 끄기' : '자동 새로고침 (3초)'">자동 새로고침</button>
         </div>
     </header>
 
-    <!-- 칸으로 바로 가기 -->
-    <div class="jump">
-        <th:block th:each="s, it : ${sections}">
-            <a th:href="'#' + ${s.kind()}" th:text="${s.title()}">원본 DB</a>
-            <span class="flow-arrow" th:unless="${it.last}">→</span>
-        </th:block>
+    <!-- DB 마다 탭 하나. 흐름 순서대로 -->
+    <div class="mb-6 inline-flex rounded-xl bg-zinc-200/60 p-1" role="tablist">
+        <button th:each="s : ${sections}" type="button" role="tab" th:attr="data-tab=${s.kind()}"
+                class="tab flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium text-zinc-500 transition hover:text-zinc-900">
+            <span th:text="${s.title()}">원본 DB</span>
+            <span th:if="${s.error() == null}" class="rounded-full bg-zinc-900/5 px-1.5 text-xs" th:text="${#lists.size(s.grids())}">3</span>
+            <span th:if="${s.error() != null}" class="size-2 rounded-full bg-red-500" title="읽지 못했다"></span>
+        </button>
     </div>
 
-    <section th:each="s : ${sections}" th:id="${s.kind()}" class="inspect-section">
-        <div class="inspect-head">
-            <h2 th:text="${s.title()}">원본 DB</h2>
-            <code class="muted" th:text="${s.address()}">jdbc:postgresql://localhost:15432/source</code>
+    <section th:each="s : ${sections}" class="panel hidden" th:attr="data-panel=${s.kind()}">
+        <div class="mb-4 flex items-baseline gap-3">
+            <h2 class="text-lg font-semibold tracking-tight" th:text="${s.title()}">원본 DB</h2>
+            <code class="text-xs text-zinc-500" th:text="${s.address()}">jdbc:postgresql://localhost:15432/source</code>
         </div>
 
         <div class="alert alert-error" th:if="${s.error() != null}">
-            <span class="alert-icon">!</span><span th:text="'읽지 못했다: ' + ${s.error()}">이유</span>
+            <span class="grid size-5 shrink-0 place-items-center rounded-full bg-red-600 text-[11px] font-bold text-white">!</span>
+            <span th:text="'읽지 못했다: ' + ${s.error()}">이유</span>
         </div>
 
-        <div class="card grid-card" th:each="g : ${s.grids()}">
-            <div class="grid-title">
-                <strong class="mono" th:text="${g.name()}">product</strong>
-                <span class="badge badge-draft" th:text="${g.count()} + '행'">9행</span>
-                <span class="muted small" th:if="${g.count() > #lists.size(g.rows())}"
-                      th:text="'처음 ' + ${#lists.size(g.rows())} + '줄만'">처음 100줄만</span>
+        <div class="space-y-4">
+            <div class="card overflow-hidden" th:each="g : ${s.grids()}">
+                <div class="flex items-center gap-2 border-b border-zinc-200 px-4 py-3">
+                    <strong class="font-mono text-[13px]" th:text="${g.name()}">product</strong>
+                    <span class="badge badge-gray" th:text="${g.count()} + '행'">9행</span>
+                    <span class="text-xs text-zinc-500" th:if="${g.count() > #lists.size(g.rows())}"
+                          th:text="'처음 ' + ${#lists.size(g.rows())} + '줄만'">처음 100줄만</span>
+                </div>
+                <div class="max-h-[460px] overflow-auto" th:if="${!#lists.isEmpty(g.rows())}">
+                    <table class="w-full text-left">
+                        <thead class="sticky top-0 bg-zinc-50">
+                        <tr>
+                            <th th:each="c : ${g.columns()}" th:text="${c}"
+                                class="h-9 border-b border-zinc-200 px-4 text-xs font-medium whitespace-nowrap text-zinc-500">id</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="row : ${g.rows()}" class="hover:bg-zinc-50">
+                            <td th:each="cell : ${row}" th:text="${cell.text()}" th:title="${cell.full()}"
+                                class="h-9 border-b border-zinc-100 px-4 font-mono text-[12.5px] whitespace-nowrap"
+                                th:classappend="${cell.isNull()} ? 'text-zinc-400 italic'">1</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="px-4 py-3 text-[13px] text-zinc-500" th:if="${#lists.isEmpty(g.rows())}">비어 있다</p>
             </div>
-            <div class="grid-scroll" th:if="${!#lists.isEmpty(g.rows())}">
-                <table class="table grid">
-                    <thead>
-                    <tr><th th:each="c : ${g.columns()}" th:text="${c}">id</th></tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="row : ${g.rows()}">
-                        <td th:each="cell : ${row}" th:text="${cell.text()}" th:title="${cell.full()}"
-                            th:classappend="${cell.isNull()} ? 'null'">1</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-            <p class="muted empty-grid" th:if="${#lists.isEmpty(g.rows())}">비어 있다</p>
         </div>
     </section>
 </main>
+<script>
+    const tabs = [...document.querySelectorAll('[data-tab]')];
+
+    // 탭을 고르면 주소 끝(#source 등)에 남겨, 새로고침해도 같은 탭을 보인다
+    function show(kind) {
+        if (!tabs.some(t => t.dataset.tab === kind)) kind = tabs[0].dataset.tab;
+        tabs.forEach(t => {
+            const on = t.dataset.tab === kind;
+            t.classList.toggle('bg-white', on);
+            t.classList.toggle('text-zinc-900', on);
+            t.classList.toggle('shadow-sm', on);
+        });
+        document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== kind));
+        history.replaceState(null, '', location.pathname + location.search + '#' + kind);
+    }
+    tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.tab)));
+    show(location.hash.slice(1));
+
+    // 자동 새로고침: ?auto=true 로 다시 열고, 탭(#)은 그대로 둔다
+    function toggleAuto() {
+        const on = document.getElementById('auto').dataset.on === 'true';
+        location.href = location.pathname + (on ? '' : '?auto=true') + location.hash;
+    }
+</script>
 <script th:if="${auto}">setTimeout(() => location.reload(), 3000);</script>
 </body>
 </html>
