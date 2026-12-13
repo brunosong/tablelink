@@ -38,6 +38,10 @@ dependencies {
     // 모듈 안 경계: 헥사고날 역할 표시 (ADR 0002). verify() 가 함께 검사한다
     implementation 'org.jmolecules:jmolecules-hexagonal-architecture:2.0.1'
 
+    // getter, 생성자 같은 되풀이 코드를 컴파일할 때 만든다. 실행할 때는 없다(compileOnly) — 그래서 도메인에 써도 실행 의존이 생기지 않는다
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
     // 앱 DB 와 원본·대상 DB 드라이버
     runtimeOnly 'org.postgresql:postgresql'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
