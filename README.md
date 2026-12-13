@@ -40,6 +40,7 @@ flowchart LR
 - [모듈 지도](docs/system/module-map.md): 모듈 넷과 부르는 방향
 - [반영](docs/system/apply.md): Kafka의 변경을 칸 매핑대로 대상 표에 쓰기, tombstone, 두 번 받기 실험
 - [시작·멈춤·지우기](docs/system/sync-lifecycle.md): 앱이 커넥터를 만들고 멈추고 지우기, 슬롯이 남는 실험
+- [다시 넣기](docs/system/retry.md): 받은 메시지를 다시 보내면 옛 값으로 덮는 실험, 원본의 지금 값을 Debezium 신호로 다시 읽기
 - [Debezium 따라 하기](docs/system/debezium-walkthrough.md): WAL, 복제 슬롯, publication, 커넥터, 메시지 모양을 한 단계씩
 - [동기화 화면](docs/ui/sync-screens.md): 목록과 만들기, 상태마다 되는 버튼, 칸 매핑에서 기본 키 고르기
 - [등록된 DB 화면](docs/ui/database-screens.md): DB 목록과 등록, 원본은 wal_level·복제 권한까지 연결 시험 (미리 보기)
