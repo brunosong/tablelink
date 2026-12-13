@@ -265,6 +265,19 @@ sequenceDiagram
 
 recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 내보내고, `operation` 의 `RejectedChangeRecorder`(지금은 `operation/event/ChangeRejectedListener`)가 `@ApplicationModuleListener` 로 받아 앱 DB `rejected_change` 에 남긴다. `apply` 는 누가 받는지 모른다.
 
+**사람이 읽을 칸을 함께 남긴다 (2026-12-13, O-1).** 처음에는 받은 메시지(`message_key`, `message_value`)만 남겼다. 키가 `{"schema":{…긴 스키마…},"payload":{"id":306}}` 모양이라 화면에 그대로 보일 수 없었다. 그래서 에러 처리기가 반영할 때와 같은 `DebeziumMessage` 로 메시지를 한 번 더 풀어 원본 표·종류·키를 이벤트에 싣고, `operation` 이 V5 로 더한 칸 셋에 남긴다.
+
+| 칸 | 예 | 비고 |
+|---|---|---|
+| `source_table` | `public.product` | |
+| `op` | `u` | Debezium 글자 그대로. 넣기·고치기는 화면이 바꿔 보인다 |
+| `row_key` | `{id=306}` | 다시 넣을 때는 받은 메시지를 그대로 쓴다 |
+
+- 고른 것: 남길 때 함께 적는다. Debezium 모양을 아는 곳이 `apply/kafka` 하나로 남는다.
+- 고르지 않은 것: 읽을 때 `operation` 이 JSON 을 푸는 것(메시지 모양을 아는 곳이 둘이 된다), 예외에 실어 던지는 것(도메인 예외가 Kafka 사정을 알게 된다).
+- 감수한 것: 거절은 드물어서 메시지를 두 번 푸는 비용은 문제가 안 된다. V5 전에 남은 줄은 새 칸이 비어 있다.
+- 확인: 원본 306번 이름을 바꾸자 가격 -1 로 거절됐고, 19번에 `public.product / u / {id=306}` 이 남았다.
+
 `@ApplicationModuleListener` 는 내보낸 쪽 트랜잭션이 **커밋된 뒤에** 불린다. recoverer는 트랜잭션 밖에서 돌기 때문에 `TransactionTemplate` 으로 감싸서 내보낸다.
 
 | | 내보내는 곳 | 결과 |

@@ -20,6 +20,8 @@ class ChangeRejectedListener {
     @ApplicationModuleListener
     void on(ChangeRejected event) {
         recordRejectedChange.record(new RejectedChange(event.topic(), event.partition(), event.offset(),
-                event.key(), event.value(), event.reason(), event.rejectedAt()));
+                event.key(), event.value(),
+                event.sourceTable(), event.op(), event.rowKey(),
+                event.reason(), event.rejectedAt()));
     }
 }

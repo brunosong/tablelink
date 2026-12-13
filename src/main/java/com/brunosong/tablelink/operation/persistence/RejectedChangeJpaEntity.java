@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 // 거절된 변경을 앱 DB 표(rejected_change) 모양으로 옮긴 것
-// 표 모양: V1__create_rejected_change.sql. partition, offset 은 SQL 예약어라 칸 이름을 길게 지었다
+// 표 모양: V1__create_rejected_change.sql, V5__rejected_change_readable.sql. partition, offset 은 SQL 예약어라 칸 이름을 길게 지었다
 @Entity
 @Table(name = "rejected_change")
 class RejectedChangeJpaEntity {
@@ -21,6 +21,9 @@ class RejectedChangeJpaEntity {
     private String messageValue;
     private String reason;
     private Instant rejectedAt;
+    private String sourceTable;   // 칸 이름은 source_table, op, row_key (스프링이 낙타 이름을 _ 로 바꾼다)
+    private String op;
+    private String rowKey;
 
     protected RejectedChangeJpaEntity() {
         // JPA 가 DB 에서 읽어 올 때 쓴다
@@ -36,6 +39,9 @@ class RejectedChangeJpaEntity {
         entity.messageValue = rejectedChange.getValue();
         entity.reason = rejectedChange.getReason();
         entity.rejectedAt = rejectedChange.getRejectedAt();
+        entity.sourceTable = rejectedChange.getSourceTable();
+        entity.op = rejectedChange.getOp();
+        entity.rowKey = rejectedChange.getRowKey();
         return entity;
     }
 }

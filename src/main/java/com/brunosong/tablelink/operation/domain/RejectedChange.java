@@ -14,9 +14,14 @@ public class RejectedChange {
     private final String value;
     private final String reason;      // 대상이 준 거절 이유
     private final Instant rejectedAt;
+    private final String sourceTable; // 사람이 읽을 것: 원본 표, 종류(c, u, d, r), 원본 키
+    private final String op;
+    private final String rowKey;
 
     public RejectedChange(String topic, int partition, long offset,
-                          String key, String value, String reason, Instant rejectedAt) {
+                          String key, String value,
+                          String sourceTable, String op, String rowKey,
+                          String reason, Instant rejectedAt) {
         this.topic = topic;
         this.partition = partition;
         this.offset = offset;
@@ -24,6 +29,10 @@ public class RejectedChange {
         this.value = value;
         this.reason = reason;
         this.rejectedAt = rejectedAt;
+
+        this.sourceTable = sourceTable;
+        this.op = op;
+        this.rowKey = rowKey;
     }
 
     public Long getId() { return id; }
@@ -34,4 +43,16 @@ public class RejectedChange {
     public String getValue() { return value; }
     public String getReason() { return reason; }
     public Instant getRejectedAt() { return rejectedAt; }
+
+    public String getSourceTable() {
+        return sourceTable;
+    }
+
+    public String getOp() {
+        return op;
+    }
+
+    public String getRowKey() {
+        return rowKey;
+    }
 }
