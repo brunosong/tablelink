@@ -206,3 +206,22 @@ pre.code { margin: 16px 0 0; padding: 16px; border-radius: 8px; background: #181
 .callout .form-actions { margin: 0; }
 .callout p { margin: 4px 0 0; }
 .section h2 + .kv { margin-top: 16px; }
+
+/* DB 보기 */
+main.wide { max-width: 1400px; }
+.header-actions { display: flex; gap: 8px; }
+.jump { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; font-size: 13px; }
+.jump a { color: var(--text); text-decoration: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); }
+.jump a:hover { background: var(--accent); }
+.inspect-section { margin-bottom: 40px; scroll-margin-top: 72px; }
+.inspect-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.inspect-head h2 { font-size: 18px; }
+.inspect-head code { font-size: 12px; }
+.grid-card { margin-bottom: 12px; overflow: hidden; }
+.grid-title { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.grid-scroll { overflow-x: auto; max-height: 420px; }
+.table.grid th { position: sticky; top: 0; background: var(--card); height: 36px; white-space: nowrap; }
+.table.grid td { height: 34px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+.table.grid td.null { color: #a1a1aa; font-style: italic; }
+.empty-grid { margin: 0; padding: 12px 16px; font-size: 13px; }
+.small { font-size: 12px; }
