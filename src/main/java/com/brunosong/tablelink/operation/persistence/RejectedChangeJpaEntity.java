@@ -44,4 +44,9 @@ class RejectedChangeJpaEntity {
         entity.rowKey = rejectedChange.getRowKey();
         return entity;
     }
+
+    RejectedChange toDomain() {
+        return RejectedChange.restore(id, topic, kafkaPartition, kafkaOffset, messageKey, messageValue,
+                sourceTable, op, rowKey, reason, rejectedAt);
+    }
 }
