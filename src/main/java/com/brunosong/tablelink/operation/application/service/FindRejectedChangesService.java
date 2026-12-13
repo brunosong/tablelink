@@ -6,6 +6,7 @@ import com.brunosong.tablelink.operation.domain.RejectedChange;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 class FindRejectedChangesService implements FindRejectedChanges {
@@ -19,5 +20,10 @@ class FindRejectedChangesService implements FindRejectedChanges {
     @Override
     public List<RejectedChange> findAll() {
         return rejectedChangeRepository.findAll();
+    }
+
+    @Override
+    public Optional<RejectedChange> findById(Long id) {
+        return rejectedChangeRepository.findById(id);
     }
 }
