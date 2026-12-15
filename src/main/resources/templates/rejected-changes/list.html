@@ -37,7 +37,7 @@
                             <th:block th:case="'r'">처음 읽기</th:block>
                             <th:block th:case="*" th:text="${r.op}">?</th:block>
                         </span>
-                        <code th:text="${r.rowKey}">{id=306}</code>
+                        <code th:text="${r.rowKey}">{"id":306}</code>
                     </th:block>
                     <span class="text-zinc-400" th:if="${r.op == null}">—</span>
                 </td>

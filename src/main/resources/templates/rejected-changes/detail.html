@@ -36,7 +36,7 @@
                     <th:block th:case="*" th:text="${r.op}">?</th:block>
                 </dd>
                 <dt class="text-[13px] text-zinc-500">원본 키</dt>
-                <dd><code th:text="${r.rowKey} ?: '—'">{id=306}</code></dd>
+                <dd><code th:text="${r.rowKey} ?: '—'">{"id":306}</code></dd>
                 <dt class="text-[13px] text-zinc-500">Kafka 위치</dt>
                 <dd><code th:text="${r.topic} + ' · 파티션 ' + ${r.partition} + ' · offset ' + ${r.offset}">tablelink.public.product · 파티션 0 · offset 127</code></dd>
             </dl>
