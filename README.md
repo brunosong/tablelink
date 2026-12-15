@@ -22,7 +22,7 @@ flowchart LR
     end
 
     SYNC -->|"커넥터 만들기·멈추기·지우기<br/>tablelink_sync_{id}"| CONNECT
-    SYNC -->|"지울 때 슬롯·publication 정리"| SRC
+    SYNC -->|"시작할 때 신호 표 만들기<br/>지울 때 슬롯·publication·신호 표 정리"| SRC
 
     SRC[("원본 DB<br/>Postgres product")] -->|"WAL 을 복제 슬롯으로 읽음"| CONNECT["Kafka Connect<br/>+ Debezium"]
     CONNECT -->|"변경 메시지 r·c·u·d"| KAFKA[["Kafka<br/>tablelink.public.product"]]
@@ -125,7 +125,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | `POST /api/syncs/{id}/start` | `DRAFT` → `RUNNING` | 커넥터 `tablelink_sync_{id}` 를 만든다. 초기 복사부터 한다 |
 | `POST /api/syncs/{id}/pause` | `RUNNING` → `PAUSED` | 커넥터를 멈춘다. 그동안의 변경은 원본 슬롯에 쌓인다 |
 | `POST /api/syncs/{id}/resume` | `PAUSED` → `RUNNING` | 멈춘 자리부터 다시 읽는다 |
-| `DELETE /api/syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 동기화를 지운다 |
+| `DELETE /api/syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 신호 표, 동기화를 지운다 |
 
 할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 에서도 만들기와 시작·멈춤·지우기를 버튼으로 한다([동기화 화면](docs/ui/sync-screens.md)). 거절된 변경은 http://localhost:8085/rejected-changes 에서 본다. 서버가 아직 없는 화면(등록된 DB, 표 고르기, 동기화 하나, 다시 넣기)은 http://localhost:8085/preview 에서 샘플 데이터로 본다. 서버를 만들면 `preview` 패키지를 지운다. 원본·대상·앱 DB 의 표, 복제 슬롯, 커넥터, 컨슈머 offset 은 http://localhost:8085/inspect (DB 보기, 로컬 개발 도구)에서 한 화면으로 본다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
 

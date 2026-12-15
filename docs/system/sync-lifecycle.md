@@ -24,15 +24,15 @@ stateDiagram-v2
 지금 코드에 있는 상태는 셋이다. 도메인 문서의 `SNAPSHOTTING`, `FAILED` 는 아직 없다(6장). `RUNNING` 에서 바로 지우는 화살표가 없는 것이 핵심이다. 먼저 멈춘다.
 
 ```
-POST   /api/syncs/{id}/start    DRAFT   → RUNNING   커넥터를 만든다. Connect 가 슬롯·publication 을 만들고 초기 복사부터 한다
+POST   /api/syncs/{id}/start    DRAFT   → RUNNING   원본에 신호 표를 만들고 커넥터를 만든다. Connect 가 슬롯·publication 을 만들고 초기 복사부터 한다
 POST   /api/syncs/{id}/pause    RUNNING → PAUSED    커넥터를 멈춘다 (Connect pause)
 POST   /api/syncs/{id}/resume   PAUSED  → RUNNING   멈춘 자리부터 다시 읽는다 (Connect resume)
-DELETE /api/syncs/{id}          DRAFT 또는 PAUSED    커넥터 → 슬롯 → publication → 앱 DB 의 동기화 순서로 지운다
+DELETE /api/syncs/{id}          DRAFT 또는 PAUSED    커넥터 → 슬롯 → publication → 신호 표 → 앱 DB 의 동기화 순서로 지운다
 ```
 
 지금 상태에서 할 수 없는 일(시작한 것을 또 시작, 흐르는 중에 지우기)은 409다. 화면은 같은 일을 폼 POST 로 한다(`/syncs/{id}/start`, `pause`, `resume`, `delete`). 화면 주소와 부딪혀 API 를 `/api` 아래로 옮겼다([동기화 화면](../ui/sync-screens.md)).
 
-커넥터·슬롯·publication 이름은 동기화마다 하나로 같게 둔다(`tablelink_sync_{id}`). 토픽은 `topic.prefix` 를 모두 `tablelink` 로 두어 `tablelink.public.product` 그대로다. 원본 표 하나에 동기화가 여럿 생기면 다시 정한다.
+커넥터·슬롯·publication 이름은 동기화마다 하나로 같게 둔다(`tablelink_sync_{id}`). 다시 넣기용 신호 표는 `tablelink_signal_{id}` 다([다시 넣기](retry.md) 5장). 토픽은 `topic.prefix` 를 모두 `tablelink` 로 두어 `tablelink.public.product` 그대로다. 원본 표 하나에 동기화가 여럿 생기면 다시 정한다.
 
 ## 2. 층
 
