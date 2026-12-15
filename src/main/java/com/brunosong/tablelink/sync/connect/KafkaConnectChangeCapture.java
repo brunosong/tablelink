@@ -14,7 +14,7 @@ import java.util.Map;
 import static java.util.Map.entry;
 
 // 나가는 포트 ChangeCapture 를 Kafka Connect + Debezium 으로 구현한다
-// 동기화마다 커넥터 하나. 커넥터·슬롯·publication 이름을 같게 둔다 (예: tablelink_sync_8)
+// 동기화마다 커넥터 하나. 커넥터·슬롯·publication 이름을 같게 둔다 (예: tablelink_sync_8). 신호 표는 tablelink_signal_8
 @Component
 class KafkaConnectChangeCapture implements ChangeCapture {
 
@@ -23,7 +23,7 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     private final String port;
     private final String dbname;
     private final String username;
-    private final JdbcTemplate source;   // 슬롯·publication 을 지우려고 앱이 원본 DB 에 직접 붙는다
+    private final JdbcTemplate source;   // 신호 표를 만들고, 슬롯·publication·신호 표를 지우려고 앱이 원본 DB 에 직접 붙는다
 
     KafkaConnectChangeCapture(@Value("${tablelink.connect.url}") String connectUrl,
                               @Value("${tablelink.source.hostname}") String hostname,
@@ -45,6 +45,13 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     @Override
     public void start(Sync sync) {
         String name = connectorName(sync);
+
+        // 신호 표를 커넥터보다 먼저 만든다. 커넥터가 켜질 때 publication 에 이 표를 넣기 때문이다
+        // 칸은 Debezium 이 정한 모양이다. 이미 있으면 그대로 둔다 (시작이 중간에 실패해 다시 눌러도 되게)
+        String signalTable = signalTableName(sync);
+        source.execute("CREATE TABLE IF NOT EXISTS " + signalTable
+                + " (id VARCHAR(42) PRIMARY KEY, type VARCHAR(32) NOT NULL, data VARCHAR(2048))");
+
         Map<String, String> config = Map.ofEntries(
                 entry("connector.class", "io.debezium.connector.postgresql.PostgresConnector"),
                 entry("plugin.name", "pgoutput"),
@@ -57,7 +64,8 @@ class KafkaConnectChangeCapture implements ChangeCapture {
                 entry("table.include.list", sync.getSourceTable()),
                 entry("slot.name", name),
                 entry("publication.name", name),
-                entry("publication.autocreate.mode", "filtered"));
+                entry("publication.autocreate.mode", "filtered"),
+                entry("signal.data.collection", "public." + signalTable));   // 다시 넣기 신호를 이 표에서 읽는다
 
         // POST /connectors : 커넥터를 만든다. Connect 가 슬롯과 publication 을 만들고 초기 복사부터 한다
         connect.post().uri("/connectors")
@@ -103,6 +111,9 @@ class KafkaConnectChangeCapture implements ChangeCapture {
 
         // 3. publication 을 지운다. 이름은 우리가 만든 것(tablelink_sync_ + 숫자)이라 그대로 붙여도 된다
         source.execute("DROP PUBLICATION IF EXISTS " + name);
+
+        // 4. 신호 표를 지운다. 다시 넣기를 위해 우리가 원본에 만든 표다
+        source.execute("DROP TABLE IF EXISTS " + signalTableName(sync));
     }
 
     // 슬롯을 쥔 연결이 끊길 때까지 0.5초마다 본다. 최대 10초
@@ -128,5 +139,10 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     // 커넥터·슬롯·publication 이름. 동기화마다 하나
     private static String connectorName(Sync sync) {
         return "tablelink_sync_" + sync.getId();
+    }
+
+    // 다시 넣기 신호를 받는 원본 표. 동기화마다 하나 (retry.md 5장)
+    private static String signalTableName(Sync sync) {
+        return "tablelink_signal_" + sync.getId();
     }
 }
