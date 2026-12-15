@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.apply.application.service;
 
+import com.brunosong.tablelink.apply.DeleteFromTarget;
 import com.brunosong.tablelink.apply.application.port.in.ApplyChange;
 import com.brunosong.tablelink.apply.application.port.out.TargetTable;
 import com.brunosong.tablelink.apply.domain.Change;
@@ -8,8 +9,10 @@ import com.brunosong.tablelink.sync.SyncMapping;
 import com.brunosong.tablelink.sync.SyncMappings;
 import org.springframework.stereotype.Service;
 
+import java.util.Map;
+
 @Service
-class ApplyChangeService implements ApplyChange {
+class ApplyChangeService implements ApplyChange, DeleteFromTarget {
 
     private final SyncMappings syncMappings;
     private final TargetTable targetTable;
@@ -31,5 +34,11 @@ class ApplyChangeService implements ApplyChange {
             case UPSERT -> targetTable.upsert(mapping.targetTable(), mapped.key(), mapped.row());
             case DELETE -> targetTable.delete(mapping.targetTable(), mapped.key());
         }
+    }
+
+    @Override
+    public void delete(String sourceTable, Map<String, Long> key) {
+        // Kafka 의 d 메시지를 반영할 때와 같은 길로 간다: 칸 매핑 찾기 → 키 이름 바꾸기 → 대상에서 지우기
+        apply(sourceTable, Change.delete(Map.<String, Object>copyOf(key)));
     }
 }

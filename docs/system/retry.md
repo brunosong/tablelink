@@ -139,6 +139,7 @@ flowchart LR
 
 - **판단은 operation 유스케이스가 한다.** 부를 수 있는 방향이 `operation → sync, apply`, `apply → sync` 라서다. sync 에 두면 sync 가 apply 를 불러야 해서 고리가 생긴다.
 - **sync 의 공개 포트는 하나다(`RereadSource.reread(원본 표, 키 칸 → 숫자)`, R-3b-2b).** "원본에 있으면 다시 읽기를 요청하고, 없으면 없다고 알린다." 원본에 한 번만 가고, 묻기와 읽기 사이의 틈이 작다. 이름 하나가 일 둘을 하는 것은 감수한다. "있나"를 따로 묻는 포트 둘은 고르지 않았다.
+- **apply 의 공개 포트는 `DeleteFromTarget.delete(원본 표, 키 칸 → 숫자)` 다(R-3c).** 새 서비스를 만들지 않고 `ApplyChangeService` 가 함께 구현해, Kafka 의 `d` 를 반영할 때와 같은 길(칸 매핑 찾기 → 키 이름 바꾸기 → 지우기)로 간다. `ApplyChange` 와 `Change` 는 apply 안에 숨긴 채로 둔다.
 - 다시 읽은 결과가 대상에 맞게 들어갔는지는 Kafka 를 한 바퀴 돈 뒤에야 안다. 거절된 변경을 어떻게 표시할지는 따로 정한다(R-3e).
 
 ## 7. 신호의 filter 는 앱이 지킨다 (R-3b-1)
