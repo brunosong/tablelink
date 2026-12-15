@@ -3,6 +3,7 @@ package com.brunosong.tablelink.operation.domain;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.util.Map;
 
 // 거절된 변경: 행의 값 때문에 대상이 받지 않은 변경 하나 (애그리거트)
 // 받은 메시지를 그대로 남긴다. 나중에 운영자가 보고, 고쳐서 다시 넣는다
@@ -19,11 +20,11 @@ public class RejectedChange {
     private final Instant rejectedAt;
     private final String sourceTable; // 사람이 읽을 것: 원본 표, 종류(c, u, d, r), 원본 키
     private final String op;
-    private final String rowKey;
+    private final Map<String, Object> rowKey;
 
     public RejectedChange(String topic, int partition, long offset,
                           String key, String value,
-                          String sourceTable, String op, String rowKey,
+                          String sourceTable, String op, Map<String, Object> rowKey,
                           String reason, Instant rejectedAt) {
         this.topic = topic;
         this.partition = partition;
@@ -41,7 +42,7 @@ public class RejectedChange {
     // 저장소에서 다시 꺼낼 때 쓴다. 이미 남은 거절이라 id 를 그대로 받는다
     public static RejectedChange restore(Long id, String topic, int partition, long offset,
                                          String key, String value,
-                                         String sourceTable, String op, String rowKey,
+                                         String sourceTable, String op, Map<String, Object> rowKey,
                                          String reason, Instant rejectedAt) {
         RejectedChange rejectedChange = new RejectedChange(topic, partition, offset, key, value,
                 sourceTable, op, rowKey, reason, rejectedAt);

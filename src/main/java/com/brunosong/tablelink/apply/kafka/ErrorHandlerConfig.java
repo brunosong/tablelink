@@ -38,7 +38,7 @@ class ErrorHandlerConfig {
                     tx.executeWithoutResult(status -> events.publishEvent(new ChangeRejected(
                             record.topic(), record.partition(), record.offset(),
                             String.valueOf(record.key()), String.valueOf(record.value()),
-                            message.sourceTable(), message.op(), jsonMapper.writeValueAsString(message.key()),
+                            message.sourceTable(), message.op(), message.key(),
                             reason, Instant.now())));
                 }),
                 // 2. 대상 접속 문제와 모르는 에러 : 5초 쉬고 끝없이 다시 한다. 버리지 않는다.

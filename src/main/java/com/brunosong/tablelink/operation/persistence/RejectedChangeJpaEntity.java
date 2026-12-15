@@ -2,14 +2,21 @@ package com.brunosong.tablelink.operation.persistence;
 
 import com.brunosong.tablelink.operation.domain.RejectedChange;
 import jakarta.persistence.*;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
+import java.util.Map;
 
 // 거절된 변경을 앱 DB 표(rejected_change) 모양으로 옮긴 것
 // 표 모양: V1__create_rejected_change.sql, V5__rejected_change_readable.sql. partition, offset 은 SQL 예약어라 칸 이름을 길게 지었다
 @Entity
 @Table(name = "rejected_change")
 class RejectedChangeJpaEntity {
+
+    // 원본 키는 DB 에 JSON 으로 남긴다: {"id":310}. 도메인은 Map 으로 들고, 글자 모양은 여기만 안다
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final TypeReference<Map<String, Object>> COLUMNS = new TypeReference<>() {};
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)   // id 는 DB 가 매긴다
@@ -41,12 +48,12 @@ class RejectedChangeJpaEntity {
         entity.rejectedAt = rejectedChange.getRejectedAt();
         entity.sourceTable = rejectedChange.getSourceTable();
         entity.op = rejectedChange.getOp();
-        entity.rowKey = rejectedChange.getRowKey();
+        entity.rowKey = JSON.writeValueAsString(rejectedChange.getRowKey());
         return entity;
     }
 
     RejectedChange toDomain() {
         return RejectedChange.restore(id, topic, kafkaPartition, kafkaOffset, messageKey, messageValue,
-                sourceTable, op, rowKey, reason, rejectedAt);
+                sourceTable, op, JSON.readValue(rowKey, COLUMNS), reason, rejectedAt);
     }
 }
