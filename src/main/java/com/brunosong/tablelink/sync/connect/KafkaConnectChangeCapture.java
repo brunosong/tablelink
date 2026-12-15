@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static java.util.Map.entry;
 
@@ -114,6 +116,31 @@ class KafkaConnectChangeCapture implements ChangeCapture {
 
         // 4. 신호 표를 지운다. 다시 넣기를 위해 우리가 원본에 만든 표다
         source.execute("DROP TABLE IF EXISTS " + signalTableName(sync));
+    }
+
+    @Override
+    public boolean reread(Sync sync, Map<String, Long> key) {
+        // 키 칸마다 "칸 = 값" 을 AND 로 잇는다. 값이 long 이라 OR 1=1 같은 글자가 섞일 자리가 없다 (retry.md 7장)
+        String condition = key.entrySet().stream()
+                .map(column -> column.getKey() + " = " + column.getValue())
+                .collect(Collectors.joining(" AND "));
+        String table = sync.getSourceTable();
+
+        // 1. 원본에 그 행이 있나. 없으면 Debezium 이 읽을 것이 없다 (retry.md 4장)
+        Boolean exists = source.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM " + table + " WHERE " + condition + ")", Boolean.class);
+        if (!Boolean.TRUE.equals(exists)) {
+            return false;
+        }
+
+        // 2. 신호 표에 한 줄. Debezium 이 원본의 지금 값을 다시 읽어 op = r 로 보낸다
+        String data = """
+                {"data-collections":["%s"],"type":"incremental",\
+                "additional-conditions":[{"data-collection":"%s","filter":"%s"}]}"""
+                .formatted(table, table, condition);
+        source.update("INSERT INTO " + signalTableName(sync) + " (id, type, data) VALUES (?, 'execute-snapshot', ?)",
+                UUID.randomUUID().toString(), data);
+        return true;
     }
 
     // 슬롯을 쥔 연결이 끊길 때까지 0.5초마다 본다. 최대 10초

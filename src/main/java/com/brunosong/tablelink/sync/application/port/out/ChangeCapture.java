@@ -3,6 +3,8 @@ package com.brunosong.tablelink.sync.application.port.out;
 import com.brunosong.tablelink.sync.domain.Sync;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
+import java.util.Map;
+
 // 나가는 포트: 원본 표의 변경 잡기(CDC). 유스케이스는 Debezium 도 Kafka Connect 도 모른다
 @SecondaryPort
 public interface ChangeCapture {
@@ -13,5 +15,7 @@ public interface ChangeCapture {
 
     void resume(Sync sync);   // 멈춘 자리부터 다시 잡는다
 
-    void remove(Sync sync);   // 변경 잡기를 정리한다 (커넥터, 슬롯, publication). 다시 이어 읽을 수 없다
+    void remove(Sync sync);   // 변경 잡기를 정리한다 (커넥터, 슬롯, publication, 신호 표). 다시 이어 읽을 수 없다
+
+    boolean reread(Sync sync, Map<String, Long> key);   // 원본에 그 행이 있으면 다시 읽어 보내고 true, 없으면 false
 }
