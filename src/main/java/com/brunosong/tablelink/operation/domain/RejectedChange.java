@@ -3,6 +3,7 @@ package com.brunosong.tablelink.operation.domain;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 // 거절된 변경: 행의 값 때문에 대상이 받지 않은 변경 하나 (애그리거트)
@@ -48,6 +49,20 @@ public class RejectedChange {
                 sourceTable, op, rowKey, reason, rejectedAt);
         rejectedChange.id = id;
         return rejectedChange;
+    }
+
+    // 다시 넣을 원본 키: 칸 이름 → 숫자. 숫자 키만 다시 넣는다 (retry.md 7장)
+    // 다시 넣기는 키 값을 신호의 filter 에 글자로 붙인다. 숫자가 아니면 여기서 막는다
+    public Map<String, Long> numericKey() {
+        Map<String, Long> numeric = new LinkedHashMap<>();   // 칸 순서를 지킨다
+        rowKey.forEach((column, value) -> {
+            // JSON 의 작은 수는 Integer 로, 큰 수는 Long 으로 읽힌다. 둘 다 받는다
+            if (!(value instanceof Integer || value instanceof Long)) {
+                throw new IllegalStateException("숫자 키만 다시 넣을 수 있다: " + column + " = " + value);
+            }
+            numeric.put(column, ((Number) value).longValue());
+        });
+        return numeric;
     }
 
 }
