@@ -3,11 +3,12 @@
 <head th:replace="~{fragments/layout :: head('동기화')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
-<main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
-    <header class="mb-6 flex items-end justify-between gap-4">
+<main class="mx-auto max-w-6xl px-8 pt-10 pb-20">
+    <header class="mb-8 flex items-end justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight">동기화</h1>
-            <p class="mt-1 text-zinc-500">원본 표의 변경을 칸 매핑대로 대상 표에 계속 따라가게 한다.</p>
+            <div class="eyebrow mb-1.5">운영</div>
+            <h1 class="page-title">동기화</h1>
+            <p class="page-desc">원본 표의 변경을 칸 매핑대로 대상 표에 계속 따라가게 한다.</p>
         </div>
         <a class="btn btn-primary" th:href="@{/syncs/new}">+ 동기화 만들기</a>
     </header>
@@ -42,7 +43,7 @@
             </thead>
             <tbody>
             <tr th:each="sync : ${syncs}">
-                <td class="text-zinc-500" th:text="${sync.id}">9</td>
+                <td class="font-medium text-zinc-400" th:text="${sync.id}">9</td>
                 <td>
                     <div class="flex items-center gap-2">
                         <code class="chip" th:text="${sync.sourceTable}">public.product</code>
