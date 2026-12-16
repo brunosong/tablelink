@@ -6,5 +6,11 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 @PrimaryPort
 public interface RetryRejectedChange {
 
-    void retry(Long id);
+    Result retry(Long id);
+
+    // 무엇을 했나. 다시 읽기는 Kafka 를 돈 조금 뒤에 반영되고, 지우기는 그 자리에서 끝난다
+    enum Result {
+        REREAD_REQUESTED,      // 원본에 있어서 다시 읽게 했다
+        DELETED_FROM_TARGET    // 원본에 없어서 대상에서 지웠다
+    }
 }

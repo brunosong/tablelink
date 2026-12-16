@@ -1,12 +1,15 @@
 package com.brunosong.tablelink.operation.web;
 
 import com.brunosong.tablelink.operation.application.port.in.FindRejectedChanges;
+import com.brunosong.tablelink.operation.application.port.in.RetryRejectedChange;
 import com.brunosong.tablelink.operation.domain.RejectedChange;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -15,10 +18,13 @@ import tools.jackson.databind.json.JsonMapper;
 class RejectedChangePageController {
 
     private final FindRejectedChanges findRejectedChanges;
+    private final RetryRejectedChange retryRejectedChange;
     private final JsonMapper jsonMapper;
 
-    RejectedChangePageController(FindRejectedChanges findRejectedChanges, JsonMapper jsonMapper) {
+    RejectedChangePageController(FindRejectedChanges findRejectedChanges, RetryRejectedChange retryRejectedChange,
+                                 JsonMapper jsonMapper) {
         this.findRejectedChanges = findRejectedChanges;
+        this.retryRejectedChange = retryRejectedChange;
         this.jsonMapper = jsonMapper;
     }
 
@@ -39,6 +45,21 @@ class RejectedChangePageController {
         model.addAttribute("key", pretty(r.getKey()));
         model.addAttribute("value", pretty(r.getValue()));
         return "rejected-changes/detail";
+    }
+
+    // 다시 넣기. 하나 보기로 돌아가 무엇을 했는지 한 줄을 보인다. 운영자가 다음에 볼 것이 경우마다 다르다
+    @PostMapping("/rejected-changes/{id}/retry")
+    String retry(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            String done = switch (retryRejectedChange.retry(id)) {
+                case REREAD_REQUESTED -> "원본을 다시 읽게 했다. 잠시 뒤 대상에 반영된다";
+                case DELETED_FROM_TARGET -> "원본에 없어서 대상에서 지웠다";
+            };
+            redirect.addFlashAttribute("message", done);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("error", e.getMessage());   // 이유는 유스케이스가 준 말 그대로
+        }
+        return "redirect:/rejected-changes/" + id;
     }
 
     private String pretty(String json) {

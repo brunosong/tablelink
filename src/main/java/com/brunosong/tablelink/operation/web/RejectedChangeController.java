@@ -17,8 +17,8 @@ class RejectedChangeController {
     }
 
     @PostMapping("/{id}/retry")
-    void retry(@PathVariable Long id) {
-        retryRejectedChange.retry(id);
+    RetryRejectedChange.Result retry(@PathVariable Long id) {
+        return retryRejectedChange.retry(id);
     }
 
     // 없는 번호면 400 과 이유

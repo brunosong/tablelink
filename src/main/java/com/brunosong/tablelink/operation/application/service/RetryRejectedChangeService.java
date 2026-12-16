@@ -25,14 +25,15 @@ class RetryRejectedChangeService implements RetryRejectedChange {
 
     // 원본의 지금 값으로 맞춘다. 원본에 있으면 다시 읽게 하고, 없으면 대상에서도 지운다 (retry.md 4장 ㄱ)
     @Override
-    public void retry(Long id) {
+    public Result retry(Long id) {
         RejectedChange rejectedChange = rejectedChangeRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("없는 거절된 변경이다: " + id));
         Map<String, Long> key = rejectedChange.numericKey();
 
-        boolean exists = rereadSource.reread(rejectedChange.getSourceTable(), key);
-        if (!exists) {
-            deleteFromTarget.delete(rejectedChange.getSourceTable(), key);
+        if (rereadSource.reread(rejectedChange.getSourceTable(), key)) {
+            return Result.REREAD_REQUESTED;
         }
+        deleteFromTarget.delete(rejectedChange.getSourceTable(), key);
+        return Result.DELETED_FROM_TARGET;
     }
 }

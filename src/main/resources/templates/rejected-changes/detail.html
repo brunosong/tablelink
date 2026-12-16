@@ -11,6 +11,16 @@
            th:text="${#temporals.format(r.rejectedAt, 'yyyy-MM-dd HH:mm:ss', 'Asia/Seoul')}">2026-12-13 19:08:55</p>
     </header>
 
+    <!-- 다시 넣기를 누른 결과. 돌아온 뒤 한 번만 보인다 -->
+    <div class="alert alert-ok" th:if="${message}">
+        <span class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">✓</span>
+        <span th:text="${message}">원본을 다시 읽게 했다. 잠시 뒤 대상에 반영된다</span>
+    </div>
+    <div class="alert alert-error" th:if="${error}">
+        <span class="grid size-5 shrink-0 place-items-center rounded-full bg-red-600 text-[11px] font-bold text-white">!</span>
+        <span th:text="${error}">이유</span>
+    </div>
+
     <div class="space-y-4">
         <!-- 대상 DB 가 준 말 그대로. 운영자가 원인을 찾는 출발점이다 -->
         <section class="card card-body">
@@ -40,7 +50,7 @@
                 <dt class="text-[13px] text-zinc-500">Kafka 위치</dt>
                 <dd><code th:text="${r.topic} + ' · 파티션 ' + ${r.partition} + ' · offset ' + ${r.offset}">tablelink.public.product · 파티션 0 · offset 127</code></dd>
             </dl>
-            <!-- 받은 메시지 그대로. 다시 넣기를 만들면 이것을 한 번 더 반영한다. 길어서 접어 둔다 -->
+            <!-- 받은 메시지 그대로. 다시 넣기는 이것이 아니라 원본의 지금 값을 다시 읽는다(retry.md). 길어서 접어 둔다 -->
             <details class="mt-5 group">
                 <summary class="cursor-pointer text-[13px] font-medium text-zinc-500 hover:text-zinc-900">받은 메시지 그대로 보기</summary>
                 <div class="mt-3 text-[13px] font-medium text-zinc-500">키</div>
@@ -48,6 +58,19 @@
                 <div class="mt-3 text-[13px] font-medium text-zinc-500">값</div>
                 <pre class="mt-1.5 max-h-[32rem] overflow-auto rounded-lg bg-zinc-900 p-4 font-mono text-xs text-zinc-100" th:text="${value}">{}</pre>
             </details>
+        </section>
+
+        <!-- 다시 넣기: 원인을 고친 뒤 원본의 지금 값으로 맞춘다. 원본에 없으면 대상에서 지운다 (retry.md)
+             원본 표와 키가 없는 옛 줄은 다시 넣을 수 없어 버튼을 보이지 않는다 -->
+        <section class="card card-body flex items-center justify-between gap-6"
+                 th:if="${r.sourceTable != null and r.rowKey != null}">
+            <div>
+                <h2 class="card-title">다시 넣기</h2>
+                <p class="mt-1 text-[13px] text-zinc-500">원인(대상 제약, 칸 매핑)을 고친 뒤 누른다. 받은 메시지가 아니라 원본의 지금 값으로 맞춘다. 원본에 없는 행이면 대상에서 지운다.</p>
+            </div>
+            <form method="post" th:action="@{/rejected-changes/{id}/retry(id=${r.id})}">
+                <button class="btn btn-primary shrink-0">다시 넣기</button>
+            </form>
         </section>
     </div>
 </main>
