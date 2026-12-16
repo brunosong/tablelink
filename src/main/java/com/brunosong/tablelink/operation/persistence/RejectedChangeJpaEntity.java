@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.Map;
 
 // 거절된 변경을 앱 DB 표(rejected_change) 모양으로 옮긴 것
-// 표 모양: V1__create_rejected_change.sql, V5__rejected_change_readable.sql. partition, offset 은 SQL 예약어라 칸 이름을 길게 지었다
+// 표 모양: V1__create_rejected_change.sql, V5__rejected_change_readable.sql, V6__rejected_change_status.sql. partition, offset 은 SQL 예약어라 칸 이름을 길게 지었다
 @Entity
 @Table(name = "rejected_change")
 class RejectedChangeJpaEntity {
@@ -31,6 +31,9 @@ class RejectedChangeJpaEntity {
     private String sourceTable;   // 칸 이름은 source_table, op, row_key (스프링이 낙타 이름을 _ 로 바꾼다)
     private String op;
     private String rowKey;
+    @Enumerated(EnumType.STRING)   // 칸에는 LEFT, RETRIED 글자로 남긴다
+    private RejectedChange.Status status;
+    private Instant retriedAt;
 
     protected RejectedChangeJpaEntity() {
         // JPA 가 DB 에서 읽어 올 때 쓴다
@@ -49,11 +52,13 @@ class RejectedChangeJpaEntity {
         entity.sourceTable = rejectedChange.getSourceTable();
         entity.op = rejectedChange.getOp();
         entity.rowKey = JSON.writeValueAsString(rejectedChange.getRowKey());
+        entity.status = rejectedChange.getStatus();
+        entity.retriedAt = rejectedChange.getRetriedAt();
         return entity;
     }
 
     RejectedChange toDomain() {
         return RejectedChange.restore(id, topic, kafkaPartition, kafkaOffset, messageKey, messageValue,
-                sourceTable, op, JSON.readValue(rowKey, COLUMNS), reason, rejectedAt);
+                sourceTable, op, JSON.readValue(rowKey, COLUMNS), reason, rejectedAt, status, retriedAt);
     }
 }

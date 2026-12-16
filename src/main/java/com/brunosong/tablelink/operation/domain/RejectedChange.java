@@ -42,14 +42,17 @@ public class RejectedChange {
         this.rowKey = rowKey;
     }
 
-    // 저장소에서 다시 꺼낼 때 쓴다. 이미 남은 거절이라 id 를 그대로 받는다
+    // 저장소에서 다시 꺼낼 때 쓴다. 이미 남은 거절이라 id 와 처리 상태를 그대로 받는다
     public static RejectedChange restore(Long id, String topic, int partition, long offset,
                                          String key, String value,
                                          String sourceTable, String op, Map<String, Object> rowKey,
-                                         String reason, Instant rejectedAt) {
+                                         String reason, Instant rejectedAt,
+                                         Status status, Instant retriedAt) {
         RejectedChange rejectedChange = new RejectedChange(topic, partition, offset, key, value,
                 sourceTable, op, rowKey, reason, rejectedAt);
         rejectedChange.id = id;
+        rejectedChange.status = status;
+        rejectedChange.retriedAt = retriedAt;
         return rejectedChange;
     }
 
