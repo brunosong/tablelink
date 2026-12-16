@@ -22,6 +22,8 @@ public class RejectedChange {
     private final String sourceTable; // 사람이 읽을 것: 원본 표, 종류(c, u, d, r), 원본 키
     private final String op;
     private final Map<String, Object> rowKey;
+    private Status status = Status.LEFT;   // 처음 남을 때는 늘 "남음"
+    private Instant retriedAt;             // 다시 넣은 때. 남음이면 비어 있다
 
     public RejectedChange(String topic, int partition, long offset,
                           String key, String value,
@@ -63,6 +65,21 @@ public class RejectedChange {
             numeric.put(column, ((Number) value).longValue());
         });
         return numeric;
+    }
+
+    // 다시 넣었다고 표시한다. 남은 것만 다시 넣을 수 있다
+    // 다시 넣었는데 또 막히면 새 거절된 변경이 생긴다. 그러니 이 줄은 "그때 다시 넣었다"는 기록으로만 남는다
+    public void markRetried(Instant at) {
+        if (status != Status.LEFT) {
+            throw new IllegalStateException("남은 거절된 변경만 다시 넣을 수 있다: " + id);
+        }
+        status = Status.RETRIED;
+        retriedAt = at;
+    }
+
+    public enum Status {
+        LEFT,      // 남음: 운영자가 아직 처리하지 않았다
+        RETRIED    // 다시 넣음: 다시 넣기를 요청했다. 대상에 들어갔다는 뜻은 아니다
     }
 
 }
