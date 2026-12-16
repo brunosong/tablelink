@@ -3,45 +3,71 @@
 <head th:replace="~{fragments/layout :: head('거절된 변경')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('rejected')}"></nav>
-<main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
-    <header class="mb-6">
-        <h1 class="text-2xl font-bold tracking-tight">거절된 변경</h1>
-        <p class="mt-1 text-zinc-500">대상이 받지 않은 행 하나의 변경. 동기화는 멈추지 않고, 여기에 따로 남는다. 최근 것부터 보인다.</p>
+<main class="mx-auto max-w-6xl px-8 pt-10 pb-20">
+    <header class="mb-8">
+        <div class="eyebrow mb-1.5">운영</div>
+        <h1 class="page-title">거절된 변경</h1>
+        <p class="page-desc">대상이 받지 않은 행 하나의 변경이다. 동기화는 멈추지 않고 여기에 따로 남는다. 이유를 읽고 원인을 고친 뒤 다시 넣는다.</p>
     </header>
 
-    <div class="card overflow-hidden">
+    <!-- 처리 상태로 나눈다. 처음에는 남은 것만 보인다. 처리한 줄도 지우지 않는다. 무엇을 다시 넣었는지가 기록이다 -->
+    <div class="tabs">
+        <a class="tab" th:href="@{/rejected-changes(tab='LEFT')}" th:classappend="${tab == 'LEFT'} ? 'tab-active'">
+            남음 <span class="tab-count" th:text="${countLeft}">1</span>
+        </a>
+        <a class="tab" th:href="@{/rejected-changes(tab='RETRIED')}" th:classappend="${tab == 'RETRIED'} ? 'tab-active'">
+            다시 넣음 <span class="tab-count" th:text="${countRetried}">1</span>
+        </a>
+        <a class="tab" th:href="@{/rejected-changes(tab='ALL')}" th:classappend="${tab == 'ALL'} ? 'tab-active'">
+            모두 <span class="tab-count" th:text="${countAll}">2</span>
+        </a>
+    </div>
+
+    <!-- 빈 목록. 남음 탭이 비었으면 다 처리한 것이라 좋은 소식이다 -->
+    <div class="card px-6 py-16 text-center" th:if="${rejected.isEmpty()}">
+        <div class="mx-auto mb-4 grid size-12 place-items-center rounded-full"
+             th:classappend="${tab == 'LEFT'} ? 'bg-emerald-50 text-emerald-600' : 'bg-zinc-100 text-zinc-400'">
+            <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+        <h2 class="card-title" th:text="${tab == 'LEFT'} ? '남은 거절된 변경이 없다' : '보일 것이 없다'">남은 거절된 변경이 없다</h2>
+        <p class="mt-1 text-zinc-500" th:text="${tab == 'LEFT'} ? '대상이 모든 변경을 받았거나, 거절된 것을 모두 처리했다.' : '이 상태의 거절된 변경이 아직 없다.'">대상이 모든 변경을 받았다.</p>
+    </div>
+
+    <div class="card overflow-hidden" th:unless="${rejected.isEmpty()}">
         <table class="data-table">
             <thead>
-            <tr><th>#</th><th>언제</th><th>원본 표</th><th>변경</th><th>이유</th></tr>
+            <tr>
+                <th class="w-14">#</th>
+                <th>언제</th>
+                <th>원본 표</th>
+                <th>변경</th>
+                <th>원본 키</th>
+                <th>이유</th>
+                <th>상태</th>
+                <th class="w-8"></th>
+            </tr>
             </thead>
             <tbody>
-            <tr th:if="${rejected.isEmpty()}">
-                <td colspan="5" class="py-10 text-center text-zinc-500">거절된 변경이 없다</td>
-            </tr>
-            <!-- V5 전에 남은 줄은 원본 표·종류·키가 비어 있어 — 로 보인다 -->
-            <tr th:each="r : ${rejected}" class="cursor-pointer hover:bg-zinc-50"
+            <tr th:each="r : ${rejected}" class="group cursor-pointer"
                 th:onclick="|location.href='@{/rejected-changes/{id}(id=${r.id})}'|">
-                <td class="text-zinc-500" th:text="${r.id}">19</td>
-                <td class="whitespace-nowrap text-zinc-500"
-                    th:text="${#temporals.format(r.rejectedAt, 'MM-dd HH:mm:ss', 'Asia/Seoul')}">12-13 19:20:01</td>
+                <td class="font-medium text-zinc-400" th:text="${r.id}">32</td>
+                <td class="whitespace-nowrap">
+                    <div class="text-zinc-900 tabular-nums" th:text="${#temporals.format(r.rejectedAt, 'HH:mm:ss', 'Asia/Seoul')}">20:26:09</div>
+                    <div class="text-[11px] text-zinc-400 tabular-nums" th:text="${#temporals.format(r.rejectedAt, 'yyyy-MM-dd', 'Asia/Seoul')}">2026-12-15</div>
+                </td>
                 <td>
                     <code class="chip" th:if="${r.sourceTable != null}" th:text="${r.sourceTable}">public.product</code>
                     <span class="text-zinc-400" th:if="${r.sourceTable == null}">—</span>
                 </td>
-                <td class="whitespace-nowrap">
-                    <th:block th:if="${r.op != null}">
-                        <span class="mr-1.5 text-xs text-zinc-500" th:switch="${r.op}">
-                            <th:block th:case="'c'">넣기</th:block>
-                            <th:block th:case="'u'">고치기</th:block>
-                            <th:block th:case="'d'">지우기</th:block>
-                            <th:block th:case="'r'">처음 읽기</th:block>
-                            <th:block th:case="*" th:text="${r.op}">?</th:block>
-                        </span>
-                        <code th:text="${r.rowKey}">{"id":306}</code>
-                    </th:block>
-                    <span class="text-zinc-400" th:if="${r.op == null}">—</span>
+                <td><th:block th:replace="~{fragments/layout :: op(${r.op})}"></th:block></td>
+                <td><th:block th:replace="~{fragments/layout :: rowKey(${r.rowKey})}"></th:block></td>
+                <td class="max-w-sm">
+                    <div class="truncate font-mono text-[12px] text-zinc-600" th:text="${r.reason}" th:title="${r.reason}">ERROR: new row …</div>
                 </td>
-                <td class="max-w-md truncate text-[13px] text-zinc-700" th:text="${r.reason}" th:title="${r.reason}">이유</td>
+                <td><th:block th:replace="~{fragments/layout :: rejectedStatus(${r.status.name()})}"></th:block></td>
+                <td class="text-zinc-300 transition-colors group-hover:text-zinc-900">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                </td>
             </tr>
             </tbody>
         </table>
