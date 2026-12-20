@@ -1,14 +1,14 @@
 # DB 등록
 
 > 시스템 설계. 운영자가 원본·대상 DB 의 접속 정보를 등록하고, 앱이 그 DB 의 표와 칸을 읽는다.
-> 상태: D-1(도메인), D-2a(연결 시험 실험), D-2b(결과 모양), D-2c-1(판단) 끝 (2026-12-20). 화면은 [등록된 DB 화면](../ui/database-screens.md)의 미리 보기만 있다.
+> 상태: D-1(도메인), D-2a(연결 시험 실험), D-2b(결과 모양), D-2c-1(판단), D-2c-2(포트·어댑터·유스케이스) 끝 (2026-12-20). 화면은 [등록된 DB 화면](../ui/database-screens.md)의 미리 보기만 있다.
 
 ## 단계
 
 | 단계 | 무엇 | 층 · 포트 | 상태 |
 |---|---|---|---|
 | D-1 | `Database` 애그리거트: 역할, 종류, 주소, 사용자 | 도메인 | 끝 |
-| D-2 | 연결 시험: 접속, `wal_level`, 복제 권한, 표 읽기 | 나가는 포트 + JDBC 어댑터 | 2a, 2b, 2c-1 끝 |
+| D-2 | 연결 시험: 접속, `wal_level`, 복제 권한, 표 읽기 | 나가는 포트 + JDBC 어댑터 | 2a~2c 끝, 2d 남음 |
 | D-3 | 등록 저장 (시험을 통과해야 등록) | 저장소 포트 + JPA | |
 | D-4 | 표·칸 목록 읽기 (기본 키, 형식) | 공개 포트 `DatabaseCatalog` | |
 | D-5 | 화면을 진짜로 바꾸고 미리 보기 지우기 | web | |
@@ -91,3 +91,17 @@ ProbeDatabaseService  (application, 들어오는 포트 ProbeDatabase)
 - **대상 MySQL 도 함께 한다.** 대상은 표 수만 읽고, 질의만 종류에 따라 나뉜다.
 
 판단은 `Database.judge(DatabaseFacts)` 가 시험마다 한 줄(`ProbeCheck`)을 만들어 `ProbeResult` 로 돌려준다(D-2c-1). `DatabaseTest` 가 두 경우를 본다. 하나는 D-2a 의 `reader`(복제 권한과 표가 실패)이고, 하나는 대상이 `wal_level` 을 보지 않는 것이다.
+
+## 5. 포트와 어댑터 (D-2c-2)
+
+| 층 | 타입 | 하는 일 |
+|---|---|---|
+| 들어오는 포트 | `ProbeDatabase` | 접속 정보와 비밀번호를 받아 `ProbeResult` 를 돌려준다 |
+| 유스케이스 | `ProbeDatabaseService` | `Database` 를 만들고, 사실을 읽게 하고, 판단을 맡긴다. 접속 실패(`CannotConnectException`)는 접속 ✕ 한 줄로 바꾼다 |
+| 나가는 포트 | `DatabaseProbe` | 사실(`DatabaseFacts`)만 읽는다 |
+| 어댑터 | `jdbc/JdbcDatabaseProbe` | `DriverManager` 로 열고 닫는다. 붙을 때 난 오류만 `CannotConnectException`, 붙은 뒤 질의 오류는 고장(`IllegalStateException`) |
+
+- **풀을 쓰지 않는다.** 시험은 가끔 한 번이고, 등록 전의 DB 라 풀을 둘 곳이 없다.
+- **복제 권한은 `rolsuper OR rolreplication` 으로 본다.** 슈퍼유저는 REPLICATION 표시가 없어도 슬롯을 만들 수 있다.
+- **접속은 5초에서 끊는다** (`connectTimeout`). 실제로 몇 초 걸리는지는 D-2d 에서 잰다.
+- `ProbeDatabaseServiceTest` 는 "붙지 못하면 예외 대신 접속 한 줄"만 본다. 이것을 빠뜨리면 화면에 ✕ 대신 500 이 뜬다. 어댑터는 D-2d 에서 진짜 DB 로 확인한다.
