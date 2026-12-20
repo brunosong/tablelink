@@ -1,7 +1,7 @@
 # 등록된 DB 화면
 
 > 화면 설계. 운영자가 원본·대상 DB 의 접속 정보를 넣어 두는 화면이다.
-> 상태: 샘플 데이터로 미리 보기만 만들었다 (2026-12-12, `/preview/databases`, `/preview/databases/new`). 서버(`database` 모듈)는 아직 없다. 용어는 [용어집](../domain/glossary.md)의 "등록된 DB"를 따른다. 접속 정보를 "연결(Connection)"이라 부르지 않는다.
+> 상태: 등록 화면 `/databases/new` 는 진짜다. 연결 시험까지 되고 등록 버튼은 저장(D-3)을 만들 때까지 꺼 둔다 (2026-12-20). 목록 `/preview/databases` 는 아직 샘플 데이터다 (2026-12-12). 용어는 [용어집](../domain/glossary.md)의 "등록된 DB"를 따른다. 접속 정보를 "연결(Connection)"이라 부르지 않는다.
 
 ## 한 줄로
 
@@ -10,7 +10,7 @@
 ```mermaid
 flowchart LR
     DBS["등록된 DB 목록<br/>/preview/databases"]
-    NEW["DB 등록<br/>/preview/databases/new"]
+    NEW["DB 등록<br/>/databases/new"]
     PICK["동기화 만들기에서 표 고르기<br/>/preview/syncs/new"]
 
     DBS -- "+ DB 등록" --> NEW
@@ -32,7 +32,7 @@ flowchart LR
 | 동기화 | 이 DB 를 쓰는 동기화 수 | 0 이 아니면 지우기를 막는다 |
 | 버튼 | 연결 시험, 지우기 | 지우기는 쓰는 동기화가 있으면 꺼진다 |
 
-## 2. 등록 (`/preview/databases/new`)
+## 2. 등록 (`/databases/new`)
 
 화면은 카드 셋이다. 무엇으로 쓰나(역할, 이름, 종류) → 접속 정보(호스트, 포트, DB 이름, 사용자, 비밀번호) → 연결 시험 결과.
 
@@ -77,6 +77,8 @@ flowchart TD
 | 복제 권한(`REPLICATION`) | 원본 | 슬롯을 만들 수 없다 |
 | 표 목록 읽기 | 원본, 대상 | 표 고르기를 할 수 없다 |
 
+- **시험 결과는 세 가지 모양이다.** 통과 ✓, 실패 ✕ 와 이유, 시험 못 함 –. 접속이 안 되면 서버는 접속 한 줄만 돌려주고(`ProbeResult.cannotConnect`), 화면이 보려던 나머지 줄을 "접속부터 안 돼서 시험하지 못했다"로 채운다. 운영자가 무엇을 아직 모르는지 보이게 하려는 것이다.
+- **비밀번호는 시험할 때마다 다시 넣는다.** 시험 뒤 화면을 다시 그릴 때 비밀번호를 HTML 에 넣지 않는다.
 - **비밀번호는 등록한 뒤 다시 보이지 않는다.** 어디에 어떻게 둘지는 서버를 만들 때 정한다. 지금 원본 비밀번호는 Connect 의 환경 변수(`${env:SOURCE_DB_PASSWORD}`)로 넘긴다([시작·멈춤·지우기](../system/sync-lifecycle.md)).
 
 ## 정하지 않은 것
