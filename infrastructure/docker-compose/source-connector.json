@@ -4,7 +4,7 @@
     "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
     "plugin.name": "pgoutput",
     "database.hostname": "source-postgres",
-    "database.port": "5432",
+    "database.port": "15432",
     "database.user": "tablelink",
     "database.password": "${env:SOURCE_DB_PASSWORD}",
     "database.dbname": "source",

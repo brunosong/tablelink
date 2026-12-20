@@ -42,7 +42,7 @@ docker compose up -d source-postgres target-postgres
 ```
 
 원본 DB 접속:
-- 터미널: `docker exec -it tablelink-source-postgres psql -U tablelink -d source`
+- 터미널: `docker exec -it tablelink-source-postgres psql -U tablelink -d source -p 15432` (원본은 2026-12-20 부터 컨테이너 안에서도 15432 로 듣는다)
 - IntelliJ Database 창: `localhost:15432`, DB `source`, 사용자 `tablelink`, 비밀번호는 `.env`의 `SOURCE_DB_PASSWORD`
 
 포트가 5432가 아니라 15432인 것은 transfersystem의 Postgres와 겹치지 않게 하려는 것이다.
@@ -263,7 +263,7 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server ka
 | 설정 | 뜻 | 손으로 한 것 |
 |---|---|---|
 | `connector.class` | 쓸 플러그인 | 1-4 |
-| `database.hostname`, `port`, `user`, `dbname` | 붙을 원본 DB. 컨테이너끼리라 `source-postgres:5432` | |
+| `database.hostname`, `port`, `user`, `dbname` | 붙을 원본 DB. 컨테이너끼리라 `source-postgres:5432` (2026-12-20 부터 `15432`, [DB 등록](database.md) 1장) | |
 | `database.password` | `${env:SOURCE_DB_PASSWORD}`. Connect 컨테이너의 환경 변수에서 읽어서, 설정 파일에 비밀번호가 없다 | |
 | `plugin.name` | `pgoutput` | 1-2 |
 | `slot.name` | 슬롯 이름 | 1-2 |

@@ -78,7 +78,7 @@ curl -X POST -H "Content-Type: application/json" \
   --data @source-connector.json localhost:8083/connectors
 
 # 원본을 바꾸고
-docker exec tablelink-source-postgres psql -U tablelink -d source \
+docker exec tablelink-source-postgres psql -U tablelink -d source -p 15432 \
   -c "INSERT INTO product VALUES (3,'지우개',300); UPDATE product SET price=1800 WHERE id=2; DELETE FROM product WHERE id=1;"
 
 # Kafka 토픽 tablelink.public.product 에서 본다
@@ -103,11 +103,14 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-console-consumer.sh \
 cp src/main/resources/application-local-secret.yml.example src/main/resources/application-local-secret.yml
 # APP_DB_PASSWORD, TARGET_POSTGRES_PASSWORD, SOURCE_DB_PASSWORD 를 .env 의 값과 맞춘다. 이 파일은 커밋하지 않는다
 
+# 한 번만: PC hosts 에 원본 이름을 넣는다 (관리자 PowerShell). 앱과 Connect 가 같은 주소 source-postgres:15432 로 붙는다
+# Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "127.0.0.1 source-postgres"
+
 ./gradlew test       # 모듈 경계 검사 (DB, Kafka 없이 돈다)
 ./gradlew bootRun    # 8085. compose 의 컨테이너가 모두 떠 있어야 한다 (지우기는 원본 DB 에도 붙는다)
 ```
 
-모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. `database` 는 도메인(`Database`)만 있다([DB 등록](docs/system/database.md)). 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다. 모듈 안은 `domain`, `application`(`port/in`, `port/out`, `service`), 어댑터(`web`, `persistence`, `connect`, `kafka`, `jdbc` 등)로 나눈다([ADR 0002](docs/adr/0002-hexagonal-inside-modules.md)). `preview` 는 서버가 없는 화면을 샘플 데이터로 그리는 임시 패키지다.
+모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. `database` 는 연결 시험까지 있다([DB 등록](docs/system/database.md)). 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다. 모듈 안은 `domain`, `application`(`port/in`, `port/out`, `service`), 어댑터(`web`, `persistence`, `connect`, `kafka`, `jdbc` 등)로 나눈다([ADR 0002](docs/adr/0002-hexagonal-inside-modules.md)). `preview` 는 서버가 없는 화면을 샘플 데이터로 그리는 임시 패키지다.
 
 앱을 켜면 `apply` 모듈이 토픽 `tablelink.public.product` 를 컨슈머 그룹 `tablelink-apply` 로 읽어 대상 `item` 에 쓴다.
 
@@ -128,7 +131,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | `POST /api/syncs/{id}/resume` | `PAUSED` → `RUNNING` | 멈춘 자리부터 다시 읽는다 |
 | `DELETE /api/syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 신호 표, 동기화를 지운다 |
 
-할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 에서도 만들기와 시작·멈춤·지우기를 버튼으로 한다([동기화 화면](docs/ui/sync-screens.md)). 거절된 변경은 http://localhost:8085/rejected-changes 에서 보고, `POST /api/rejected-changes/{id}/retry` 로 원본의 지금 값으로 다시 넣는다([다시 넣기](docs/system/retry.md)). 등록하려는 DB 는 `POST /api/databases/test` 로 연결 시험을 한다(로컬 원본은 `localhost:15432`, [DB 등록](docs/system/database.md)). 서버가 아직 없는 화면(등록된 DB, 표 고르기, 동기화 하나, 다시 넣기)은 http://localhost:8085/preview 에서 샘플 데이터로 본다. 서버를 만들면 `preview` 패키지를 지운다. 원본·대상·앱 DB 의 표, 복제 슬롯, 커넥터, 컨슈머 offset 은 http://localhost:8085/inspect (DB 보기, 로컬 개발 도구)에서 한 화면으로 본다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
+할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 에서도 만들기와 시작·멈춤·지우기를 버튼으로 한다([동기화 화면](docs/ui/sync-screens.md)). 거절된 변경은 http://localhost:8085/rejected-changes 에서 보고, `POST /api/rejected-changes/{id}/retry` 로 원본의 지금 값으로 다시 넣는다([다시 넣기](docs/system/retry.md)). 등록하려는 DB 는 `POST /api/databases/test` 로 연결 시험을 한다(로컬 원본은 `source-postgres:15432`, [DB 등록](docs/system/database.md)). 서버가 아직 없는 화면(등록된 DB, 표 고르기, 동기화 하나, 다시 넣기)은 http://localhost:8085/preview 에서 샘플 데이터로 본다. 서버를 만들면 `preview` 패키지를 지운다. 원본·대상·앱 DB 의 표, 복제 슬롯, 커넥터, 컨슈머 offset 은 http://localhost:8085/inspect (DB 보기, 로컬 개발 도구)에서 한 화면으로 본다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
 
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 

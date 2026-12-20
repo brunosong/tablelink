@@ -4,20 +4,22 @@ name: tablelink
 
 services:
   # 원본 DB. Debezium이 로그(WAL)를 읽으려면 wal_level=logical 이어야 한다
+  # 안쪽 포트도 15432 로 맞춘다. PC hosts 에 127.0.0.1 source-postgres 를 넣으면
+  # 앱(PC)과 Connect(컨테이너)가 같은 주소 source-postgres:15432 로 붙는다 (docs/system/database.md 1장)
   source-postgres:
     image: postgres:16
     container_name: tablelink-source-postgres
-    command: ["postgres", "-c", "wal_level=logical"]
+    command: ["postgres", "-c", "wal_level=logical", "-p", "15432"]
     environment:
       POSTGRES_DB: source
       POSTGRES_USER: tablelink
       POSTGRES_PASSWORD: ${SOURCE_DB_PASSWORD}
     ports:
-      - "15432:5432"
+      - "15432:15432"
     volumes:
       - ./source-init.sql:/docker-entrypoint-initdb.d/source-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tablelink -d source"]
+      test: ["CMD-SHELL", "pg_isready -U tablelink -d source -p 15432"]
       interval: 5s
       retries: 10
 
