@@ -54,7 +54,14 @@ flowchart LR
 |---|---|
 | 뜻 | 운영자가 tablelink에 접속 정보를 넣어 둔 원본 또는 대상 DB 하나. 표와 칸 목록을 여기서 읽는다. |
 | 코드 | **`Database`**, `DatabaseId` |
-| 비고 | DB 등록 모듈(`database`)이 가진다. 접속 정보를 "연결(Connection)"이라 부르지 않는다. 아직 코드는 없고 화면 미리 보기만 있다([등록된 DB 화면](../ui/database-screens.md)). |
+| 비고 | DB 등록 모듈(`database`)이 가진다. 접속 정보를 "연결(Connection)"이라 부르지 않는다. 주소는 하나이고, 앱과 Connect 가 같은 주소로 붙는다([DB 등록](../system/database.md)). 화면은 아직 미리 보기다([등록된 DB 화면](../ui/database-screens.md)). |
+
+### 연결 시험 (Probe)
+| | |
+|---|---|
+| 뜻 | 등록하기 전에 DB 에 실제로 붙어 보고, 동기화에 쓸 수 있는지 확인하는 것. 원본은 접속, `wal_level`, 복제 권한, 읽을 수 있는 표를 보고, 대상은 접속과 표만 본다. |
+| 코드 | **`ProbeResult`**, `DatabaseFacts` |
+| 비고 | 화면 말은 "연결 시험"이지만 코드는 `Probe` 를 쓴다. "Connection" 을 쓰지 않기로 했고, `DatabaseTest` 는 테스트 이름과 겹친다. 시험에 통과해야 등록된다. |
 
 ### 운영자 (Operator)
 | | |
