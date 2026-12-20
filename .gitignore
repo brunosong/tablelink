@@ -37,3 +37,6 @@ infrastructure/docker-compose/volumes/
 .env
 .gradle/
 application-local-secret.yml
+
+### 비밀번호 파일 (DB 등록의 비밀 저장소, 로컬) ###
+infrastructure/docker-compose/secrets/

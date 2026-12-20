@@ -9,7 +9,7 @@
 |---|---|---|---|
 | D-1 | `Database` 애그리거트: 역할, 종류, 주소, 사용자 | 도메인 | 끝 |
 | D-2 | 연결 시험: 접속, `wal_level`, 복제 권한, 표 읽기 | 나가는 포트 + JDBC 어댑터 | 끝 (대상 MySQL 은 아직 못 봄) |
-| D-3 | 등록 저장 (시험을 통과해야 등록) | 저장소 포트 + JPA | |
+| D-3 | 등록 저장 (시험을 통과해야 등록) | 저장소 포트 + JPA, 비밀 저장소 포트 | 3a(비밀번호 둘 곳) 끝 |
 | D-4 | 표·칸 목록 읽기 (기본 키, 형식) | 공개 포트 `DatabaseCatalog` | |
 | D-5 | 화면을 진짜로 바꾸고 미리 보기 지우기 | web | |
 
@@ -140,3 +140,52 @@ ProbeDatabaseService  (application, 들어오는 포트 ProbeDatabase)
 
 - **"거부"와 "답 없음"은 다르다.** 없는 포트는 상대 PC 가 바로 거부해서 즉시 실패하고, 없는 주소는 거부해 줄 상대도 없어 5초를 기다린다. 5초 제한이 없으면 드라이버 기본값만큼 화면이 멈춘다.
 - **대상 MySQL 은 아직 보지 않았다.** `target-mysql` 컨테이너가 꺼져 있었다. 인증 방식(`caching_sha2_password`) 때문에 옵션이 더 필요한지는 짐작으로 남긴다.
+
+## 7. 비밀번호는 비밀 저장소에, 설정에는 이름만 (D-3a)
+
+비밀번호는 앱만 쓰지 않는다. 앱은 연결 시험과 표 목록에, Connect 는 커넥터가 원본에 붙을 때 쓴다. 지금 원본 하나는 Connect 환경 변수(`${env:SOURCE_DB_PASSWORD}`)로 넘기지만, 화면에서 새로 등록한 DB 의 비밀번호는 환경 변수에 없다. 가장 쉬운 길은 커넥터 설정에 값을 그대로 넣는 것이라, 그때 어디에 남는지 먼저 봤다.
+
+**실험 1. 커넥터 설정에 값을 넣으면** (커넥터 15 에 잠깐 넣었다가 되돌렸다)
+
+| 단계 | `database.password` |
+|---|---|
+| 처음 | `${env:SOURCE_DB_PASSWORD}` |
+| 값을 넣어 보낸 뒤 `GET /connectors/{이름}/config` | `1234` 그대로 (사용자 예상과 같다) |
+| 되돌린 뒤 | `${env:SOURCE_DB_PASSWORD}` |
+| 설정 토픽 `tablelink_connect_configs` | 되돌린 뒤에도 `1234` 기록이 남는다 |
+
+REST 를 읽을 수 있는 누구에게나 보이고, 지워도 Kafka 토픽에 기록으로 남는다.
+
+| | 방법 | 얻는 것 | 감수하는 것 |
+|---|---|---|---|
+| ㄱ | 앱 DB 에 암호화해 두고, 커넥터에는 값을 넣는다 | 가장 단순하다 | 실험 1 대로 REST 와 토픽에 남는다 |
+| **ㄴ** | **비밀 저장소에 두고, 앱 DB 와 커넥터에는 이름만 둔다** | 설정과 토픽에 이름만 남는다. `${env:…}` 와 같은 원리다 | 나가는 포트 `SecretStore` 와 어댑터가 생긴다. Connect 에 config provider 를 더한다 |
+| ㄷ | 환경 변수에만 두고 운영자가 직접 넣는다 | 코드가 거의 없다 | 등록할 때마다 앱과 Connect 를 다시 켠다. 화면 등록의 뜻이 줄어든다 |
+
+**ㄴ을 고른다.** Connect 에서 비밀번호를 다루는 일반적인 방법이 "설정에는 이름, 값은 config provider 가 꺼낸다" 이다. 사용자가 본 제품이 비밀번호를 어떻게 다뤘는지는 알 방법이 없었다. 근거는 실험 1 이다.
+
+```
+운영자가 [등록] → 앱 DB 에 DB 저장 (비밀번호 칸 없음)
+              → SecretStore 에 비밀번호 (로컬: secrets/db-{id}.properties)
+동기화 시작   → 커넥터 설정 database.password = ${file:/secrets/db-{id}.properties:password}
+Connect 시작  → FileConfigProvider 가 파일에서 값을 꺼내 붙는다
+```
+
+| | 로컬 | 운영 (예) |
+|---|---|---|
+| 앱이 쓰는 곳 (`SecretStore` 어댑터) | 파일. PC 의 `infrastructure/docker-compose/secrets/`, Connect 에는 `/secrets` 로 읽기 전용 연결 | Vault, AWS Secrets Manager |
+| 커넥터에 적는 이름 | `${file:…}` | `${vault:…}` 등 |
+| Connect 가 꺼내는 것 | `FileConfigProvider` (Kafka 에 기본으로 들어 있다) | 저장소용 config provider 플러그인 |
+
+**실험 2. 파일에서 정말 꺼내나** (compose 에 `CONNECT_CONFIG_PROVIDERS: env,file` 과 `./secrets:/secrets:ro` 를 더하고, 커넥터 15 를 잠깐 파일로 바꿨다가 되돌렸다)
+
+| 확인 | 결과 |
+|---|---|
+| REST 와 설정 토픽 | `${file:/secrets/db-experiment.properties:password}` 이름만 |
+| 원본 변경이 대상까지 오나 | 온다 (가격 201 → 203) |
+| 파일에 틀린 값을 넣고 커넥터를 다시 켜면 | 작업이 `FAILED` (`Couldn't obtain encoding for database source`) |
+| 맞는 값으로 고치고 다시 켜면 | `RUNNING` |
+
+- **Connect 는 커넥터를 켤 때 파일을 읽는다.** 비밀번호를 바꾸면 파일을 고치고 커넥터를 다시 켜야 한다. D-3 에서 비밀번호 바꾸기를 만들면 이 순서를 유스케이스에 넣는다.
+- **틀린 비밀번호의 오류 문구가 엉뚱하다.** Debezium 은 인증 실패를 "encoding 을 얻지 못했다" 로 보인다. 연결 시험(D-2)을 등록 전에 하는 까닭이 하나 더 생겼다.
+- 감수한 것: 로컬 파일은 디스크에 평문으로 있다. git 에서 빼고(`.gitignore`), 운영에서는 파일 어댑터를 쓰지 않는다.

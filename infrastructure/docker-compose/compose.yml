@@ -97,7 +97,11 @@ services:
       CONFIG_STORAGE_TOPIC: tablelink_connect_configs
       OFFSET_STORAGE_TOPIC: tablelink_connect_offsets
       STATUS_STORAGE_TOPIC: tablelink_connect_statuses
-      # 커넥터 설정에 비밀번호를 쓰지 않고 ${env:SOURCE_DB_PASSWORD} 로 읽게 한다
-      CONNECT_CONFIG_PROVIDERS: env
+      # 커넥터 설정에 비밀번호를 쓰지 않는다. ${env:SOURCE_DB_PASSWORD} 는 환경 변수에서,
+      # ${file:/secrets/db-7.properties:password} 는 앱이 써 둔 비밀 파일에서 읽는다 (docs/system/database.md 7장)
+      CONNECT_CONFIG_PROVIDERS: env,file
       CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CONNECT_CONFIG_PROVIDERS_FILE_CLASS: org.apache.kafka.common.config.provider.FileConfigProvider
       SOURCE_DB_PASSWORD: ${SOURCE_DB_PASSWORD}
+    volumes:
+      - ./secrets:/secrets:ro   # 앱(PC)이 쓰고 Connect 는 읽기만 한다. 커밋하지 않는다

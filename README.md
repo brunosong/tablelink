@@ -105,6 +105,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 
 # 한 번만: PC hosts 에 원본 이름을 넣는다 (관리자 PowerShell). 앱과 Connect 가 같은 주소 source-postgres:15432 로 붙는다
 # Add-Content -Path C:\Windows\System32\drivers\etc\hosts -Value "127.0.0.1 source-postgres"
+# 등록한 DB 의 비밀번호는 infrastructure/docker-compose/secrets/ 에 파일로 둔다. Connect 가 /secrets 로 읽는다. 커밋하지 않는다
 
 ./gradlew test       # 모듈 경계 검사 (DB, Kafka 없이 돈다)
 ./gradlew bootRun    # 8085. compose 의 컨테이너가 모두 떠 있어야 한다 (지우기는 원본 DB 에도 붙는다)
