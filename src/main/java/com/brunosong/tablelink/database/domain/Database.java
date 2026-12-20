@@ -1,5 +1,8 @@
 package com.brunosong.tablelink.database.domain;
 
+import java.util.ArrayList;
+import java.util.List;
+
 // 등록된 DB: 운영자가 접속 정보를 넣어 둔 원본 또는 대상 DB 하나 (애그리거트)
 // 주소는 하나다. 앱도 Connect 도 같은 이름으로 붙는다 (로컬은 host.docker.internal)
 public class Database {
@@ -35,4 +38,29 @@ public class Database {
     public int getPort() { return port; }
     public String getDbname() { return dbname; }
     public String getUsername() { return username; }
+
+    // 연결 시험 판단: 원본은 변경을 잡을 수 있어야 하고, 둘 다 읽을 수 있는 표가 있어야 한다 (database.md 4장)
+    public ProbeResult judge(DatabaseFacts facts) {
+        List<ProbeCheck> checks = new ArrayList<>();
+        checks.add(ProbeCheck.pass(ProbeItem.CONNECT));   // 사실을 읽어 왔으면 접속은 된 것이다.
+
+        if (role == DatabaseRole.SOURCE) {
+            checks.add("logical".equals(facts.walLevel())
+                    ? ProbeCheck.pass(ProbeItem.WAL_LEVEL)
+                    : ProbeCheck.fail(ProbeItem.WAL_LEVEL,
+                    "지금 " + facts.walLevel() + ". postgresql.conf 에서 logical 로 바꾸고 DB 를 다시 켜야 한다"));
+            checks.add(facts.replication()
+                    ? ProbeCheck.pass(ProbeItem.REPLICATION)
+                    : ProbeCheck.fail(ProbeItem.REPLICATION,
+                    "사용자에게 REPLICATION 권한이 없다. 복제 슬롯을 만들 수 없다"));
+        }
+
+        // 권한이 없으면 오류 없이 0개로 나온다 (D-2a 실험). 0개면 실패로 본다
+        checks.add(facts.readableTables() > 0
+                ? ProbeCheck.pass(ProbeItem.TABLES)
+                : ProbeCheck.fail(ProbeItem.TABLES,
+                "읽을 수 있는 표가 없다. 사용자에게 표 SELECT 권한을 주거나 표를 먼저 만든다"));
+
+        return new ProbeResult(checks);
+    }
 }
