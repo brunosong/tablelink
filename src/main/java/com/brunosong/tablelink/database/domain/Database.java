@@ -4,13 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 // 등록된 DB: 운영자가 접속 정보를 넣어 둔 원본 또는 대상 DB 하나 (애그리거트)
-// 주소는 하나다. 앱도 Connect 도 같은 이름으로 붙는다 (로컬은 host.docker.internal)
+// 주소는 하나다. 로컬에서 Connect 로 보낼 때만 설정이 이름을 바꾼다 (database.md 1장)
 public class Database {
 
     private final String name;        // 운영자가 붙인 이름. 예: 운영 원본
     private final DatabaseRole role;
     private final DatabaseKind kind;
-    private final String host;        // 예: db.example.com, 로컬은 host.docker.internal
+    private final String host;        // 예: db.example.com, 로컬은 localhost
     private final int port;
     private final String dbname;
     private final String username;
