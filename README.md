@@ -41,6 +41,7 @@ flowchart LR
 - [반영](docs/system/apply.md): Kafka의 변경을 칸 매핑대로 대상 표에 쓰기, tombstone, 두 번 받기 실험
 - [시작·멈춤·지우기](docs/system/sync-lifecycle.md): 앱이 커넥터를 만들고 멈추고 지우기, 슬롯이 남는 실험
 - [다시 넣기](docs/system/retry.md): 받은 메시지를 다시 보내면 옛 값으로 덮는 실험, 원본의 지금 값을 Debezium 신호로 다시 읽기
+- [DB 등록](docs/system/database.md): 원본·대상 DB 등록, 앱과 Connect 가 같은 주소 하나로 붙기
 - [Debezium 따라 하기](docs/system/debezium-walkthrough.md): WAL, 복제 슬롯, publication, 커넥터, 메시지 모양을 한 단계씩
 - [동기화 화면](docs/ui/sync-screens.md): 목록과 만들기, 상태마다 되는 버튼, 칸 매핑에서 기본 키 고르기
 - [등록된 DB 화면](docs/ui/database-screens.md): DB 목록과 등록, 원본은 wal_level·복제 권한까지 연결 시험 (미리 보기)
@@ -106,7 +107,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 ./gradlew bootRun    # 8085. compose 의 컨테이너가 모두 떠 있어야 한다 (지우기는 원본 DB 에도 붙는다)
 ```
 
-모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. `database` 는 아직 비어 있다. 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다. 모듈 안은 `domain`, `application`(`port/in`, `port/out`, `service`), 어댑터(`web`, `persistence`, `connect`, `kafka`, `jdbc` 등)로 나눈다([ADR 0002](docs/adr/0002-hexagonal-inside-modules.md)). `preview` 는 서버가 없는 화면을 샘플 데이터로 그리는 임시 패키지다.
+모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. `database` 는 도메인(`Database`)만 있다([DB 등록](docs/system/database.md)). 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다. 모듈 안은 `domain`, `application`(`port/in`, `port/out`, `service`), 어댑터(`web`, `persistence`, `connect`, `kafka`, `jdbc` 등)로 나눈다([ADR 0002](docs/adr/0002-hexagonal-inside-modules.md)). `preview` 는 서버가 없는 화면을 샘플 데이터로 그리는 임시 패키지다.
 
 앱을 켜면 `apply` 모듈이 토픽 `tablelink.public.product` 를 컨슈머 그룹 `tablelink-apply` 로 읽어 대상 `item` 에 쓴다.
 
