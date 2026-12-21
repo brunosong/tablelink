@@ -1,6 +1,8 @@
 package com.brunosong.tablelink.database.web;
 
 import com.brunosong.tablelink.database.application.port.in.ProbeDatabase;
+import com.brunosong.tablelink.database.application.port.in.RegisterDatabase;
+import com.brunosong.tablelink.database.domain.Database;
 import com.brunosong.tablelink.database.domain.DatabaseRole;
 import com.brunosong.tablelink.database.domain.ProbeItem;
 import com.brunosong.tablelink.database.domain.ProbeResult;
@@ -9,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -17,9 +20,11 @@ import java.util.List;
 class DatabasePageController {
 
     private final ProbeDatabase probeDatabase;
+    private final RegisterDatabase registerDatabase;
 
-    DatabasePageController(ProbeDatabase probeDatabase) {
+    DatabasePageController(ProbeDatabase probeDatabase, RegisterDatabase registerDatabase) {
         this.probeDatabase = probeDatabase;
+        this.registerDatabase = registerDatabase;
     }
 
     // DB 등록 화면
@@ -42,6 +47,22 @@ class DatabasePageController {
             model.addAttribute("error", e.getMessage());   // 예: 원본 MySQL
         }
         return "databases/new";
+    }
+
+    // 등록. 유스케이스가 연결 시험을 다시 해서 통과해야 저장한다
+    // 되면 같은 화면으로 돌아가 한 줄을 보인다(PRG). 새로고침해도 다시 등록되지 않는다
+    @PostMapping("/databases/new")
+    String register(@ModelAttribute("form") DatabaseForm form, Model model, RedirectAttributes redirect) {
+        try {
+            int port = form.port() == null ? 0 : form.port();
+            Database saved = registerDatabase.register(form.name(), form.role(), form.kind(),
+                    form.host(), port, form.dbname(), form.username(), form.password());
+            redirect.addFlashAttribute("message", "등록했다: " + saved.getName() + " (id " + saved.getId() + ")");
+            return "redirect:/databases/new";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());   // 예: 연결 시험을 통과하지 못했다: CONNECT
+            return "databases/new";
+        }
     }
 
     // 화면에 보일 줄. 접속이 안 되면 결과에 한 줄뿐이라, 보려던 나머지는 "시험 못 함" 으로 채운다

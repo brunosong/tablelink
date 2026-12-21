@@ -12,6 +12,12 @@
         </div>
     </header>
 
+    <!-- 등록한 뒤 같은 화면으로 돌아와 한 번만 보인다 -->
+    <div class="alert alert-ok mb-4" th:if="${message}">
+        <span class="grid size-5 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">✓</span>
+        <span th:text="${message}">등록했다: 운영 원본 (id 3)</span>
+    </div>
+
     <form th:action="@{/databases/new/test}" th:object="${form}" method="post" class="space-y-4">
         <section class="card card-body">
             <h2 class="card-title">무엇으로 쓰나</h2>
@@ -67,7 +73,7 @@
                     <span class="label">비밀번호</span>
                     <!-- 비밀번호는 다시 그릴 때 채우지 않는다. 시험할 때마다 넣는다 -->
                     <input class="input" type="password" name="password" autocomplete="new-password">
-                    <span class="hint">시험에만 쓰고 남기지 않는다. 시험할 때마다 다시 넣는다</span>
+                    <span class="hint">연결 시험과 등록 모두 이 칸을 쓴다. 화면에 다시 채우지 않아 누를 때마다 넣는다. 등록하면 비밀 저장소에만 둔다</span>
                 </label>
             </div>
         </section>
@@ -98,8 +104,8 @@
         <div class="flex items-center justify-end gap-2">
             <a class="btn btn-outline" th:href="@{/preview/databases}">취소</a>
             <button class="btn btn-outline">연결 시험</button>
-            <!-- 저장(D-3)이 아직 없다. 통과해도 지금은 누를 수 없다 -->
-            <button type="button" class="btn btn-primary" disabled title="저장은 다음 단계(D-3)에서 만든다">등록</button>
+            <!-- 등록은 서버가 연결 시험을 다시 하고 통과해야 저장한다. 그래서 버튼을 꺼 두지 않는다 -->
+            <button class="btn btn-primary" th:formaction="@{/databases/new}">등록</button>
         </div>
     </form>
 </main>
