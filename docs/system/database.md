@@ -10,7 +10,7 @@
 | D-1 | `Database` 애그리거트: 역할, 종류, 주소, 사용자 | 도메인 | 끝 |
 | D-2 | 연결 시험: 접속, `wal_level`, 복제 권한, 표 읽기 | 나가는 포트 + JDBC 어댑터 | 끝 (대상 MySQL 은 아직 못 봄) |
 | D-3 | 등록 저장 (시험을 통과해야 등록) | 저장소 포트 + JPA, 비밀 저장소 포트 | 3a(비밀번호 둘 곳), 3b(표와 저장소), 3c(비밀 저장소, 등록 유스케이스), 3d(화면 등록 버튼) 끝 |
-| D-4 | 표·칸 목록 읽기 (기본 키, 형식) | 공개 포트 `DatabaseCatalog` | 4a(실험), 4b(꺼내기, 비밀번호 읽기) 끝 |
+| D-4 | 표·칸 목록 읽기 (기본 키, 형식) | 공개 포트 `DatabaseCatalog` | 4a(실험), 4b(꺼내기, 비밀번호 읽기), 4c(목록 읽기) 끝 |
 | D-5 | 화면을 진짜로 바꾸고 미리 보기 지우기 | web | |
 
 동기화가 등록된 DB 를 쓰게 하는 일(`application.yml` 의 고정 접속 값을 대신하기)은 다음 기능으로 미룬다.
@@ -254,3 +254,19 @@ Connect 시작  → FileConfigProvider 가 파일에서 값을 꺼내 붙는다
 
 - **비밀번호 파일이 없으면 예외다** (`IllegalStateException` "비밀번호를 찾을 수 없다: db-3. DB 를 다시 등록한다"). 빈 값으로 붙어 보게 두면 결국 "비밀번호가 틀렸다" 로 보여 진짜 원인(파일이 없음)을 가린다. Debezium 이 인증 실패를 엉뚱한 문구로 보였던 것(7장)과 같은 문제다. `FileSecretStoreTest` 가 이것을 본다.
 - `findById` 는 `Optional` 이다. 없을 때 무엇을 할지는 유스케이스(D-4c)가 정한다.
+
+## 13. 표·칸 목록 읽기 (D-4c)
+
+`DatabaseCatalog.tables(databaseId)` 는 등록된 DB 를 꺼내고, 비밀번호를 읽고, 붙어서 질의 두 개를 날린다.
+
+| 질의 | 무엇을 묻나 | 원본에서 온 것 |
+|---|---|---|
+| ① 칸 | `information_schema.columns` + `tables`, 진짜 표(`BASE TABLE`)만, 시스템 스키마 제외 | 줄 8개. 칸 하나가 한 줄이다 (`public, product, id, bigint, NO` …) |
+| ② 기본 키 | `table_constraints` 의 `PRIMARY KEY` + `key_column_usage`, 시스템 스키마 제외 | 줄 3개 (`memo.id`, `product.id`, `tablelink_signal_15.id`) |
+
+자바에서 `"schema.table"` 을 열쇠로 칸과 기본 키를 모아 `TableInfo(schema, name, columns, primaryKey)` 로 합친다. `is_nullable` 의 `YES` 는 `true` 다. 기본 키 줄이 없는 표는 `primaryKey` 가 비어 있다.
+
+- **질의를 둘로 나눈다.** 칸과 기본 키가 `information_schema` 의 다른 곳에 있고, 기본 키가 없는 표도 목록에 나와야 한다(불변식 1 을 sync 가 보여 주려면). 하나로 합치면 LEFT JOIN 과 묶기가 복잡해진다.
+- **MySQL 은 스키마 조건만 다르다.** `table_schema = 등록한 DB 이름`. MySQL 은 DB 하나가 스키마 하나다.
+- **공개 타입(`DatabaseCatalog`, `TableInfo`, `ColumnInfo`)은 모듈 맨 위 패키지에 둔다.** 다른 모듈은 여기만 본다. `ModularityTests` 가 통과했다.
+- 붙는 주소(5초 제한 포함)는 연결 시험과 같은 `JdbcDatabaseProbe.url` 을 쓴다. 두 곳에서 어긋나지 않게 한다.

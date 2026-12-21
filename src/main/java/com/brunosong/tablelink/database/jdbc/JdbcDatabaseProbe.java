@@ -50,7 +50,8 @@ class JdbcDatabaseProbe implements DatabaseProbe {
     }
 
     // 주소가 틀렸을 때 오래 기다리지 않게 5초에서 끊는다 (단위가 드라이버마다 다르다)
-    private static String url(Database database) {
+    // JdbcCatalogReader 도 같은 주소를 쓴다
+    static String url(Database database) {
         String address = database.getHost() + ":" + database.getPort() + "/" + database.getDbname();
         return database.getKind() == DatabaseKind.MYSQL
                 ? "jdbc:mysql://" + address + "?connectTimeout=5000"
