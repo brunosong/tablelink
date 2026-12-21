@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.database.secret;
 
+import com.brunosong.tablelink.database.domain.SecretNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,6 +39,6 @@ class FileSecretStoreTest {
         FileSecretStore store = new FileSecretStore(dir);
 
         // 실행 + 확인 : 없는 id 를 읽으면 예외
-        assertThrows(IllegalStateException.class, () -> store.password(7L));
+        assertThrows(SecretNotFoundException.class, () -> store.password(7L));
     }
 }

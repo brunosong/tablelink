@@ -9,6 +9,6 @@ public interface SecretStore {
 
     void putPassword(Long databaseId, String password);   // 이미 있으면 덮어쓴다
 
-    // 없으면 IllegalStateException. 빈 값으로 붙어 보면 "비밀번호가 틀렸다"로 보여 진짜 원인을 가린다
+    // 없으면 SecretNotFoundException. 빈 값으로 붙어 보면 "비밀번호가 틀렸다"로 보여 진짜 원인을 가린다
     String password(Long databaseId);
 }

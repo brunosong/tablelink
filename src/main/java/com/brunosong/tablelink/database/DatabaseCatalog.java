@@ -9,5 +9,6 @@ import java.util.List;
 @PrimaryPort
 public interface DatabaseCatalog {
 
-    List<TableInfo> tables(Long databaseId);   // 등록된 DB 가 없으면 IllegalArgumentException
+    // 등록된 DB 가 없으면 IllegalArgumentException, 비밀번호를 찾지 못하면 SecretNotFoundException
+    List<TableInfo> tables(Long databaseId);
 }

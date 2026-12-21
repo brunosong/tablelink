@@ -50,7 +50,7 @@ flowchart LR
   - [x] 도메인 `Database`: 주소 하나, 원본은 PostgreSQL 만 (2026-12-20, [DB 등록](system/database.md))
   - [x] 연결 시험 `POST /api/databases/test`: 접속, wal_level, 복제 권한, 읽을 수 있는 표 (2026-12-20, 대상 MySQL 은 아직)
   - [x] 등록 저장 `POST /api/databases`: 연결 시험 통과해야 저장, 비밀번호는 비밀 저장소 파일 (2026-12-21)
-  - [ ] 표·칸 목록 읽기
+  - [x] 표·칸 목록 읽기 `GET /api/databases/{id}/tables`, 공개 포트 `DatabaseCatalog` (2026-12-21, 표 고르기 화면은 sync 에서)
   - [ ] 화면: 등록 화면 `/databases/new` 의 연결 시험 (2026-12-20)과 등록 (2026-12-21), 목록은 남음
 - [ ] 운영: 지연, 거절된 변경 (화면은 미리 보기)
   - [ ] 거절된 변경 보기, 다시 넣기·버리기 정하기

@@ -1,6 +1,7 @@
 package com.brunosong.tablelink.database.secret;
 
 import com.brunosong.tablelink.database.application.port.out.SecretStore;
+import com.brunosong.tablelink.database.domain.SecretNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -42,7 +43,7 @@ class FileSecretStore implements SecretStore {
     public String password(Long databaseId) {
         Path file = dir.resolve("db-" + databaseId + ".properties");
         if (!Files.exists(file)) {
-            throw new IllegalStateException("비밀번호를 찾을 수 없다: db-" + databaseId + ". DB 를 다시 등록한다");
+            throw new SecretNotFoundException("비밀번호를 찾을 수 없다: db-" + databaseId + ". DB 를 다시 등록한다");
         }
         // 쓸 때와 같은 Properties 로 읽는다. Connect 도 이렇게 읽는다
         Properties properties = new Properties();
