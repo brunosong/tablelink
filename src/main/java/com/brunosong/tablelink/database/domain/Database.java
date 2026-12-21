@@ -7,6 +7,7 @@ import java.util.List;
 // 주소는 하나다. 앱도 Connect 도 같은 이름으로 붙는다 (로컬은 hosts 의 source-postgres, database.md 1장)
 public class Database {
 
+    private Long id;                  // 저장해야 생긴다
     private final String name;        // 운영자가 붙인 이름. 예: 운영 원본
     private final DatabaseRole role;
     private final DatabaseKind kind;
@@ -31,6 +32,15 @@ public class Database {
         this.username = username;
     }
 
+    // 저장소에서 다시 꺼낼 때 쓴다. 이미 있던 DB 라 id 를 그대로 받는다
+    public static Database restore(Long id, String name, DatabaseRole role, DatabaseKind kind,
+                                   String host, int port, String dbname, String username) {
+        Database database = new Database(name, role, kind, host, port, dbname, username);
+        database.id = id;
+        return database;
+    }
+
+    public Long getId() { return id; }
     public String getName() { return name; }
     public DatabaseRole getRole() { return role; }
     public DatabaseKind getKind() { return kind; }
