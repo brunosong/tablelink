@@ -60,6 +60,11 @@ class RegisterDatabaseServiceTest {
         public Optional<Database> findById(Long id) {
             return Optional.empty();   // 이 테스트에서는 쓰지 않는다
         }
+
+        @Override
+        public List<Database> findAll() {
+            return saved;   // 이 테스트에서는 쓰지 않는다
+        }
     }
 
     // 가짜 비밀 저장소: 비밀번호를 쓰라고 받은 DB id 를 목록에 담기만 한다

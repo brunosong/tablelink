@@ -3,7 +3,6 @@
 <head th:replace="~{fragments/layout :: head('등록된 DB')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('databases')}"></nav>
-<div th:replace="~{fragments/layout :: sample}"></div>
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
     <header class="mb-6 flex items-end justify-between gap-4">
         <div>
@@ -15,30 +14,30 @@
     <div class="card overflow-hidden">
         <table class="data-table">
             <thead>
-            <tr><th>이름</th><th>역할</th><th>종류</th><th>주소</th><th>연결</th><th>동기화</th><th></th></tr>
+            <tr><th>이름</th><th>역할</th><th>종류</th><th>주소</th><th>사용자</th><th></th></tr>
             </thead>
             <tbody>
             <tr th:each="db : ${databases}">
                 <td class="font-semibold" th:text="${db.name}">운영 원본</td>
                 <!-- 원본은 변경을 잡는 쪽, 대상은 반영하는 쪽. 같은 DB 를 둘 다로 쓰면 두 번 등록한다 -->
-                <td th:switch="${db.role}">
+                <td th:switch="${db.role.name()}">
                     <span th:case="'SOURCE'" class="badge badge-blue">원본</span>
                     <span th:case="'TARGET'" class="badge badge-violet">대상</span>
                 </td>
-                <td class="text-zinc-500" th:text="${db.kind}">PostgreSQL 16</td>
-                <td><code class="chip" th:text="${db.address}">source-postgres:5432/source</code></td>
-                <td>
-                    <span th:if="${db.status == 'OK'}" class="badge badge-green"><span class="dot"></span>연결됨</span>
-                    <span th:if="${db.status == 'FAILED'}" class="badge badge-red" th:title="${db.error}"><span class="dot"></span>연결 안 됨</span>
-                    <div class="mt-0.5 text-xs text-zinc-500" th:text="${db.checkedAt} + ' 확인'">1분 전 확인</div>
+                <td class="text-zinc-500" th:switch="${db.kind.name()}">
+                    <span th:case="'POSTGRESQL'">PostgreSQL</span>
+                    <span th:case="'MYSQL'">MySQL</span>
                 </td>
-                <td class="text-zinc-500" th:text="${db.syncs} + '개'">1개</td>
-                <!-- 동기화가 쓰고 있는 DB 는 지울 수 없다 -->
+                <!-- 앱과 Connect 가 함께 쓰는 주소 하나다 (docs/system/database.md 1장) -->
+                <td><code class="chip" th:text="${db.host + ':' + db.port + '/' + db.dbname}">source-postgres:15432/source</code></td>
+                <td><code class="chip" th:text="${db.username}">tablelink</code></td>
+                <!-- 표·칸 목록은 아직 화면이 없어 API 로 연다. 표 고르기 화면은 동기화 만들기에서 만든다 -->
                 <td class="text-right whitespace-nowrap">
-                    <button class="btn btn-sm btn-outline">연결 시험</button>
-                    <button class="btn btn-sm btn-danger" th:disabled="${db.syncs > 0}"
-                            th:title="${db.syncs > 0} ? '이 DB 를 쓰는 동기화를 먼저 지운다'">지우기</button>
+                    <a class="btn btn-sm btn-outline" th:href="@{/api/databases/{id}/tables(id=${db.id})}" target="_blank">표 목록 (JSON)</a>
                 </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(databases)}">
+                <td colspan="6" class="py-10 text-center text-zinc-500">아직 등록된 DB 가 없다. 오른쪽 위 [+ DB 등록] 으로 넣는다.</td>
             </tr>
             </tbody>
         </table>

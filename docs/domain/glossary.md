@@ -54,7 +54,7 @@ flowchart LR
 |---|---|
 | 뜻 | 운영자가 tablelink에 접속 정보를 넣어 둔 원본 또는 대상 DB 하나. 표와 칸 목록을 여기서 읽는다. |
 | 코드 | **`Database`**, `DatabaseId` |
-| 비고 | DB 등록 모듈(`database`)이 가진다. 접속 정보를 "연결(Connection)"이라 부르지 않는다. 주소는 하나이고, 앱과 Connect 가 같은 주소로 붙는다([DB 등록](../system/database.md)). 화면은 아직 미리 보기다([등록된 DB 화면](../ui/database-screens.md)). |
+| 비고 | DB 등록 모듈(`database`)이 가진다. 접속 정보를 "연결(Connection)"이라 부르지 않는다. 주소는 하나이고, 앱과 Connect 가 같은 주소로 붙는다([DB 등록](../system/database.md)). 화면은 [등록된 DB 화면](../ui/database-screens.md). |
 
 ### 연결 시험 (Probe)
 | | |

@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.database.web;
 
+import com.brunosong.tablelink.database.application.port.in.FindDatabases;
 import com.brunosong.tablelink.database.application.port.in.ProbeDatabase;
 import com.brunosong.tablelink.database.application.port.in.RegisterDatabase;
 import com.brunosong.tablelink.database.domain.Database;
@@ -19,12 +20,22 @@ import java.util.List;
 @Controller
 class DatabasePageController {
 
+    private final FindDatabases findDatabases;
     private final ProbeDatabase probeDatabase;
     private final RegisterDatabase registerDatabase;
 
-    DatabasePageController(ProbeDatabase probeDatabase, RegisterDatabase registerDatabase) {
+    DatabasePageController(FindDatabases findDatabases, ProbeDatabase probeDatabase,
+                           RegisterDatabase registerDatabase) {
+        this.findDatabases = findDatabases;
         this.probeDatabase = probeDatabase;
         this.registerDatabase = registerDatabase;
+    }
+
+    // 등록된 DB 목록. 비밀번호는 앱 DB 에 없어서 보일 일이 없다
+    @GetMapping("/databases")
+    String list(Model model) {
+        model.addAttribute("databases", findDatabases.findAll());
+        return "databases/list";
     }
 
     // DB 등록 화면

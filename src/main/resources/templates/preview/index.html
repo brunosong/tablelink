@@ -36,13 +36,13 @@
             </tr>
             <tr>
                 <td class="font-semibold">등록된 DB</td>
-                <td class="text-zinc-500">원본·대상 DB 목록과 연결 상태</td>
-                <td><span class="badge badge-yellow"><span class="dot"></span>샘플</span></td>
-                <td class="text-right"><a class="btn btn-sm btn-outline" th:href="@{/preview/databases}">열기</a></td>
+                <td class="text-zinc-500">원본·대상 DB 목록 (연결 상태, 쓰는 동기화 수는 아직)</td>
+                <td><span class="badge badge-green"><span class="dot"></span>진짜</span></td>
+                <td class="text-right"><a class="btn btn-sm btn-outline" th:href="@{/databases}">열기</a></td>
             </tr>
             <tr>
                 <td class="font-semibold">DB 등록</td>
-                <td class="text-zinc-500">접속 정보, 연결 시험(원본은 wal_level·복제 권한까지). 등록 버튼은 저장을 만든 뒤</td>
+                <td class="text-zinc-500">접속 정보, 연결 시험(원본은 wal_level·복제 권한까지), 등록</td>
                 <td><span class="badge badge-green"><span class="dot"></span>진짜</span></td>
                 <td class="text-right"><a class="btn btn-sm btn-outline" th:href="@{/databases/new}">열기</a></td>
             </tr>
