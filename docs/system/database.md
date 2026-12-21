@@ -9,7 +9,7 @@
 |---|---|---|---|
 | D-1 | `Database` 애그리거트: 역할, 종류, 주소, 사용자 | 도메인 | 끝 |
 | D-2 | 연결 시험: 접속, `wal_level`, 복제 권한, 표 읽기 | 나가는 포트 + JDBC 어댑터 | 끝 (대상 MySQL 은 아직 못 봄) |
-| D-3 | 등록 저장 (시험을 통과해야 등록) | 저장소 포트 + JPA, 비밀 저장소 포트 | 3a(비밀번호 둘 곳), 3b(표와 저장소) 끝 |
+| D-3 | 등록 저장 (시험을 통과해야 등록) | 저장소 포트 + JPA, 비밀 저장소 포트 | 3a(비밀번호 둘 곳), 3b(표와 저장소), 3c-1(비밀 저장소) 끝 |
 | D-4 | 표·칸 목록 읽기 (기본 키, 형식) | 공개 포트 `DatabaseCatalog` | |
 | D-5 | 화면을 진짜로 바꾸고 미리 보기 지우기 | web | |
 
@@ -189,7 +189,15 @@ Connect 시작  → FileConfigProvider 가 파일에서 값을 꺼내 붙는다
 - **Connect 는 커넥터를 켤 때 파일을 읽는다.** 비밀번호를 바꾸면 파일을 고치고 커넥터를 다시 켜야 한다. D-3 에서 비밀번호 바꾸기를 만들면 이 순서를 유스케이스에 넣는다.
 - **틀린 비밀번호의 오류 문구가 엉뚱하다.** Debezium 은 인증 실패를 "encoding 을 얻지 못했다" 로 보인다. 연결 시험(D-2)을 등록 전에 하는 까닭이 하나 더 생겼다.
 - 감수한 것: 로컬 파일은 디스크에 평문으로 있다. git 에서 빼고(`.gitignore`), 운영에서는 파일 어댑터를 쓰지 않는다.
+- 감수한 것: 파일은 한 PC 안에서만 보인다. 앱 인스턴스나 Connect 워커가 여러 대면 공유 디스크(NFS, EFS)나 Kubernetes Secret 을 모두에 마운트하거나, 네트워크로 묻는 비밀 저장소(Vault 등)를 써야 한다. 로컬은 앱 하나, Connect 하나라 파일로 둔다. 로컬에 Vault 를 띄우는 것은 Connect 플러그인까지 넣어야 해서 하지 않는다(2026-12-21).
 
 ## 8. 표와 저장소 (D-3b)
 
 앱 DB 에 `registered_database` 표를 만든다(Flyway V7). 칸은 `Database` 와 같고 비밀번호 칸은 없다. 비밀 저장소의 이름은 `db-{id}` 로 id 에서 바로 나와서 칸이 필요 없다. 나가는 포트 `DatabaseRepository` 에는 지금 쓰는 `save` 만 두고, 목록과 하나 찾기는 쓰는 단계(D-4, D-5)에서 더한다. 이름 중복은 아직 막지 않는다. 저장은 D-3d 에서 화면으로 등록하며 확인한다.
+
+## 9. 비밀 저장소 포트와 파일 어댑터 (D-3c-1)
+
+나가는 포트 `SecretStore` 에는 지금 쓰는 `putPassword(databaseId, password)` 만 둔다. 로컬 어댑터 `secret/FileSecretStore` 가 `tablelink.secrets.dir`(= `infrastructure/docker-compose/secrets`) 에 `db-{id}.properties` 를 쓴다. 키는 바뀌지 않는 id 다. 이름은 바뀌고 한글도 들어간다.
+
+- **`Properties.store` 로 쓴다.** `"password=" + 값` 으로 쓰면 비밀번호의 `\` `#` `=` `:` 를 Connect 가 다르게 읽는다. 연결 시험은 통과하고 커넥터만 실패하는 일이 생긴다. `FileSecretStoreTest` 가 `p=a:ss#1\` 를 Connect 와 같은 `Properties.load` 로 읽어 같은 값이 나오는지 본다.
+- 어댑터 패키지를 `persistence` 와 나눴다. 운영에서 Vault 로 바꿀 때 이 패키지만 바꾼다.

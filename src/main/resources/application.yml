@@ -48,6 +48,10 @@ tablelink:
     # 여기부터는 앱이 원본 DB 에 붙을 때 쓰는 값 (슬롯·publication 지우기). 앱은 호스트에서 돌아 localhost:15432 다
     jdbc-url: jdbc:postgresql://localhost:15432/source
     password: ${SOURCE_DB_PASSWORD}
+  # 등록된 DB 의 비밀번호 파일을 두는 폴더. compose 가 Connect 에 /secrets 로 연결한다 (database.md 7장)
+  # 상대 경로라 앱을 저장소 맨 위에서 켠다 (./gradlew bootRun)
+  secrets:
+    dir: infrastructure/docker-compose/secrets
 
 # 실행되는 SQL 을 로그로 본다
 logging:
