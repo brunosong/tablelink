@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -54,6 +55,11 @@ class RegisterDatabaseServiceTest {
             saved.add(database);
             return database;
         }
+
+        @Override
+        public Optional<Database> findById(Long id) {
+            return Optional.empty();   // 이 테스트에서는 쓰지 않는다
+        }
     }
 
     // 가짜 비밀 저장소: 비밀번호를 쓰라고 받은 DB id 를 목록에 담기만 한다
@@ -63,6 +69,11 @@ class RegisterDatabaseServiceTest {
         @Override
         public void putPassword(Long databaseId, String password) {
             written.add(databaseId);
+        }
+
+        @Override
+        public String password(Long databaseId) {
+            return null;   // 이 테스트에서는 쓰지 않는다
         }
     }
 }

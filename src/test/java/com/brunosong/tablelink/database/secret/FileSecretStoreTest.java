@@ -30,4 +30,14 @@ class FileSecretStoreTest {
         }
         assertEquals(password, properties.getProperty("password"));
     }
+
+    // 확인하는 것: 비밀번호 파일이 없으면 빈 값 대신 예외가 난다. 빈 값으로 붙으면 "비밀번호 틀림"으로 보여 원인을 가린다
+    @Test
+    void 비밀번호_파일이_없으면_예외가_난다(@TempDir Path dir) {
+        // 준비 : 아무 파일도 쓰지 않은 빈 폴더
+        FileSecretStore store = new FileSecretStore(dir);
+
+        // 실행 + 확인 : 없는 id 를 읽으면 예외
+        assertThrows(IllegalStateException.class, () -> store.password(7L));
+    }
 }

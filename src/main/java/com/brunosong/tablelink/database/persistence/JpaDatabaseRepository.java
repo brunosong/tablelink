@@ -5,6 +5,8 @@ import com.brunosong.tablelink.database.domain.Database;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 // 나가는 포트 DatabaseRepository 를 JPA 로 구현한다. JPA 사정(엔티티)은 여기서 끝난다
 @Component
 class JpaDatabaseRepository implements DatabaseRepository {
@@ -19,5 +21,11 @@ class JpaDatabaseRepository implements DatabaseRepository {
     @Transactional
     public Database save(Database database) {
         return jpaRepository.save(DatabaseJpaEntity.from(database)).toDomain();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Database> findById(Long id) {
+        return jpaRepository.findById(id).map(DatabaseJpaEntity::toDomain);
     }
 }

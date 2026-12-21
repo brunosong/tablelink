@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.nio.file.Files;
@@ -35,5 +36,21 @@ class FileSecretStore implements SecretStore {
         } catch (IOException e) {
             throw new UncheckedIOException("비밀번호를 쓰지 못했다: db-" + databaseId, e);
         }
+    }
+
+    @Override
+    public String password(Long databaseId) {
+        Path file = dir.resolve("db-" + databaseId + ".properties");
+        if (!Files.exists(file)) {
+            throw new IllegalStateException("비밀번호를 찾을 수 없다: db-" + databaseId + ". DB 를 다시 등록한다");
+        }
+        // 쓸 때와 같은 Properties 로 읽는다. Connect 도 이렇게 읽는다
+        Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(file)) {
+            properties.load(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException("비밀번호를 읽지 못했다: db-" + databaseId, e);
+        }
+        return properties.getProperty("password");
     }
 }
