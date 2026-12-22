@@ -1,13 +1,16 @@
 package com.brunosong.tablelink.database.application.service;
 
+import com.brunosong.tablelink.database.CatalogUnavailableException;
 import com.brunosong.tablelink.database.DatabaseCatalog;
 import com.brunosong.tablelink.database.DatabaseInfo;
 import com.brunosong.tablelink.database.TableInfo;
 import com.brunosong.tablelink.database.application.port.out.CatalogReader;
 import com.brunosong.tablelink.database.application.port.out.DatabaseRepository;
 import com.brunosong.tablelink.database.application.port.out.SecretStore;
+import com.brunosong.tablelink.database.domain.CannotConnectException;
 import com.brunosong.tablelink.database.domain.Database;
 import com.brunosong.tablelink.database.domain.DatabaseRole;
+import com.brunosong.tablelink.database.domain.SecretNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -40,7 +43,12 @@ class DatabaseCatalogService implements DatabaseCatalog {
     public List<TableInfo> tables(Long databaseId) {
         Database database = databaseRepository.findById(databaseId)
                 .orElseThrow(() -> new IllegalArgumentException("등록된 DB 가 없다: " + databaseId));
-        return catalogReader.read(database, secretStore.password(databaseId));   // 비밀번호 파일이 없으면 여기서 예외
+        try {
+            return catalogReader.read(database, secretStore.password(databaseId));
+        } catch (SecretNotFoundException | CannotConnectException e) {
+            // 안쪽 실패 둘을 밖에 보이는 하나로 바꾼다. 다른 모듈은 database 안쪽 예외를 모른다
+            throw new CatalogUnavailableException(e.getMessage(), e);
+        }
     }
 
     // 등록된 DB 는 많지 않아 모두 읽고 역할로 거른다

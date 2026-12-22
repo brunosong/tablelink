@@ -13,6 +13,6 @@ public interface DatabaseCatalog {
 
     List<DatabaseInfo> targets();   // 대상으로 등록된 DB, id 순
 
-    // 등록된 DB 가 없으면 IllegalArgumentException, 비밀번호를 찾지 못하면 SecretNotFoundException
+    // 등록된 DB 가 없으면 IllegalArgumentException, 지금 읽을 수 없으면(붙지 못함, 비밀번호 없음) CatalogUnavailableException
     List<TableInfo> tables(Long databaseId);
 }

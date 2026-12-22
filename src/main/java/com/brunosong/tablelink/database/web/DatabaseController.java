@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.database.web;
 
+import com.brunosong.tablelink.database.CatalogUnavailableException;
 import com.brunosong.tablelink.database.DatabaseCatalog;
 import com.brunosong.tablelink.database.TableInfo;
 import com.brunosong.tablelink.database.application.port.in.ProbeDatabase;
@@ -8,7 +9,6 @@ import com.brunosong.tablelink.database.domain.DatabaseKind;
 import com.brunosong.tablelink.database.domain.DatabaseRole;
 import com.brunosong.tablelink.database.domain.ProbeCheck;
 import com.brunosong.tablelink.database.domain.ProbeResult;
-import com.brunosong.tablelink.database.domain.SecretNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
@@ -59,10 +59,10 @@ class DatabaseController {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    // 비밀번호를 찾지 못하면 409 와 이유. 운영자가 다시 등록해서 고친다
+    // 지금 표를 읽을 수 없으면(붙지 못함, 비밀번호 없음) 409 와 이유. 운영자가 DB 를 켜거나 다시 등록해서 고친다
     // 붙은 뒤 질의가 깨지는 고장(IllegalStateException)은 잡지 않아 500 그대로다
-    @ExceptionHandler(SecretNotFoundException.class)
-    ProblemDetail secretNotFound(SecretNotFoundException e) {
+    @ExceptionHandler(CatalogUnavailableException.class)
+    ProblemDetail catalogUnavailable(CatalogUnavailableException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
