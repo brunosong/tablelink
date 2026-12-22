@@ -1,7 +1,7 @@
 # 표 고르기
 
 > 시스템 설계. 동기화를 만들 때 표와 칸을 입력하지 않고, 등록된 DB 에서 읽어 고른다.
-> 상태: T-1 (실제 값 보기), T-2a (원본 기본 키), T-2b (대상 표 이름), T-2c (대상 기본 키), T-2d (신호 표), T-3a (DB 목록 공개), T-3b (표 규칙), T-3c-1 (못 읽음 알리기) 끝 (2026-12-22).
+> 상태: T-1 (실제 값 보기), T-2a (원본 기본 키), T-2b (대상 표 이름), T-2c (대상 기본 키), T-2d (신호 표), T-3a (DB 목록 공개), T-3b (표 규칙), T-3c-1 (못 읽음 알리기), T-3c-2 (고를 것 모으기) 끝 (2026-12-22).
 > 화면은 [동기화 화면](../ui/sync-screens.md) 4장, 표 목록은 [DB 등록](database.md) 13장.
 
 ## 범위
@@ -32,7 +32,7 @@
 | T-3a | database 가 등록된 DB 목록을 공개한다 (`sources()`, `targets()`) | `ModularityTests` | 끝 |
 | T-3b | 6장의 규칙을 sync 도메인에 둔다 | 단위 테스트 | 끝 |
 | T-3c-1 | 표를 못 읽을 때 sync 에 알리는 방법 | 대상 DB 를 끄고 재현 | 끝 |
-| T-3c-2 | 유스케이스: DB·표 목록을 모아 규칙을 붙인다. sync 가 `DatabaseCatalog` 를 처음 부른다 | `ModularityTests` | |
+| T-3c-2 | 유스케이스: DB·표 목록을 모아 규칙을 붙인다. sync 가 `DatabaseCatalog` 를 처음 부른다 | `ModularityTests` | 끝 |
 | T-3c-3 | 화면 앞부분 `/syncs/pick` | 원본 칸 수만큼 매핑 줄 | |
 | T-4 | 화면 뒷부분: 원본 칸마다 대상 칸 고르기, 만들기 | 만든 동기화로 product → item 이 흐른다 | |
 | T-5 | 입력 화면과 미리 보기 지우기, 문서 | `/preview/syncs/new` 404 | |
@@ -220,3 +220,28 @@ sync 가 쓸 수 있는 것은 database 의 공개 타입뿐이다. `FindDatabas
 | 비밀번호 파일을 치움 | 409 | 409 "비밀번호를 찾을 수 없다: db-3 …" |
 
 처음에는 409 처리를 화면 컨트롤러(`DatabasePageController`)에 두어 여전히 500 이었다. `@ExceptionHandler` 는 같은 컨트롤러로 온 요청의 예외만 잡는다. API 컨트롤러로 옮겨 409 가 됐다.
+
+## 10. 고를 것 모으기 (T-3c-2)
+
+sync 가 처음으로 database 를 부른다. 표가 무엇인지는 database 가 알고, 그 표로 동기화를 만들 수 있는지(신호 표, 이미 쓰는 대상 표, 기본 키 규칙)는 sync 가 안다. 둘을 합치는 곳은 sync 의 유스케이스 `FindTableChoices` 다.
+
+| | 합치는 곳 | 고르지 않은 이유 |
+|---|---|---|
+| **ㄱ** | **sync 유스케이스가 database 를 부른다** | |
+| ㄴ | database 가 sync 를 부른다 | database 가 동기화를 알아야 하고 서로를 부르게 된다 |
+| ㄷ | 화면(컨트롤러)이 둘을 따로 불러 합친다 | 규칙이 어댑터에 들어간다. 만들 때 서버가 다시 막아야 해서(화면을 거치지 않은 요청, 본 뒤에 바뀐 상황) 같은 규칙을 또 쓰게 된다 |
+
+`find(원본 DB id, 대상 DB id)` 의 답 (지금 값으로):
+
+```
+TableChoices
+ ├ sourceDatabases [운영 원본(3)]     targetDatabases [분석 대상(6)]
+ ├ sourceTables  memo, product        (tablelink_signal_15 는 숨김)
+ └ targetTables  item  reason "이미 동기화가 있는 표다"   (불변식 3, 동기화 15)
+```
+
+- **원본과 대상을 따로 `try` 한다.** `CatalogUnavailableException` 이 나면 그쪽만 `error` 에 이유를 담고 다른 쪽은 계속 고른다.
+- **database 의 공개 타입(`DatabaseInfo`, `TableInfo`)을 답에 그대로 담는다.** 같은 칸의 타입을 sync 에 또 만들면 옮겨 담기만 하는 코드가 생긴다.
+- **`reason` 은 없으면 `null` 이다.** 화면에서 바로 쓰기 쉽다.
+- **불변식 3 은 아직 표 이름만 비교한다.** 대상 DB 가 하나라서다. 붙는 쪽을 고른 DB 로 바꾸는 다음 기능에서 "대상 DB + 표" 로 바꾼다.
+- 테스트는 새로 만들지 않는다. 규칙은 `TableRulesTest` 가 보고, "한쪽만 실패" 는 T-3c-3 에서 대상 DB 를 진짜로 끄고 본다.
