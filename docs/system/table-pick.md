@@ -1,7 +1,7 @@
 # 표 고르기
 
 > 시스템 설계. 동기화를 만들 때 표와 칸을 입력하지 않고, 등록된 DB 에서 읽어 고른다.
-> 상태: T-1 (실제 값 보기), T-2a (원본 기본 키), T-2b (대상 표 이름), T-2c (대상 기본 키), T-2d (신호 표) 끝 (2026-12-22).
+> 상태: T-1 (실제 값 보기), T-2a (원본 기본 키), T-2b (대상 표 이름), T-2c (대상 기본 키), T-2d (신호 표), T-3a (DB 목록 공개) 끝 (2026-12-22).
 > 화면은 [동기화 화면](../ui/sync-screens.md) 4장, 표 목록은 [DB 등록](database.md) 13장.
 
 ## 범위
@@ -29,7 +29,9 @@
 | T-2b | 결정: 대상 표 이름에 스키마를 붙이나 | apply 가 `public.item` 을 받는지 | 끝 |
 | T-2c | 결정: 대상 기본 키를 DB 에서 받기, 두 칸이면 | apply 의 SQL 을 어긋난 키로 실행 | 끝 |
 | T-2d | 신호 표를 어디서 빼나 | | 끝 |
-| T-3 | 화면 앞부분: 원본 DB → 표, 대상 DB → 표. sync 가 `DatabaseCatalog` 를 처음 부른다 | 원본 칸 수만큼 매핑 줄, `ModularityTests` | |
+| T-3a | database 가 등록된 DB 목록을 공개한다 (`sources()`, `targets()`) | `ModularityTests` | 끝 |
+| T-3b | 6장의 규칙을 sync 도메인에 둔다 | 단위 테스트 | |
+| T-3c | 화면 앞부분: 원본 DB → 표, 대상 DB → 표. sync 가 `DatabaseCatalog` 를 처음 부른다 | 원본 칸 수만큼 매핑 줄 | |
 | T-4 | 화면 뒷부분: 원본 칸마다 대상 칸 고르기, 만들기 | 만든 동기화로 product → item 이 흐른다 | |
 | T-5 | 입력 화면과 미리 보기 지우기, 문서 | `/preview/syncs/new` 404 | |
 
@@ -163,3 +165,11 @@ Debezium(key 에 모든 칸), apply(`ON CONFLICT ("a", "b")`, `WHERE a = ? AND b
 | `public` 이 아닌 스키마 (Postgres) | | 막음 | 꺼서 이유 | 3장 |
 | 원본 기본 키가 대상 기본 키로 가지 않는다 | 만들기를 막음 | | 칸 매핑 아래 이유 | 4장 결정 1 (불변식 2) |
 | 이미 동기화가 있는 대상 표 | | 막음 | 꺼서 이유 | 불변식 3 |
+
+## 7. 등록된 DB 목록 공개 (T-3a)
+
+sync 가 쓸 수 있는 것은 database 의 공개 타입뿐이다. `FindDatabases` 는 database 안쪽 포트이고 도메인 `Database` 를 돌려줘 밖에 줄 수 없다. 그래서 공개 포트 `DatabaseCatalog` 에 `sources()`, `targets()` 를 더하고 `DatabaseInfo(id, name)` 을 돌려준다.
+
+- **메서드 둘로 나눈다.** `databases(role)` 은 역할 enum `DatabaseRole` 이 database 안쪽이라 sync 에 보일 수 없다.
+- **이름과 id 만 준다.** 고르기 목록에는 이름이 보이고, 고른 뒤 id 로 표를 읽는다.
+- **`findAll()` 뒤 자바에서 거른다.** 등록된 DB 는 몇 개라 저장소에 `findByRole` 을 늘릴 이유가 없다.
