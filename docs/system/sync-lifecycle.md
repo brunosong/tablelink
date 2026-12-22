@@ -24,15 +24,15 @@ stateDiagram-v2
 지금 코드에 있는 상태는 셋이다. 도메인 문서의 `SNAPSHOTTING`, `FAILED` 는 아직 없다(6장). `RUNNING` 에서 바로 지우는 화살표가 없는 것이 핵심이다. 먼저 멈춘다.
 
 ```
-POST   /api/syncs/{id}/start    DRAFT   → RUNNING   원본에 신호 표를 만들고 커넥터를 만든다. Connect 가 슬롯·publication 을 만들고 초기 복사부터 한다
+POST   /api/syncs/{id}/start    DRAFT   → RUNNING   원본에 신호 테이블을 만들고 커넥터를 만든다. Connect 가 슬롯·publication 을 만들고 초기 복사부터 한다
 POST   /api/syncs/{id}/pause    RUNNING → PAUSED    커넥터를 멈춘다 (Connect pause)
 POST   /api/syncs/{id}/resume   PAUSED  → RUNNING   멈춘 자리부터 다시 읽는다 (Connect resume)
-DELETE /api/syncs/{id}          DRAFT 또는 PAUSED    커넥터 → 슬롯 → publication → 신호 표 → 앱 DB 의 동기화 순서로 지운다
+DELETE /api/syncs/{id}          DRAFT 또는 PAUSED    커넥터 → 슬롯 → publication → 신호 테이블 → 앱 DB 의 동기화 순서로 지운다
 ```
 
 지금 상태에서 할 수 없는 일(시작한 것을 또 시작, 흐르는 중에 지우기)은 409다. 화면은 같은 일을 폼 POST 로 한다(`/syncs/{id}/start`, `pause`, `resume`, `delete`). 화면 주소와 부딪혀 API 를 `/api` 아래로 옮겼다([동기화 화면](../ui/sync-screens.md)).
 
-커넥터·슬롯·publication 이름은 동기화마다 하나로 같게 둔다(`tablelink_sync_{id}`). 다시 넣기용 신호 표는 `tablelink_signal_{id}` 다([다시 넣기](retry.md) 5장). 토픽은 `topic.prefix` 를 모두 `tablelink` 로 두어 `tablelink.public.product` 그대로다. 원본 표 하나에 동기화가 여럿 생기면 다시 정한다.
+커넥터·슬롯·publication 이름은 동기화마다 하나로 같게 둔다(`tablelink_sync_{id}`). 다시 넣기용 신호 테이블은 `tablelink_signal_{id}` 다([다시 넣기](retry.md) 5장). 토픽은 `topic.prefix` 를 모두 `tablelink` 로 두어 `tablelink.public.product` 그대로다. 원본 테이블 하나에 동기화가 여럿 생기면 다시 정한다.
 
 ## 2. 층
 
@@ -69,7 +69,7 @@ flowchart TD
     DEL["DELETE 동기화"] --> CHK{"Sync.checkDeletable<br/>DRAFT 또는 PAUSED 인가"}
     CHK -->|"RUNNING"| E409["409 먼저 멈춘다"]
     CHK -->|"됨"| STARTED{"wasStarted<br/>시작한 적이 있나"}
-    STARTED -->|"아니오 DRAFT"| APPDB["앱 DB 에서 동기화와 칸 매핑 지우기"]
+    STARTED -->|"아니오 DRAFT"| APPDB["앱 DB 에서 동기화와 컬럼 매핑 지우기"]
     STARTED -->|"예"| CONN["Connect 에 커넥터 DELETE"]
     CONN -->|"200 또는 404"| WAIT{"슬롯이 놓였나<br/>0.5초마다 active 확인"}
     WAIT -->|"10초 넘게 active"| E409B["409 잠시 뒤 다시 지운다"]
@@ -182,11 +182,11 @@ flowchart LR
 - **커넥터만 남는 틈.** 앱 DB와 Connect를 한 트랜잭션으로 묶을 수 없다. 시작에서 커넥터를 만든 뒤 앱 DB 커밋이 실패하면 커넥터만 남고 상태는 `DRAFT` 다. 그때는 손으로 커넥터를 지운다.
 - **트랜잭션 안에서 HTTP를 부른다.** 그동안 앱 DB 연결을 붙잡는다. 시작·멈춤·지우기는 드물게 누르는 버튼이라 괜찮다고 봤다.
 - **지우기가 몇 초 걸릴 수 있다.** 슬롯이 놓이길 기다리는 동안이다. 10초라는 숫자는 로컬에서 정한 것이다.
-- **매핑하지 않은 칸도 Kafka로 나간다.** 커넥터는 표 단위로 걸고, 칸은 반영(`mappedBy`)에서 거른다. Debezium `column.include.list` 로 커넥터에서 거르면 민감한 칸이 원본 DB 밖으로 나가지 않는다. 아직 하지 않았다.
+- **매핑하지 않은 컬럼도 Kafka로 나간다.** 커넥터는 테이블 단위로 걸고, 컬럼은 반영(`mappedBy`)에서 거른다. Debezium `column.include.list` 로 커넥터에서 거르면 민감한 컬럼이 원본 DB 밖으로 나가지 않는다. 아직 하지 않았다.
 
 ## 6. 아직 안 한 것
 
 - **커넥터 오류 감지와 `FAILED`.** 커넥터나 task가 `FAILED` 가 돼도 동기화 상태는 그대로다. 동기화 하나 화면(미리 보기)에 커넥터·task 상태를 보일 자리를 그려 두었다([운영 화면](../ui/operation-screens.md)).
 - **초기 복사 끝 알리기와 `SNAPSHOTTING`.**
 - **원본 하나에 동기화 여럿.** 토픽 이름과 리스너를 그때 다시 정한다.
-- **시작할 때 대상 표가 비어 있어야 하나.** 비어 있지 않으면 원본에 없는 행이 남는다.
+- **시작할 때 대상 테이블이 비어 있어야 하나.** 비어 있지 않으면 원본에 없는 행이 남는다.

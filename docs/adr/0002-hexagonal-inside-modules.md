@@ -12,7 +12,7 @@
 
 | 모듈 | 생긴 모양 | 문제 |
 |---|---|---|
-| `apply` | `ChangeListener` 하나가 Kafka 받기, 칸 매핑, SQL 쓰기를 다 한다 | 업무(칸 매핑대로 바꾸기)가 Kafka 어댑터에 묻혔다. Kafka 없이 시험할 수 없다 |
+| `apply` | `ChangeListener` 하나가 Kafka 받기, 컬럼 매핑, SQL 쓰기를 다 한다 | 업무(컬럼 매핑대로 바꾸기)가 Kafka 어댑터에 묻혔다. Kafka 없이 시험할 수 없다 |
 | `apply` | 에러 처리기 설정에 거절 기준과 이벤트 발행이 섞였다 | 업무 규칙(무엇을 거절로 보나)이 설정 클래스에 있다 |
 | `sync` | 컨트롤러가 Spring Data 리포지토리를 바로 부른다 | 유스케이스가 없다 |
 | `sync` | 도메인 `Sync` 에 JPA 표시를 붙였다 | 도메인이 저장 방식(lazy, 빈 생성자)을 안다 |
@@ -104,7 +104,7 @@ flowchart LR
 | 모듈 | domain | application | 들어오는 어댑터 | 나가는 어댑터 |
 |---|---|---|---|---|
 | `sync` | `Sync`, `SyncStatus` | 동기화 만들기(`CreateSync`)·다루기(`ControlSync`)·목록(`FindSyncs`), 다른 모듈에 공개하는 `SyncMappings`, `SyncRepository`(저장 포트), `ChangeCapture`(변경 잡기 포트) | `web`(API `SyncController`, 화면 `SyncPageController`) | `persistence`(JPA), `connect`(Kafka Connect) |
-| `apply` | `Change`(변경 하나, 칸 매핑대로 바꾸기), 거절 예외 둘 | 변경 반영하기(`ApplyChange`), 대상 표 쓰기 포트(`TargetTable`) | `kafka` | `jdbc` |
+| `apply` | `Change`(변경 하나, 컬럼 매핑대로 바꾸기), 거절 예외 둘 | 변경 반영하기(`ApplyChange`), 대상 테이블 쓰기 포트(`TargetTable`) | `kafka` | `jdbc` |
 | `operation` | `RejectedChange` | 거절된 변경 남기기, 저장 포트 | `event` | `persistence`(JPA) |
 
 `preview` 패키지는 모듈이 아니라 잠시 둔 것이다. 서버가 없는 화면을 샘플 데이터로 그린다(2026-12-12). 다른 모듈을 부르지 않아 층을 두지 않았고, 서버를 만들면 지운다.
@@ -128,7 +128,7 @@ flowchart TB
 - 규칙에 걸리면(이미 시작함) 2에서 예외가 나 3과 4를 하지 않는다. 컨트롤러가 409로 바꾼다.
 - 유스케이스는 Debezium도 JPA도 모른다. 아는 것은 포트 이름과 도메인뿐이다.
 
-- **포트는 모두 `application` 에 둔다.** 애그리거트 저장소(`SyncRepository`)도, 바깥 시스템에 일을 시키는 포트(대상 표 쓰기, 커넥터 만들기)도 같다. 포트를 새로 만들 때 자리를 판단하지 않아도 된다. DDD 책(에반스, 버논)은 리포지토리 interface를 도메인 모델에 두지만, 그 해석은 버렸다(써 보며 알게 된 것).
+- **포트는 모두 `application` 에 둔다.** 애그리거트 저장소(`SyncRepository`)도, 바깥 시스템에 일을 시키는 포트(대상 테이블 쓰기, 커넥터 만들기)도 같다. 포트를 새로 만들 때 자리를 판단하지 않아도 된다. DDD 책(에반스, 버논)은 리포지토리 interface를 도메인 모델에 두지만, 그 해석은 버렸다(써 보며 알게 된 것).
 - **도메인은 저장을 모른다.** JPA 엔티티는 `persistence` 에 따로 두고 도메인과 옮겨 담는다. A-1에서 정한 "도메인에 JPA 표시를 바로 붙인다"를 바꾼다.
 - **모듈 사이도 같은 틀이다.** 다른 모듈을 부를 때는 그 모듈이 공개한 들어오는 포트(예: `sync.SyncMappings`)를 부른다. 다른 모듈의 이벤트를 받는 `@ApplicationModuleListener` 는 들어오는 어댑터(`event`)다.
 
@@ -150,7 +150,7 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 ## 결과
 
 ### 얻은 것
-- **업무를 밖 없이 시험한다.** 칸 매핑대로 바꾸기, 거절 기준, 불변식을 Kafka와 DB 없이 JUnit으로 확인한다.
+- **업무를 밖 없이 시험한다.** 컬럼 매핑대로 바꾸기, 거절 기준, 불변식을 Kafka와 DB 없이 JUnit으로 확인한다.
 - **어느 모듈이든 같은 자리에 같은 것이 있다.** 새 모듈을 만들거나 읽을 때 다시 익히지 않는다.
 - **밖이 바뀌어도 어댑터만 고친다.** 대상이 MySQL이 되면 `jdbc` 를, 커넥터 관리 방식이 바뀌면 `connect` 를 고친다.
 - **지름길을 테스트가 막는다.** 컨트롤러가 리포지토리를 바로 부르거나 도메인이 어댑터를 알면 `verify()` 가 실패한다.
@@ -181,7 +181,7 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 | | `ModularityTests` (`verify()`) | 만들기 요청 | 대상 기본 키가 빠진 요청 |
 |---|---|---|---|
 | 바꾸기 전 (표시만 붙임) | 실패. `SyncController` 가 `SyncRepository` 를 생성자, 필드, `save()` 호출로 안다는 위반 6줄 | 201 | 400 |
-| 바꾼 뒤 | 통과 | 201, 표 내용 같음 | 400 |
+| 바꾼 뒤 | 통과 | 201, 테이블 내용 같음 | 400 |
 
 - **편했던 것:** 지름길을 테스트가 잡았다. 코드를 고치지 않고 패키지에 역할만 적었는데 잡혔다.
 - **짐이었던 것:** 저장 모양을 도메인과 따로 두느라 JPA 엔티티와 옮겨 담는 코드(`from`, `toDomain`)가 생겼다.
@@ -193,7 +193,7 @@ Spring Modulith 2.2의 `verify()` 는 jMolecules가 클래스패스에 있으면
 `ChangeListener` 하나를 kafka, application, domain, jdbc 넷으로 나눴다. 넣기·고치기·지우기와 거절 실험 결과가 옮기기 전과 같았다([반영](../system/apply.md) 2장).
 
 - **편했던 것:** Debezium 말(`op`, `payload`, tombstone)과 Spring JDBC 말(`DataIntegrityViolationException`)이 각 어댑터에서 끝난다. 에러 처리기도 도메인 예외 하나만 본다.
-- **짐이었던 것:** 유스케이스 `ApplyChangeService` 가 지금은 변경 종류에 따라 포트를 부르는 것뿐이라 얇다. B-2에서 칸 매핑 찾기와 바꾸기가 들어오면 두꺼워진다.
+- **짐이었던 것:** 유스케이스 `ApplyChangeService` 가 지금은 변경 종류에 따라 포트를 부르는 것뿐이라 얇다. B-2에서 컬럼 매핑 찾기와 바꾸기가 들어오면 두꺼워진다.
 - **다듬은 규칙:** 나가는 포트 `TargetTable` 을 처음엔 `domain` 에 두었다가 `application` 으로 옮겼다. 애그리거트 저장소가 아니고 유스케이스만 부르기 때문이다.
 - **테스트가 못 잡는 것:** 같은 모듈 안에서 포트 대신 구현 클래스를 받아 쓰는 것은 헥사고날 규칙상 막히지 않는다(짐작). 구현 클래스에서 `public` 을 빼 컴파일러가 막게 한다.
 - **실험이 증명하지 못한 것:** 에러 처리기는 원인 예외까지 거슬러 보므로, 설정을 바꾸기 전(`DataIntegrityViolationException`)이었어도 거절 실험은 같았을 것이다(짐작). 이 실험은 동작이 그대로인지를 본 것이다.

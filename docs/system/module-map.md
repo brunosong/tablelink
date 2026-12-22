@@ -11,9 +11,9 @@
 
 | 하위 도메인 | 구분 | 모듈(패키지) | 하는 일 | 지금 |
 |---|---|---|---|---|
-| DB 등록 | 지원 | `database` | 원본·대상 DB 접속 정보를 저장한다. 표와 칸 목록(형식, 기본 키)을 읽어 준다 | 있다. 공개 포트 `DatabaseCatalog`. sync 는 아직 부르지 않는다 ([DB 등록](database.md)) |
-| 동기화 정의 | **핵심** | `sync` | 동기화와 칸 매핑을 만들고 검사한다. 시작·멈춤·지우기를 하고, 그때마다 Debezium 커넥터를 만들고 멈추고 지운다 | 만들기, 목록, 시작·멈춤·다시 시작·지우기 |
-| 반영 | 지원 | `apply` | Kafka에서 변경을 읽어 칸 매핑대로 대상 표에 넣고, 고치고, 지운다 | 된다. 대상 접속 정보는 아직 설정 파일에 있다 |
+| DB 등록 | 지원 | `database` | 원본·대상 DB 접속 정보를 저장한다. 테이블과 컬럼 목록(형식, 기본 키)을 읽어 준다 | 있다. 공개 포트 `DatabaseCatalog`. sync 는 아직 부르지 않는다 ([DB 등록](database.md)) |
+| 동기화 정의 | **핵심** | `sync` | 동기화와 컬럼 매핑을 만들고 검사한다. 시작·멈춤·지우기를 하고, 그때마다 Debezium 커넥터를 만들고 멈추고 지운다 | 만들기, 목록, 시작·멈춤·다시 시작·지우기 |
+| 반영 | 지원 | `apply` | Kafka에서 변경을 읽어 컬럼 매핑대로 대상 테이블에 넣고, 고치고, 지운다 | 된다. 대상 접속 정보는 아직 설정 파일에 있다 |
 | 동기화 운영 | **핵심** | `operation` | 거절된 변경을 남기고, 동기화마다 지금 상태와 지연을 보여 준다 | 거절된 변경 남기기만 |
 | 변경 잡기, 메시지 나르기 | 일반 | (앱 밖) | Debezium, Kafka Connect, Kafka | |
 
@@ -21,14 +21,14 @@
 
 `preview` 패키지는 잠시 있는 것이다. 서버가 없는 화면을 샘플 데이터로 그린다(`/preview/**`). 다른 모듈을 부르지 않아 Spring Modulith 에는 아무와도 이어지지 않은 모듈 하나로 보인다. 서버를 만들면 지운다.
 
-`inspect` 패키지도 제품 기능이 아니다. 원본·대상·앱 DB 의 표와 복제 슬롯, 커넥터, 컨슈머 offset 을 한 화면(`/inspect`)에 보이는 로컬 개발 도구다. 다른 모듈의 코드는 부르지 않고 SQL 과 Connect REST, Kafka Admin 으로 바로 읽는다. 다른 모듈의 표를 읽지만 코드로 이어지지 않아 경계 검사에는 걸리지 않는다. 운영에 내보내기 전에 지운다.
+`inspect` 패키지도 제품 기능이 아니다. 원본·대상·앱 DB 의 테이블과 복제 슬롯, 커넥터, 컨슈머 offset 을 한 화면(`/inspect`)에 보이는 로컬 개발 도구다. 다른 모듈의 코드는 부르지 않고 SQL 과 Connect REST, Kafka Admin 으로 바로 읽는다. 다른 모듈의 테이블을 읽지만 코드로 이어지지 않아 경계 검사에는 걸리지 않는다. 운영에 내보내기 전에 지운다.
 
 ## 2. 누가 누구를 부르나
 
 ```mermaid
 flowchart RL
-    SYNC["sync<br/>동기화 정의"] -. "표·칸 목록, 원본 접속 정보 (계획)" .-> DB["database<br/>DB 등록"]
-    APPLY["apply<br/>반영"] -->|"SyncMappings: 칸 매핑"| SYNC
+    SYNC["sync<br/>동기화 정의"] -. "테이블·컬럼 목록, 원본 접속 정보 (계획)" .-> DB["database<br/>DB 등록"]
+    APPLY["apply<br/>반영"] -->|"SyncMappings: 컬럼 매핑"| SYNC
     APPLY -. "대상 접속 정보 (계획)" .-> DB
     OPS["operation<br/>동기화 운영"] -. "동기화 상태 (계획)" .-> SYNC
     APPLY == "ChangeRejected 이벤트" ==> OPS
@@ -38,8 +38,8 @@ flowchart RL
 
 | 부르는 쪽 | 받는 쪽 | 무엇을 | 왜 직접 부르나 / 왜 이벤트인가 | 지금 |
 |---|---|---|---|---|
-| `sync` | `database` | 표·칸 목록, 원본 접속 정보 | 칸 매핑을 검사하려면 지금 답이 필요하다 | 계획 |
-| `apply` | `sync` | 동기화의 칸 매핑(`SyncMappings`) | 변경 하나를 넣기 전에 지금 답이 필요하다 | 된다 |
+| `sync` | `database` | 테이블·컬럼 목록, 원본 접속 정보 | 컬럼 매핑을 검사하려면 지금 답이 필요하다 | 계획 |
+| `apply` | `sync` | 동기화의 컬럼 매핑(`SyncMappings`) | 변경 하나를 넣기 전에 지금 답이 필요하다 | 된다 |
 | `apply` | `database` | 대상 접속 정보 | 위와 같다 | 계획 |
 | `operation` | `sync` | 동기화 목록과 상태 | 화면에 보여 줄 때 읽기만 한다 | 계획 |
 | `apply` | `operation` | `ChangeRejected` 이벤트 | `apply`는 누가 거절을 모아 보는지 몰라도 된다. 운영이 바뀌어도 반영은 그대로다 | 된다 |
@@ -54,7 +54,7 @@ flowchart LR
     APPLY -->|"upsert, delete"| TGT[("대상 DB")]
     SYNC["sync"] -->|"REST: 커넥터 만들기·멈춤·지우기"| CONNECT
     SYNC -->|"JDBC: 슬롯·publication 지우기"| SRC
-    APPLY -->|"칸 매핑"| SYNC
+    APPLY -->|"컬럼 매핑"| SYNC
     APPLY -->|"ChangeRejected"| OPS["operation"]
     OPS -->|"rejected_change"| APPDB[("앱 DB")]
     SYNC -->|"sync, sync_column_mapping"| APPDB
@@ -65,7 +65,7 @@ flowchart LR
 지키는 규칙:
 1. **고리가 없다.** `database`는 아무도 부르지 않고, `sync`는 `apply`와 `operation`을 모른다. 위 표의 방향은 각 모듈 `package-info.java`의 `allowedDependencies`에 적었다. Spring Modulith 테스트(`ModularityTests`, `ApplicationModules.verify()`)가 고리, 허락하지 않은 방향, 숨긴 것 쓰기를 막는다.
 2. **공개하는 것은 모듈 맨 위 패키지에만 둔다.** 그 아래 패키지는 모두 숨긴 것이다(Spring Modulith 기본 규칙). 지금 공개한 것: `sync` 의 `SyncMappings`, `SyncMapping`, `ColumnMapping`, `apply` 의 `ChangeRejected`.
-3. **다른 모듈의 표를 읽지 않는다.** 필요하면 그 모듈이 공개한 것을 부른다.
+3. **다른 모듈의 테이블을 읽지 않는다.** 필요하면 그 모듈이 공개한 것을 부른다.
 4. **`ChangeRejected`는 잃으면 안 된다.** Spring Modulith의 이벤트 기록(event publication registry)으로 남겨, 앱이 내려갔다 올라와도 `operation`에 닿게 한다([반영](apply.md) 7장).
 
 ## 3. 모듈 안 모양

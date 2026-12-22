@@ -1,18 +1,18 @@
 # 반영
 
 > 시스템 설계. [모듈 지도](module-map.md)의 `apply` 모듈이 하는 일을 처음 흐름(원본 `product` → 대상 `item`)으로 만들고 정한 것을 적는다.
-> 상태: 처음 흐름 끝 (2026-12-05), 거절·대상 꺼짐 실험, 거절 기준 적용, 거절된 변경 남기기 (2026-12-06), 저장된 칸 매핑으로 반영 (2026-12-10, 8장), 문서 정리와 흐름 그림 (2026-12-12). 용어는 [용어집](../domain/glossary.md)을 따른다.
+> 상태: 처음 흐름 끝 (2026-12-05), 거절·대상 꺼짐 실험, 거절 기준 적용, 거절된 변경 남기기 (2026-12-06), 저장된 컬럼 매핑으로 반영 (2026-12-10, 8장), 문서 정리와 흐름 그림 (2026-12-12). 용어는 [용어집](../domain/glossary.md)을 따른다.
 
 ## 한 줄로
 
-**Kafka에서 변경 하나를 받아, 칸 매핑대로 대상 표에 쓰는 SQL 한 문장으로 바꾼다. 같은 변경을 두 번 받아도 결과가 같게 쓴다.**
+**Kafka에서 변경 하나를 받아, 컬럼 매핑대로 대상 테이블에 쓰는 SQL 한 문장으로 바꾼다. 같은 변경을 두 번 받아도 결과가 같게 쓴다.**
 
 ```mermaid
 flowchart LR
     SRC[("원본 Postgres<br/>product")] -->|"WAL"| CONNECT["Kafka Connect<br/>Debezium"]
     CONNECT -->|"변경을 메시지로"| TOPIC[("Kafka 토픽<br/>tablelink.public.product")]
     TOPIC -->|"컨슈머 그룹<br/>tablelink-apply"| APPLY["앱 apply"]
-    APPLY -->|"칸 매핑대로<br/>upsert, delete"| TGT[("대상 Postgres<br/>item")]
+    APPLY -->|"컬럼 매핑대로<br/>upsert, delete"| TGT[("대상 Postgres<br/>item")]
 ```
 
 Connect와 앱은 Kafka를 사이에 두고 서로를 모른다. 앱이 꺼져 있어도 Debezium은 토픽에 쌓고, 앱은 다시 켜지면 컨슈머 그룹 `tablelink-apply`가 기억하는 오프셋부터 읽는다. 대상에 쓰는 일을 Connect(JDBC 싱크)에 맡기지 않은 이유는 [ADR 0001](../adr/0001-modular-monolith-debezium.md)에 있다.
@@ -28,17 +28,17 @@ flowchart TD
     OP -->|"r, c, u"| UP["Change.upsert"]
     OP -->|"d"| DEL["Change.delete"]
     OP -->|"그 밖 t 등"| LOG["로그만 남긴다"]
-    UP --> USE["ApplyChange<br/>원본 표 이름으로 반영"]
+    UP --> USE["ApplyChange<br/>원본 테이블 이름으로 반영"]
     DEL --> USE
     USE --> FIND{"SyncMappings 에<br/>동기화가 있나"}
     FIND -->|"없음"| NOSYNC["NoSyncException<br/>거절로"]
-    FIND -->|"있음"| MAP["Change.mappedBy<br/>원본 칸 이름을 대상 칸 이름으로"]
+    FIND -->|"있음"| MAP["Change.mappedBy<br/>원본 컬럼 이름을 대상 컬럼 이름으로"]
     MAP --> KIND{"UPSERT 인가 DELETE 인가"}
     KIND -->|"UPSERT"| SQLU["TargetTable.upsert<br/>INSERT ... ON CONFLICT"]
     KIND -->|"DELETE"| SQLD["TargetTable.delete<br/>DELETE ... WHERE 키"]
 ```
 
-리스너는 Debezium 말을 `Change` 로 바꾸기만 하고, 동기화를 찾고 칸 이름을 바꾸는 일은 유스케이스와 도메인이 한다. 실패하면 어떻게 되는지는 2장의 거절 기준을 따른다.
+리스너는 Debezium 말을 `Change` 로 바꾸기만 하고, 동기화를 찾고 컬럼 이름을 바꾸는 일은 유스케이스와 도메인이 한다. 실패하면 어떻게 되는지는 2장의 거절 기준을 따른다.
 
 | 받은 메시지 | 대상 `item` 에 | 왜 |
 |---|---|---|
@@ -47,7 +47,7 @@ flowchart TD
 | 값이 `null` (tombstone) | 건너뛴다 | Kafka에게 하는 말이라 반영할 것이 없다 (아래 3장) |
 | 그 밖의 `op` (`t` 등) | 로그만 남긴다 | 지금 원본 설정에서는 오지 않는다 |
 
-칸 매핑은 앱 DB에 저장된 동기화에서 읽는다(8장). 지금 동기화의 매핑 `id → item_id`, `name → title`, `price → price_won` 으로 만들어지는 SQL은 이렇다.
+컬럼 매핑은 앱 DB에 저장된 동기화에서 읽는다(8장). 지금 동기화의 매핑 `id → item_id`, `name → title`, `price → price_won` 으로 만들어지는 SQL은 이렇다.
 
 ```sql
 INSERT INTO "item" ("item_id", "title", "price_won") VALUES (?, ?, ?)
@@ -62,19 +62,19 @@ DELETE FROM "item" WHERE "item_id" = ?;
 
 ## 2. 정한 것
 
-### 우리 표는 JPA, 남의 표는 JdbcTemplate
+### 우리 테이블은 JPA, 남의 테이블은 JdbcTemplate
 
 처음에는 대상 `item` 을 JPA 엔티티로 쓰려 했다. 바꾼 이유는 tablelink가 무엇을 만드는지에 있다.
 
 | | JPA 엔티티 | JdbcTemplate |
 |---|---|---|
-| 표를 언제 아나 | 컴파일할 때. `Item` 클래스를 써 둬야 한다 | 실행 중. SQL을 만들어 보낸다 |
-| 운영자가 화면에서 고른 표 | 클래스를 만들 수 없다 | 칸 매핑으로 SQL을 만들면 된다 |
+| 테이블을 언제 아나 | 컴파일할 때. `Item` 클래스를 써 둬야 한다 | 실행 중. SQL을 만들어 보낸다 |
+| 운영자가 화면에서 고른 테이블 | 클래스를 만들 수 없다 | 컬럼 매핑으로 SQL을 만들면 된다 |
 | 대상 DB 연결 | 앱이 뜰 때 정해진다 | 실행 중에 만들 수 있다 |
 
-반영이 하는 일은 결국 "칸 매핑으로 SQL 만들기"다. 그래서 대상 표는 JdbcTemplate으로 쓴다. 앱 DB의 표(동기화, 칸 매핑, 거절된 변경)는 우리가 설계하는 고정된 표라서 JPA로 쓴다.
+반영이 하는 일은 결국 "컬럼 매핑으로 SQL 만들기"다. 그래서 대상 테이블은 JdbcTemplate으로 쓴다. 앱 DB의 테이블(동기화, 컬럼 매핑, 거절된 변경)는 우리가 설계하는 고정된 테이블이라서 JPA로 쓴다.
 
-메시지를 `Product` 같은 클래스로 바꾸지 않고 `JsonNode` 로 다루는 것도 같은 이유다. `after` 안의 칸은 표마다 다르다.
+메시지를 `Product` 같은 클래스로 바꾸지 않고 `JsonNode` 로 다루는 것도 같은 이유다. `after` 안의 컬럼은 테이블마다 다르다.
 
 ### 대상 DB 연결은 스프링 빈으로 만들지 않는다
 
@@ -89,16 +89,16 @@ DELETE FROM "item" WHERE "item_id" = ?;
 ```
 kafka/                 @PrimaryAdapter    ChangeListener: Debezium 메시지 → Change. 에러 처리기(ErrorHandlerConfig)
 application/port/in/   @PrimaryPort       ApplyChange(유스케이스)
-application/port/out/  @SecondaryPort     TargetTable(나가는 포트: 대상 표)
+application/port/out/  @SecondaryPort     TargetTable(나가는 포트: 대상 테이블)
 application/service/                      ApplyChangeService
-domain/                @Application       Change(UPSERT/DELETE, 칸 매핑대로 바꾸기), RejectedByTargetException·NoSyncException(거절)
+domain/                @Application       Change(UPSERT/DELETE, 컬럼 매핑대로 바꾸기), RejectedByTargetException·NoSyncException(거절)
 jdbc/                  @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL. 제약 위반 → RejectedByTargetException
 ```
 
 - Debezium 말(`payload`, `op` r/c/u/d, tombstone)은 kafka 어댑터에서 끝난다. 도메인은 "있게 하라(UPSERT)", "없게 하라(DELETE)"만 안다.
-- 값은 칸 이름 → 값(`Map`)으로 넘기고 타입은 JDBC 에 맡긴다. 원본 표를 실행 중에 고르니 칸을 필드로 만들 수 없다.
+- 값은 컬럼 이름 → 값(`Map`)으로 넘기고 타입은 JDBC 에 맡긴다. 원본 테이블을 실행 중에 고르니 컬럼을 필드로 만들 수 없다.
 - 리스너와 구현 클래스는 공개하지 않는다. 다른 모듈이 부를 일이 없다.
-- 칸 매핑은 옮길 때 `JdbcTargetTable` 의 SQL 에 박아 둔 채로 두었다가, B-2에서 저장된 동기화에서 읽게 했다(8장).
+- 컬럼 매핑은 옮길 때 `JdbcTargetTable` 의 SQL 에 박아 둔 채로 두었다가, B-2에서 저장된 동기화에서 읽게 했다(8장).
 
 옮긴 뒤 같은 실험을 다시 했다.
 
@@ -116,8 +116,8 @@ jdbc/                  @SecondaryAdapter  JdbcTargetTable: 대상 연결과 SQL.
 |---|---|---|---|---|
 | ① 행의 값 | 제약 위반(5장), 값이 너무 김 | 안 됨 | 아니오, 그 행만 | **거절된 변경으로 남기고 다음 행으로** |
 | ② 대상 접속 | DB 꺼짐, 타임아웃(6장) | 기다리면 됨 | 예 | 버리지 않고 다시 한다 |
-| ③ 대상 표 모양 | 운영자가 대상 표에서 칸을 지움, 매핑의 칸 이름이 대상에 없음 | 안 됨 | 예 | 지금은 ②처럼 다시 한다 |
-| ④ 동기화 없음 | 동기화를 지웠는데 그 원본 표의 변경이 옴 (8장) | 안 됨 | 그 원본 표 전부 | **거절된 변경으로 남기고 다음 행으로** |
+| ③ 대상 테이블 모양 | 운영자가 대상 테이블에서 컬럼을 지움, 매핑의 컬럼 이름이 대상에 없음 | 안 됨 | 예 | 지금은 ②처럼 다시 한다 |
+| ④ 동기화 없음 | 동기화를 지웠는데 그 원본 테이블의 변경이 옴 (8장) | 안 됨 | 그 원본 테이블 전부 | **거절된 변경으로 남기고 다음 행으로** |
 | 그 밖의 모르는 에러 | | 모름 | 모름 | ②처럼 다시 한다 |
 
 ```mermaid
@@ -126,7 +126,7 @@ flowchart TD
     Q1 -->|"예"| REJ["다시 하지 않는다<br/>ChangeRejected 이벤트"]
     Q1 -->|"아니오"| Q2{"NoSyncException<br/>동기화 없음 ④"}
     Q2 -->|"예"| REJ
-    Q2 -->|"아니오"| RETRY["5초 쉬고 같은 메시지를 다시<br/>대상 접속 ②, 표 모양 ③, 모르는 에러"]
+    Q2 -->|"아니오"| RETRY["5초 쉬고 같은 메시지를 다시<br/>대상 접속 ②, 테이블 모양 ③, 모르는 에러"]
     RETRY -->|"성공할 때까지"| FAIL
     REJ --> OPS["operation 이 rejected_change 에 남김"]
     OPS --> NEXT["오프셋을 옮기고 다음 메시지로"]
@@ -265,9 +265,9 @@ sequenceDiagram
 
 recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 내보내고, `operation` 의 `RejectedChangeRecorder`(지금은 `operation/event/ChangeRejectedListener`)가 `@ApplicationModuleListener` 로 받아 앱 DB `rejected_change` 에 남긴다. `apply` 는 누가 받는지 모른다.
 
-**사람이 읽을 칸을 함께 남긴다 (2026-12-13, O-1).** 처음에는 받은 메시지(`message_key`, `message_value`)만 남겼다. 키가 `{"schema":{…긴 스키마…},"payload":{"id":306}}` 모양이라 화면에 그대로 보일 수 없었다. 그래서 에러 처리기가 반영할 때와 같은 `DebeziumMessage` 로 메시지를 한 번 더 풀어 원본 표·종류·키를 이벤트에 싣고, `operation` 이 V5 로 더한 칸 셋에 남긴다.
+**사람이 읽을 컬럼을 함께 남긴다 (2026-12-13, O-1).** 처음에는 받은 메시지(`message_key`, `message_value`)만 남겼다. 키가 `{"schema":{…긴 스키마…},"payload":{"id":306}}` 모양이라 화면에 그대로 보일 수 없었다. 그래서 에러 처리기가 반영할 때와 같은 `DebeziumMessage` 로 메시지를 한 번 더 풀어 원본 테이블·종류·키를 이벤트에 싣고, `operation` 이 V5 로 더한 컬럼 셋에 남긴다.
 
-| 칸 | 예 | 비고 |
+| 컬럼 | 예 | 비고 |
 |---|---|---|
 | `source_table` | `public.product` | |
 | `op` | `u` | Debezium 글자 그대로. 넣기·고치기는 화면이 바꿔 보인다 |
@@ -275,7 +275,7 @@ recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 �
 
 - 고른 것: 남길 때 함께 적는다. Debezium 모양을 아는 곳이 `apply/kafka` 하나로 남는다.
 - 고르지 않은 것: 읽을 때 `operation` 이 JSON 을 푸는 것(메시지 모양을 아는 곳이 둘이 된다), 예외에 실어 던지는 것(도메인 예외가 Kafka 사정을 알게 된다).
-- 감수한 것: 거절은 드물어서 메시지를 두 번 푸는 비용은 문제가 안 된다. V5 전에 남은 줄은 새 칸이 비어 있다.
+- 감수한 것: 거절은 드물어서 메시지를 두 번 푸는 비용은 문제가 안 된다. V5 전에 남은 줄은 새 컬럼이 비어 있다.
 - 확인: 원본 306번 이름을 바꾸자 가격 -1 로 거절됐고, 19번에 `public.product / u / {id=306}` 이 남았다.
 
 `@ApplicationModuleListener` 는 내보낸 쪽 트랜잭션이 **커밋된 뒤에** 불린다. recoverer는 트랜잭션 밖에서 돌기 때문에 `TransactionTemplate` 으로 감싸서 내보낸다.
@@ -298,9 +298,9 @@ recoverer가 `ChangeRejected` 이벤트(`apply` 맨 위 패키지, 공개)를 �
 
 a에서 사라진 이유: 받는 쪽은 내보낸 트랜잭션이 커밋된 **뒤에** 돈다. 그 에러는 스프링 트랜잭션 쪽이 로그만 남기고 삼켜서 에러 처리기까지 올라오지 않는다. 에러 처리기는 recoverer가 성공한 줄 알고 오프셋을 옮긴다. 이벤트는 메모리에만 있었으니 다시 보낼 것이 없다.
 
-이벤트 기록(Spring Modulith event publication registry)은 이벤트를 내보낼 때 **같은 트랜잭션 안에서** `event_publication` 표에 "이 이벤트를 이 리스너에게"를 적는다. 받는 쪽이 끝내면 완료를 표시하고, 못 끝내면 남는다. `republish-outstanding-events-on-restart: true` 로 앱을 켤 때 남은 것을 다시 보낸다. transfersystem에서 직접 만든 아웃박스와 같은 생각을, 앱 안 모듈 사이에 라이브러리로 쓴 것이다.
+이벤트 기록(Spring Modulith event publication registry)은 이벤트를 내보낼 때 **같은 트랜잭션 안에서** `event_publication` 테이블에 "이 이벤트를 이 리스너에게"를 적는다. 받는 쪽이 끝내면 완료를 표시하고, 못 끝내면 남는다. `republish-outstanding-events-on-restart: true` 로 앱을 켤 때 남은 것을 다시 보낸다. transfersystem에서 직접 만든 아웃박스와 같은 생각을, 앱 안 모듈 사이에 라이브러리로 쓴 것이다.
 
-표는 Spring Modulith가 만들게 하지 않고, 라이브러리에 든 Postgres DDL(`spring-modulith-events-jdbc` 2.2.0 `schemas/v2/schema-postgresql.sql`)을 따라 Flyway V2로 만들었다.
+테이블은 Spring Modulith가 만들게 하지 않고, 라이브러리에 든 Postgres DDL(`spring-modulith-events-jdbc` 2.2.0 `schemas/v2/schema-postgresql.sql`)을 따라 Flyway V2로 만들었다.
 
 ### 끝난 이벤트 기록은 지운다 (`completion-mode: delete`)
 
@@ -308,11 +308,11 @@ a에서 사라진 이유: 받는 쪽은 내보낸 트랜잭션이 커밋된 **�
 
 | 값 | 끝나면 | 지난 기록 보기 |
 |---|---|---|
-| `update` (기본) | 같은 표에 남기고 완료 시각을 채운다 | 된다 |
+| `update` (기본) | 같은 테이블에 남기고 완료 시각을 채운다 | 된다 |
 | `delete` | 지운다 | 안 된다 |
-| `archive` | `event_publication_archive` 로 옮긴다 | 된다 (표 하나 더) |
+| `archive` | `event_publication_archive` 로 옮긴다 | 된다 (테이블 하나 더) |
 
-`delete` 를 골랐다. 이 표는 "아직 못 끝낸 일을 잃지 않기" 위한 송장이다. 끝난 송장은 할 일이 없고, 내용은 이미 `rejected_change` 에 있다. 이벤트가 언제 누구에게 갔는지 증명해야 하는 곳이면 `update` 나 `archive` 를 쓴다. `archive` 는 표를 Flyway로 하나 더 만들어야 해서 실험하지 않았다.
+`delete` 를 골랐다. 이 테이블은 "아직 못 끝낸 일을 잃지 않기" 위한 송장이다. 끝난 송장은 할 일이 없고, 내용은 이미 `rejected_change` 에 있다. 이벤트가 언제 누구에게 갔는지 증명해야 하는 곳이면 `update` 나 `archive` 를 쓴다. `archive` 는 테이블을 Flyway로 하나 더 만들어야 해서 실험하지 않았다.
 
 | | 한 것 | 결과 |
 |---|---|---|
@@ -322,9 +322,9 @@ a에서 사라진 이유: 받는 쪽은 내보낸 트랜잭션이 커밋된 **�
 
 실패한 송장까지 지우면 앞의 구멍이 다시 열리는데, `delete` 는 끝난 것만 지운다.
 
-## 8. 저장된 칸 매핑으로 반영 (B-2, 2026-12-10)
+## 8. 저장된 컬럼 매핑으로 반영 (B-2, 2026-12-10)
 
-반영이 코드에 박힌 칸 매핑 대신, 만들기 API로 앱 DB에 저장한 동기화의 칸 매핑을 쓴다.
+반영이 코드에 박힌 컬럼 매핑 대신, 만들기 API로 앱 DB에 저장한 동기화의 컬럼 매핑을 쓴다.
 
 ```mermaid
 sequenceDiagram
@@ -333,11 +333,11 @@ sequenceDiagram
     participant M as SyncMappings sync
     participant C as Change domain
     participant T as JdbcTargetTable jdbc
-    L->>S: apply(public.product, 원본 칸 이름의 Change id name price)
+    L->>S: apply(public.product, 원본 컬럼 이름의 Change id name price)
     S->>M: findBySourceTable(public.product)
-    M-->>S: 대상 표 item, 칸 매핑
-    S->>C: mappedBy(칸 매핑)
-    C-->>S: 대상 칸 이름의 새 Change item_id title price_won
+    M-->>S: 대상 테이블 item, 컬럼 매핑
+    S->>C: mappedBy(컬럼 매핑)
+    C-->>S: 대상 컬럼 이름의 새 Change item_id title price_won
     S->>T: upsert 또는 delete
     T->>T: 이름은 따옴표로 감싸고 값은 물음표로 넘겨 SQL 실행
 ```
@@ -345,11 +345,11 @@ sequenceDiagram
 이름이 바뀌는 곳은 `Change.mappedBy` 하나다.
 
 고른 것:
-- **칸 이름 바꾸기는 도메인(`Change.mappedBy`)에 둔다.** 반영의 업무 규칙이다. `Change` 는 값 객체(record)라서 고치지 않고 새 `Change` 를 돌려준다. 원본 칸 이름의 변경이 그대로 남아, 두 번 불려도 결과가 같다.
+- **컬럼 이름 바꾸기는 도메인(`Change.mappedBy`)에 둔다.** 반영의 업무 규칙이다. `Change` 는 값 객체(record)라서 고치지 않고 새 `Change` 를 돌려준다. 원본 컬럼 이름의 변경이 그대로 남아, 두 번 불려도 결과가 같다.
 - **지우기의 키도 바꾼다.** 원본 키 `{id: 5}` 를 대상 키 `{item_id: 5}` 로. 가장 놓치기 쉬워 테스트(`ChangeTest`)를 이것 하나로 했다.
-- **원본 표 이름은 토픽 이름이 아니라 메시지의 `source` 에서 꺼낸다.** 토픽 이름은 커넥터 설정으로 바뀔 수 있다.
+- **원본 테이블 이름은 토픽 이름이 아니라 메시지의 `source` 에서 꺼낸다.** 토픽 이름은 커넥터 설정으로 바뀔 수 있다.
 - **sync 가 공개한 `SyncMappings` 를 유스케이스가 바로 부른다.** apply 안에 포트를 하나 더 두면 넘겨주기만 하는 클래스가 된다.
-- **메시지마다 앱 DB에서 칸 매핑을 읽는다.** 캐시는 두지 않았다. 덕분에 매핑을 고치면 멈춰 있던 메시지가 다음 재시도에서 바로 풀린다(아래 B2-4a).
+- **메시지마다 앱 DB에서 컬럼 매핑을 읽는다.** 캐시는 두지 않았다. 덕분에 매핑을 고치면 멈춰 있던 메시지가 다음 재시도에서 바로 풀린다(아래 B2-4a).
 
 | | 한 것 | 결과 |
 |---|---|---|
@@ -357,7 +357,7 @@ sequenceDiagram
 
 ### 이름에 SQL 조각을 넣으면 (주입)
 
-JDBC의 `?` 는 값에만 쓸 수 있고 표·칸 이름에는 못 쓴다. 이름은 문자열로 붙는데, 그 이름이 운영자 입력(만들기 API)에서 온다. 칸 이름을 `item_id = item_id OR item_id` 로 한 동기화를 API로 만들고(201로 통과) 원본에서 한 줄을 지웠다.
+JDBC의 `?` 는 값에만 쓸 수 있고 테이블·컬럼 이름에는 못 쓴다. 이름은 문자열로 붙는데, 그 이름이 운영자 입력(만들기 API)에서 온다. 컬럼 이름을 `item_id = item_id OR item_id` 로 한 동기화를 API로 만들고(201로 통과) 원본에서 한 줄을 지웠다.
 
 | | 바꾸기 전 (이름을 그대로 붙임) | A: 따옴표로 감쌈 | A + B: 만들 때 이름 검사 |
 |---|---|---|---|
@@ -365,7 +365,7 @@ JDBC의 `?` 는 값에만 쓸 수 있고 표·칸 이름에는 못 쓴다. 이�
 | 원본에서 지운 것 | 304 한 줄 | 307 한 줄 | |
 | 실행된 SQL | `DELETE FROM item WHERE item_id = item_id OR item_id = ?` | `DELETE FROM "item" WHERE "item_id = item_id OR item_id" = ?` | |
 | 대상 `item` | 7줄 → **0줄** | 7줄 그대로 | |
-| 반영 | 조용히 성공, 거절 없음, lag 0 | "그런 칸 없음" 에러, 5초마다 재시도 | |
+| 반영 | 조용히 성공, 거절 없음, lag 0 | "그런 컬럼 없음" 에러, 5초마다 재시도 | |
 
 동기화를 정상 매핑으로 다시 만들자, A에서 멈춰 있던 307 지우기가 다음 재시도에서 통과했다(lag 0).
 
@@ -374,11 +374,11 @@ JDBC의 `?` 는 값에만 쓸 수 있고 표·칸 이름에는 못 쓴다. 이�
 | 겹 | 자리 | 하는 일 |
 |---|---|---|
 | A 마지막 | `JdbcTargetTable.quote` | 이름을 `"` 로 감싸고 안의 `"` 는 `""` 로. 이름이 어디서 왔든 SQL로 읽히지 않는다 |
-| B 앞문 | `Sync` 생성자 | 대상 표·칸 이름은 소문자 영문, 숫자, `_` 만. 이상한 이름은 만들 때 400 |
+| B 앞문 | `Sync` 생성자 | 대상 테이블·컬럼 이름은 소문자 영문, 숫자, `_` 만. 이상한 이름은 만들 때 400 |
 
 감수한 것:
-- **따옴표를 쓰면 Postgres가 대소문자를 구분한다.** B를 소문자만 받게 한 이유다. 대문자·한글 이름을 쓰는 대상 표는 지금 연결할 수 없다. DB 등록이 생기면 대상의 실제 칸 목록과 맞춰 보는 방식으로 바꾼다.
-- **스키마가 붙은 대상 표(`public.item`)는 안 된다.** 감싸면 표 하나의 이름으로 읽힌다.
+- **따옴표를 쓰면 Postgres가 대소문자를 구분한다.** B를 소문자만 받게 한 이유다. 대문자·한글 이름을 쓰는 대상 테이블은 지금 연결할 수 없다. DB 등록이 생기면 대상의 실제 컬럼 목록과 맞춰 보는 방식으로 바꾼다.
+- **스키마가 붙은 대상 테이블(`public.item`)는 안 된다.** 감싸면 테이블 하나의 이름으로 읽힌다.
 - **따옴표와 upsert 문법은 Postgres 것이다.** MySQL은 백틱(`` ` ``)과 `ON DUPLICATE KEY UPDATE` 를 쓴다. MySQL 대상은 `TargetTable` 의 구현을 하나 더 두는 쪽으로 간다.
 
 ### 동기화가 없으면
@@ -392,7 +392,7 @@ JDBC의 `?` 는 값에만 쓸 수 있고 표·칸 이름에는 못 쓴다. 이�
 
 계속 다시 하기(뒤의 변경이 모두 멈춤), 건너뛰기(조용히 버림) 대신 거절로 남겼다. 잃지 않고, 운영자 눈에 보이고, 반영은 계속 흐른다.
 
-감수한 것: 동기화를 지워도 커넥터는 그대로라, 그 원본 표가 바뀔 때마다 거절이 쌓인다. 동기화를 지울 때 커넥터도 지우는 일(지우기 기능)에서 막는다. → 2026-12-11 지우기가 커넥터, 슬롯, publication 까지 지우게 됐다([시작·멈춤·지우기](sync-lifecycle.md)). 이제는 손으로 만든 커넥터가 남아 있을 때만 생긴다.
+감수한 것: 동기화를 지워도 커넥터는 그대로라, 그 원본 테이블이 바뀔 때마다 거절이 쌓인다. 동기화를 지울 때 커넥터도 지우는 일(지우기 기능)에서 막는다. → 2026-12-11 지우기가 커넥터, 슬롯, publication 까지 지우게 됐다([시작·멈춤·지우기](sync-lifecycle.md)). 이제는 손으로 만든 커넥터가 남아 있을 때만 생긴다.
 
 `RejectedByTargetException` 을 다시 쓰지 않았다. 대상까지 가지도 않았는데 "대상이 거절했다"고 남으면 `rejected_change` 를 읽는 사람이 헷갈린다.
 
@@ -407,7 +407,7 @@ B2-2를 앱으로 시험할 때 309번 넣기에서 반영이 멈췄고, 그동�
 - **토픽 이름.** 리스너가 듣는 토픽 `tablelink.public.product` 는 아직 코드에 박혀 있다. 앱이 만드는 커넥터도 `topic.prefix` 를 `tablelink` 로 두어 같은 토픽에 쓴다([시작·멈춤·지우기](sync-lifecycle.md)).
 - **원본 하나, 대상 여럿.** `findBySourceTable` 은 하나만 돌려준다. 원본 하나를 여러 대상에 보내는 동기화가 생기면 목록으로 바꾼다.
 - **반영은 동기화 상태를 보지 않는다.** 커넥터가 시작할 때만 생겨 `DRAFT` 의 변경은 오지 않는다. 그래서 상태 검사를 넣지 않았다([시작·멈춤·지우기](sync-lifecycle.md) 5장).
-- **원본 키와 대상 키가 어긋날 때.** 원본 기본 키를 대상 기본 키가 아닌 칸에 짝지으면 `ON CONFLICT` 칸이 어긋난다. 만들 때 검사할 일이다.
-- **③ 대상 표 모양 문제는 여전히 끝없이 다시 한다.** 동기화를 `FAILED` 로 멈추는 일은 동기화 상태를 만들 때 한다.
+- **원본 키와 대상 키가 어긋날 때.** 원본 기본 키를 대상 기본 키가 아닌 컬럼에 짝지으면 `ON CONFLICT` 컬럼이 어긋난다. 만들 때 검사할 일이다.
+- **③ 대상 테이블 모양 문제는 여전히 끝없이 다시 한다.** 동기화를 `FAILED` 로 멈추는 일은 동기화 상태를 만들 때 한다.
 - **MySQL 대상.** upsert 문법이 다르다(Postgres `ON CONFLICT`, MySQL `ON DUPLICATE KEY UPDATE`). 대상 DB 종류마다 SQL을 만드는 곳이 필요하다.
 - **초기 복사 끝 알리기.** 마지막 `r` 메시지에 `snapshot=last` 가 붙는다. 이걸 보고 `SNAPSHOTTING` → `RUNNING` 을 누가 알릴지는 모듈 지도의 열린 문제로 남아 있다.

@@ -1,6 +1,6 @@
 # tablelink
 
-원본 DB의 표를 골라, 대상 표의 칸에 화면에서 짝지어 두면, 원본이 바뀔 때마다 계속 따라가게 하는 **DB 동기화 제품**이다. AWS DMS의 "한 번 옮긴 뒤 CDC로 계속 따라가기"를, 운영자가 화면에서 칸 매핑까지 정하는 제품으로 만든다.
+원본 DB의 테이블을 골라, 대상 테이블의 컬럼에 화면에서 짝지어 두면, 원본이 바뀔 때마다 계속 따라가게 하는 **DB 동기화 제품**이다. AWS DMS의 "한 번 옮긴 뒤 CDC로 계속 따라가기"를, 운영자가 화면에서 컬럼 매핑까지 정하는 제품으로 만든다.
 
 - 변경 잡기: Debezium(Kafka Connect)
 - 앱: Spring Boot 4.2 모듈러 모놀리식(Spring Modulith 2.2), Gradle, Java 21
@@ -15,14 +15,14 @@ flowchart LR
 
     subgraph APP["tablelink 앱 (Spring Modulith)"]
         SYNC["sync<br/>동기화 정의·시작·멈춤·지우기"]
-        APPLY["apply<br/>칸 매핑대로 반영"]
+        APPLY["apply<br/>컬럼 매핑대로 반영"]
         OPER["operation<br/>거절된 변경 남기기"]
-        SYNC -.->|"칸 매핑 읽기"| APPLY
+        SYNC -.->|"컬럼 매핑 읽기"| APPLY
         APPLY -.->|"거절 이벤트"| OPER
     end
 
     SYNC -->|"커넥터 만들기·멈추기·지우기<br/>tablelink_sync_{id}"| CONNECT
-    SYNC -->|"시작할 때 신호 표 만들기<br/>지울 때 슬롯·publication·신호 표 정리"| SRC
+    SYNC -->|"시작할 때 신호 테이블 만들기<br/>지울 때 슬롯·publication·신호 테이블 정리"| SRC
 
     SRC[("원본 DB<br/>Postgres product")] -->|"WAL 을 복제 슬롯으로 읽음"| CONNECT["Kafka Connect<br/>+ Debezium"]
     CONNECT -->|"변경 메시지 r·c·u·d"| KAFKA[["Kafka<br/>tablelink.public.product"]]
@@ -38,12 +38,12 @@ flowchart LR
 
 - [동기화 도메인](docs/domain/sync-model.md): 핵심·지원·일반 하위 도메인, 생애, 불변식
 - [모듈 지도](docs/system/module-map.md): 모듈 넷과 부르는 방향
-- [반영](docs/system/apply.md): Kafka의 변경을 칸 매핑대로 대상 표에 쓰기, tombstone, 두 번 받기 실험
+- [반영](docs/system/apply.md): Kafka의 변경을 컬럼 매핑대로 대상 테이블에 쓰기, tombstone, 두 번 받기 실험
 - [시작·멈춤·지우기](docs/system/sync-lifecycle.md): 앱이 커넥터를 만들고 멈추고 지우기, 슬롯이 남는 실험
 - [다시 넣기](docs/system/retry.md): 받은 메시지를 다시 보내면 옛 값으로 덮는 실험, 원본의 지금 값을 Debezium 신호로 다시 읽기
 - [DB 등록](docs/system/database.md): 원본·대상 DB 등록, 앱과 Connect 가 같은 주소 하나로 붙기
 - [Debezium 따라 하기](docs/system/debezium-walkthrough.md): WAL, 복제 슬롯, publication, 커넥터, 메시지 모양을 한 단계씩
-- [동기화 화면](docs/ui/sync-screens.md): 목록과 만들기, 상태마다 되는 버튼, 칸 매핑에서 기본 키 고르기
+- [동기화 화면](docs/ui/sync-screens.md): 목록과 만들기, 상태마다 되는 버튼, 컬럼 매핑에서 기본 키 고르기
 - [등록된 DB 화면](docs/ui/database-screens.md): DB 목록과 등록, 원본은 wal_level·복제 권한까지 연결 시험 (미리 보기)
 - [운영 화면](docs/ui/operation-screens.md): 동기화 하나(지연, 밀린 변경, 커넥터·슬롯), 거절된 변경 (목록·하나 보기·다시 넣기·처리 상태는 진짜, 버리기는 미리 보기)
 - [용어집](docs/domain/glossary.md)
@@ -53,7 +53,7 @@ flowchart LR
 
 ## 로컬에서 돌려 보기
 
-지금은 원본 Postgres 표 하나(`product`)를 대상 Postgres 표(`item`)로 따라가게 하는 데까지다. 동기화를 만들고 시작하면 앱이 커넥터를 만들고, 원본의 변경을 저장된 칸 매핑대로 대상에 반영한다. 멈춤·다시 시작·지우기도 된다.
+지금은 원본 Postgres 테이블 하나(`product`)를 대상 Postgres 테이블(`item`)로 따라가게 하는 데까지다. 동기화를 만들고 시작하면 앱이 커넥터를 만들고, 원본의 변경을 저장된 컬럼 매핑대로 대상에 반영한다. 멈춤·다시 시작·지우기도 된다.
 
 ```mermaid
 flowchart TD
@@ -66,7 +66,7 @@ flowchart TD
     A -.->|"Debezium 만 따로 볼 때"| H["손으로 커넥터 만들기<br/>source-connector.json"]
 ```
 
-앱을 쓸 때는 손으로 커넥터를 만들지 않는다(점선은 [Debezium 따라 하기](docs/system/debezium-walkthrough.md)용). 둘이 같은 표를 잡으면 변경이 두 번 온다.
+앱을 쓸 때는 손으로 커넥터를 만들지 않는다(점선은 [Debezium 따라 하기](docs/system/debezium-walkthrough.md)용). 둘이 같은 테이블을 잡으면 변경이 두 번 온다.
 
 ```bash
 cd infrastructure/docker-compose
@@ -92,10 +92,10 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-console-consumer.sh \
 |---|---|---|
 | 커넥터를 만들 때 이미 있던 행 | `r` 하나씩 | 초기 복사. 첫 행에 `snapshot=first`, 마지막 행에 `snapshot=last` 가 붙는다 |
 | 추가 | `c` | `after` 에 행 전체 |
-| 수정 | `u` | `after` 에 행 전체. `before` 는 비어 있다(원본 표가 `REPLICA IDENTITY DEFAULT` 라서) |
+| 수정 | `u` | `after` 에 행 전체. `before` 는 비어 있다(원본 테이블이 `REPLICA IDENTITY DEFAULT` 라서) |
 | 삭제 | `d` 다음에 값이 빈 메시지 하나 | `d` 의 `before` 에는 기본 키만 있다. 빈 메시지(tombstone)는 Kafka 압축용이다 |
 
-반영은 `after`(넣기·고치기)와 기본 키(지우기)만 있으면 된다. 그래서 원본 표의 설정을 바꾸지 않아도 된다.
+반영은 `after`(넣기·고치기)와 기본 키(지우기)만 있으면 된다. 그래서 원본 테이블의 설정을 바꾸지 않아도 된다.
 
 ### 앱
 
@@ -117,22 +117,22 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 
 | 받은 메시지 | 대상 `item` 에 |
 |---|---|
-| `r`, `c`, `u` | `after` 를 칸 매핑대로 바꿔 upsert (예: `id → item_id`, `name → title`, `price → price_won`) |
-| `d` | 메시지 키를 대상 키 칸 이름으로 바꿔 지운다. 없어도 성공 |
+| `r`, `c`, `u` | `after` 를 컬럼 매핑대로 바꿔 upsert (예: `id → item_id`, `name → title`, `price → price_won`) |
+| `d` | 메시지 키를 대상 키 컬럼 이름으로 바꿔 지운다. 없어도 성공 |
 | 값이 `null`(tombstone) | 건너뛴다 |
 
-동기화 만들기: 지금은 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다(`POST /api/syncs`). 화면 http://localhost:8085/syncs/pick 은 표 고르기까지 되고, 칸 고르기와 만들기를 붙이는 중이다. 원본·대상 DB id, 표, 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 원본 기본 키가 짝으로 가는 대상 칸이 대상 기본 키가 아니거나, 대상 표에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 칸 매핑을 읽는다. 원본 표에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
+동기화 만들기: 지금은 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다(`POST /api/syncs`). 화면 http://localhost:8085/syncs/pick 은 테이블 고르기까지 되고, 컬럼 고르기와 만들기를 붙이는 중이다. 원본·대상 DB id, 테이블, 기본 키 컬럼, 컬럼 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 원본 기본 키가 짝으로 가는 대상 컬럼이 대상 기본 키가 아니거나, 대상 테이블에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 컬럼 매핑을 읽는다. 원본 테이블에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
 
-시작·멈춤·지우기도 같은 파일에 있다. 손으로 만든 커넥터(`tablelink-product`)가 있으면 먼저 지운다. 같은 표를 둘이 잡으면 변경이 두 번 온다.
+시작·멈춤·지우기도 같은 파일에 있다. 손으로 만든 커넥터(`tablelink-product`)가 있으면 먼저 지운다. 같은 테이블을 둘이 잡으면 변경이 두 번 온다.
 
 | 요청 | 상태 | 앱이 하는 일 |
 |---|---|---|
 | `POST /api/syncs/{id}/start` | `DRAFT` → `RUNNING` | 커넥터 `tablelink_sync_{id}` 를 만든다. 초기 복사부터 한다 |
 | `POST /api/syncs/{id}/pause` | `RUNNING` → `PAUSED` | 커넥터를 멈춘다. 그동안의 변경은 원본 슬롯에 쌓인다 |
 | `POST /api/syncs/{id}/resume` | `PAUSED` → `RUNNING` | 멈춘 자리부터 다시 읽는다 |
-| `DELETE /api/syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 신호 표, 동기화를 지운다 |
+| `DELETE /api/syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 신호 테이블, 동기화를 지운다 |
 
-할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 에서도 만들기와 시작·멈춤·지우기를 버튼으로 한다([동기화 화면](docs/ui/sync-screens.md)). 거절된 변경은 http://localhost:8085/rejected-changes 에서 보고, `POST /api/rejected-changes/{id}/retry` 로 원본의 지금 값으로 다시 넣는다([다시 넣기](docs/system/retry.md)). 등록하려는 DB 는 `POST /api/databases/test` 로 연결 시험을 하고 `POST /api/databases` 로 등록한다. 등록한 DB 의 표·칸·기본 키는 `GET /api/databases/{id}/tables` 로 본다(로컬 원본은 `source-postgres:15432`, [DB 등록](docs/system/database.md)). 등록된 DB 는 http://localhost:8085/databases 에서 보고 등록한다. 서버가 아직 없는 화면(표 고르기, 동기화 하나, 다시 넣기)은 http://localhost:8085/preview 에서 샘플 데이터로 본다. 서버를 만들면 `preview` 패키지를 지운다. 원본·대상·앱 DB 의 표, 복제 슬롯, 커넥터, 컨슈머 offset 은 http://localhost:8085/inspect (DB 보기, 로컬 개발 도구)에서 한 화면으로 본다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
+할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 에서도 만들기와 시작·멈춤·지우기를 버튼으로 한다([동기화 화면](docs/ui/sync-screens.md)). 거절된 변경은 http://localhost:8085/rejected-changes 에서 보고, `POST /api/rejected-changes/{id}/retry` 로 원본의 지금 값으로 다시 넣는다([다시 넣기](docs/system/retry.md)). 등록하려는 DB 는 `POST /api/databases/test` 로 연결 시험을 하고 `POST /api/databases` 로 등록한다. 등록한 DB 의 테이블·컬럼·기본 키는 `GET /api/databases/{id}/tables` 로 본다(로컬 원본은 `source-postgres:15432`, [DB 등록](docs/system/database.md)). 등록된 DB 는 http://localhost:8085/databases 에서 보고 등록한다. 서버가 아직 없는 화면(테이블 고르기, 동기화 하나, 다시 넣기)은 http://localhost:8085/preview 에서 샘플 데이터로 본다. 서버를 만들면 `preview` 패키지를 지운다. 원본·대상·앱 DB 의 테이블, 복제 슬롯, 커넥터, 컨슈머 offset 은 http://localhost:8085/inspect (DB 보기, 로컬 개발 도구)에서 한 화면으로 본다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
 
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 

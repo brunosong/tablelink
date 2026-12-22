@@ -3,7 +3,7 @@
 > 2026-12-03. Debezium을 처음 쓰면서 한 단계씩 직접 해 본 기록이다. 코드 없이 설정만으로 한다.
 > 구조는 [ADR 0001](../adr/0001-modular-monolith-debezium.md), 용어는 [용어집](../domain/glossary.md)을 따른다.
 >
-> **지금은 (2026-12-11):** 커넥터를 손으로 만들지 않는다. 동기화를 시작하면 앱이 동기화마다 커넥터를 만들고, 지우면 슬롯과 publication까지 치운다. 이름은 셋 다 `tablelink_sync_{id}` 다([시작·멈춤·지우기](sync-lifecycle.md)). 이 문서의 `tablelink-product` 커넥터와 `source-connector.json` 은 따라 하기용이다. 앱과 함께 쓰면 같은 표의 변경이 두 번 오니, 앱을 쓰기 전에 지운다.
+> **지금은 (2026-12-11):** 커넥터를 손으로 만들지 않는다. 동기화를 시작하면 앱이 동기화마다 커넥터를 만들고, 지우면 슬롯과 publication까지 치운다. 이름은 셋 다 `tablelink_sync_{id}` 다([시작·멈춤·지우기](sync-lifecycle.md)). 이 문서의 `tablelink-product` 커넥터와 `source-connector.json` 은 따라 하기용이다. 앱과 함께 쓰면 같은 테이블의 변경이 두 번 오니, 앱을 쓰기 전에 지운다.
 
 ```mermaid
 flowchart LR
@@ -22,14 +22,14 @@ flowchart LR
     TX["트랜잭션<br/>INSERT, UPDATE, DELETE"] --> WAL["WAL<br/>pg_wal 폴더의 파일"]
     WAL --> DEC["논리 디코딩<br/>pgoutput 플러그인"]
     SLOT["복제 슬롯<br/>어디까지 읽었나"] -. "여기부터 읽는다" .-> DEC
-    DEC --> PUB{"publication<br/>목록에 있는 표인가"}
+    DEC --> PUB{"publication<br/>목록에 있는 테이블인가"}
     PUB -- "예" --> TASK["커넥터 task<br/>Kafka Connect 안"]
     PUB -- "아니오" --> DROP["건너뛴다"]
     TASK --> TOPIC["토픽<br/>tablelink.public.product"]
     TASK -. "보낸 뒤 위치를 알린다" .-> SLOT
 ```
 
-WAL 은 DB 전체의 변경을 담는다. 슬롯이 어디서부터 읽을지, publication 이 어느 표만 내보낼지 정한다. 1-1부터 1-3에서 이 셋을 하나씩 손으로 해 본다.
+WAL 은 DB 전체의 변경을 담는다. 슬롯이 어디서부터 읽을지, publication 이 어느 테이블만 내보낼지 정한다. 1-1부터 1-3에서 이 셋을 하나씩 손으로 해 본다.
 
 Debezium을 바로 띄우지 않고, Debezium이 원본 DB 안에서 하는 일을 먼저 손으로 해 봤다. 그래야 나중에 앱이 커넥터를 만들고 지울 때 무엇을 치워야 하는지 안다.
 
@@ -51,14 +51,14 @@ docker compose up -d source-postgres target-postgres
 
 Postgres는 데이터를 바꾸기 전에 "무엇을 바꿨다"를 **WAL**(Write-Ahead Log)에 먼저 적는다. WAL은 원본 DB 안 `pg_wal` 폴더의 실제 파일이다(하나에 16MB). 원래는 장애 복구와 복제에 쓰고, 다 쓴 오래된 파일은 Postgres가 알아서 지운다.
 
-Debezium은 이 WAL을 복제 서버처럼 받아 읽는다. 그래서 표를 주기마다 다시 읽지 않아도 추가, 수정, 삭제를 모두 안다.
+Debezium은 이 WAL을 복제 서버처럼 받아 읽는다. 그래서 테이블을 주기마다 다시 읽지 않아도 추가, 수정, 삭제를 모두 안다.
 
 WAL에 얼마나 자세히 적을지는 `wal_level`이 정한다.
 
 | `wal_level` | 적히는 것 | Debezium |
 |---|---|---|
 | `replica` (기본값) | 디스크의 어느 블록이 어떻게 바뀌었나 | 못 읽는다 |
-| `logical` | 어느 표의 어떤 행이 어떤 값으로 바뀌었나까지 풀어 낼 수 있는 정보 | 읽는다 |
+| `logical` | 어느 테이블의 어떤 행이 어떤 값으로 바뀌었나까지 풀어 낼 수 있는 정보 | 읽는다 |
 
 ```sql
 SHOW wal_level;
@@ -117,7 +117,7 @@ SELECT lsn, data FROM pg_logical_slot_get_changes('practice', NULL, NULL);   -- 
 SELECT lsn, data FROM pg_logical_slot_peek_changes('practice', NULL, NULL);  -- 비어 있다
 ```
 
-`peek`은 보기만 하고, `get`은 읽은 곳까지 위치를 옮긴다. 옮긴 뒤 다시 읽으면 그다음 것부터 나온다. 표의 행도 WAL 파일도 그대로이고, 바뀌는 것은 **슬롯의 위치 하나**다. 위치가 앞으로 가면 Postgres가 그 앞의 WAL을 정리할 때 지운다.
+`peek`은 보기만 하고, `get`은 읽은 곳까지 위치를 옮긴다. 옮긴 뒤 다시 읽으면 그다음 것부터 나온다. 테이블의 행도 WAL 파일도 그대로이고, 바뀌는 것은 **슬롯의 위치 하나**다. 위치가 앞으로 가면 Postgres가 그 앞의 WAL을 정리할 때 지운다.
 
 ### 슬롯 이름과 플러그인
 
@@ -149,19 +149,19 @@ flowchart LR
 
 **tablelink에서는:** 동기화 하나에 슬롯 하나(`tablelink_sync_{id}`). 동기화를 지울 때 앱이 슬롯도 지운다.
 
-## 1-3. publication: 어느 표만 내보낼지 정한 목록
+## 1-3. publication: 어느 테이블만 내보낼지 정한 목록
 
-WAL에는 DB 전체의 변경이 섞여 있다. 슬롯은 "누가, 어디까지"만 정하고, **어느 표를 볼지는 정하지 않는다.** 그걸 정하는 것이 publication이다.
+WAL에는 DB 전체의 변경이 섞여 있다. 슬롯은 "누가, 어디까지"만 정하고, **어느 테이블을 볼지는 정하지 않는다.** 그걸 정하는 것이 publication이다.
 
 | | 정하는 것 |
 |---|---|
 | 슬롯 | 누가, 어디까지 읽었나 |
-| publication | 어느 표(와 칸, 행)를 내보내나 |
+| publication | 어느 테이블(와 컬럼, 행)를 내보내나 |
 
 ```mermaid
 flowchart LR
     WAL["WAL<br/>product 와 memo 의 변경이 섞여 있음"] --> READ["슬롯으로 읽기<br/>publication_names 를 넘김"]
-    READ --> F{"practice_pub 에<br/>있는 표인가"}
+    READ --> F{"practice_pub 에<br/>있는 테이블인가"}
     F -- "product" --> OUT["내보낸다"]
     F -- "memo" --> SKIP["건너뛴다"]
 ```
@@ -178,10 +178,10 @@ SELECT * FROM pg_publication_tables;
  practice_pub | public     | product   | {id,name,price} |
 ```
 
-- `attnames`: 내보낼 칸. Postgres 15부터 `FOR TABLE product (id, name)`처럼 칸도 고를 수 있다.
+- `attnames`: 내보낼 컬럼. Postgres 15부터 `FOR TABLE product (id, name)`처럼 컬럼도 고를 수 있다.
 - `rowfilter`: 내보낼 행. `WHERE (price > 1000)`처럼 적는다.
 
-`pgoutput` 슬롯으로 두 표를 다 바꾸고 읽어 봤다.
+`pgoutput` 슬롯으로 두 테이블을 다 바꾸고 읽어 봤다.
 
 ```sql
 SELECT * FROM pg_create_logical_replication_slot('practice', 'pgoutput');
@@ -198,19 +198,19 @@ FROM pg_logical_slot_peek_binary_changes('practice', NULL, NULL,
 | 종류 | 뜻 | product 이름 |
 |---|---|---|
 | `B` | 트랜잭션 시작 | 없음 |
-| `R` | 표 정보. "몇 번 표는 public.product, 칸은 id, name, price" | 있음 |
-| `I` | 추가. 표는 **번호로만** 부른다 | 없음 |
+| `R` | 테이블 정보. "몇 번 테이블은 public.product, 컬럼은 id, name, price" | 있음 |
+| `I` | 추가. 테이블은 **번호로만** 부른다 | 없음 |
 | `C` | 트랜잭션 끝 | 없음 |
 
-- `memo`의 변경은 하나도 나오지 않았다. 목록에 없는 표만 바꾼 트랜잭션은 `B`, `C`도 없이 통째로 건너뛴다.
-- `pgoutput`은 표 이름과 칸 정보를 처음에 `R`로 한 번만 보내고, 그 뒤로는 번호로 부른다. Debezium이 `R`을 기억했다가 풀어 낸다.
+- `memo`의 변경은 하나도 나오지 않았다. 목록에 없는 테이블만 바꾼 트랜잭션은 `B`, `C`도 없이 통째로 건너뛴다.
+- `pgoutput`은 테이블 이름과 컬럼 정보를 처음에 `R`로 한 번만 보내고, 그 뒤로는 번호로 부른다. Debezium이 `R`을 기억했다가 풀어 낸다.
 
 ### 헷갈렸던 것: publication은 모든 슬롯에 걸리나?
 
 아니다. publication은 슬롯에 붙지 않는다. **읽는 쪽이 읽을 때마다 고른다.** 위 쿼리 마지막의 `'publication_names', 'practice_pub'`가 그것이다.
-- 같은 슬롯도 다른 목록을 넘기면 다른 표가 나온다.
+- 같은 슬롯도 다른 목록을 넘기면 다른 테이블이 나온다.
 - 슬롯 여럿이 목록 하나를 같이 쓸 수 있다.
-- `test_decoding`은 목록을 아예 보지 않는다. 그래서 1-2에서는 모든 표가 나왔다.
+- `test_decoding`은 목록을 아예 보지 않는다. 그래서 1-2에서는 모든 테이블이 나왔다.
 - `pgoutput`은 목록 없이 읽으면 오류가 난다.
 
 ### 정리
@@ -258,7 +258,7 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server ka
 
 ## 1-5. 커넥터 등록
 
-커넥터 등록은 Kafka Connect에 "이 플러그인으로, 이 DB의, 이 표를 따라가라"는 JSON을 보내는 것이다. [`source-connector.json`](../../infrastructure/docker-compose/source-connector.json):
+커넥터 등록은 Kafka Connect에 "이 플러그인으로, 이 DB의, 이 테이블을 따라가라"는 JSON을 보내는 것이다. [`source-connector.json`](../../infrastructure/docker-compose/source-connector.json):
 
 | 설정 | 뜻 | 손으로 한 것 |
 |---|---|---|
@@ -268,8 +268,8 @@ docker exec tablelink-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server ka
 | `plugin.name` | `pgoutput` | 1-2 |
 | `slot.name` | 슬롯 이름 | 1-2 |
 | `publication.name` | 목록 이름 | 1-3 |
-| `table.include.list` | 목록에 넣을 표 | 1-3 |
-| `publication.autocreate.mode` | `filtered`: 목록이 없으면 include.list의 표만 넣어 만든다. `all_tables`: 모든 표. `disabled`: 만들지 않는다(DBA가 미리 만드는 곳) | 1-3 |
+| `table.include.list` | 목록에 넣을 테이블 | 1-3 |
+| `publication.autocreate.mode` | `filtered`: 목록이 없으면 include.list의 테이블만 넣어 만든다. `all_tables`: 모든 테이블. `disabled`: 만들지 않는다(DBA가 미리 만드는 곳) | 1-3 |
 | `topic.prefix` | 토픽 이름 앞부분 | |
 
 커넥터를 등록하면 이 순서로 일이 일어난다.
@@ -283,7 +283,7 @@ sequenceDiagram
     OP->>C: POST /connectors 설정 JSON
     C->>DB: 슬롯이 없으면 만든다
     C->>DB: publication 이 없으면 만든다
-    C->>DB: 표 전체를 한 번 읽는다
+    C->>DB: 테이블 전체를 한 번 읽는다
     C->>K: 행마다 op r 초기 복사
     loop 그 뒤로 계속
         DB-->>C: 슬롯으로 새 변경
@@ -310,7 +310,7 @@ SELECT * FROM pg_publication_tables;                          -- tablelink_produ
 
 ## 1-6. Kafka에 온 것
 
-토픽은 표 하나에 하나, 이름은 `topic.prefix.스키마.표` = `tablelink.public.product`.
+토픽은 테이블 하나에 하나, 이름은 `topic.prefix.스키마.테이블` = `tablelink.public.product`.
 
 ```powershell
 docker exec tablelink-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic tablelink.public.product --from-beginning --property print.key=true
@@ -326,7 +326,7 @@ DELETE FROM product WHERE id = 20;
 
 메시지 값의 `payload`에서 볼 것:
 
-| 칸 | 뜻 |
+| 컬럼 | 뜻 |
 |---|---|
 | `op` | `r` 초기 복사, `c` 추가, `u` 수정, `d` 삭제 |
 | `before` | 바뀌기 전 행 |
@@ -351,7 +351,7 @@ flowchart TB
 
 넣기와 고치기는 `after` 만 보면 된다. 지우기는 기본 키만 온다. 그 뒤의 tombstone 은 변경이 아니다.
 
-- **처음 나온 메시지는 모두 `r`이다.** 커넥터를 등록할 때 이미 있던 행이다. 슬롯은 만든 뒤의 변경만 보므로, Debezium은 처음에 표 전체를 한 번 읽어 보낸다(초기 복사). 동기화 생애의 `SNAPSHOTTING`이 이것이다.
+- **처음 나온 메시지는 모두 `r`이다.** 커넥터를 등록할 때 이미 있던 행이다. 슬롯은 만든 뒤의 변경만 보므로, Debezium은 처음에 테이블 전체를 한 번 읽어 보낸다(초기 복사). 동기화 생애의 `SNAPSHOTTING`이 이것이다.
 - **`d`는 `after`가 `null`이고 `before`에 기본 키만 진짜 값이다.** `"name":""`, `"price":0`은 값이 안 와서 빈 값으로 채운 것이다.
 - **`d` 바로 뒤에 키만 있고 값이 `null`인 메시지(tombstone)가 하나 더 온다.** 변경이 아니라 Kafka 토픽 압축(compaction)용 신호다.
 
@@ -364,18 +364,18 @@ flowchart LR
     M["받은 메시지"] --> N{"값이 null 인가"}
     N -- "예, tombstone" --> SKIP["건너뛴다"]
     N -- "아니오" --> OP{"op"}
-    OP -- "r, c, u" --> UP["after 를 칸 매핑대로 바꿔<br/>대상에 upsert"]
+    OP -- "r, c, u" --> UP["after 를 컬럼 매핑대로 바꿔<br/>대상에 upsert"]
     OP -- "d" --> DEL["키로 대상 행을 지운다<br/>없어도 성공"]
 ```
 
 | 받은 메시지 | 반영이 할 일 |
 |---|---|
-| `r`, `c`, `u` | `after`를 대상 표에 upsert(있으면 고치고 없으면 넣는다) |
+| `r`, `c`, `u` | `after`를 대상 테이블에 upsert(있으면 고치고 없으면 넣는다) |
 | `d` | 메시지 키(기본 키)로 대상 행을 지운다. 없어도 성공 |
 | 값이 `null` | 건너뛴다 |
 | 같은 메시지가 두 번 | 결과가 같아야 한다 |
 
-같은 메시지가 두 번 오는 이유: Debezium은 Kafka에 넣은 **다음에** 원본 DB에 "여기까지 처리했다"고 알려 슬롯 위치를 옮긴다. 그 사이에 죽으면 다시 떠서 같은 변경을 한 번 더 보낸다. 놓치는 것보다 두 번 받는 쪽을 고른 것이다. 동기화 도메인의 불변식 5(같은 변경이 두 번 와도 결과가 같다)와 6(메시지 키가 원본 기본 키라 한 행의 변경은 순서대로 온다)이 여기서 나온다. DELETE에 기본 키만 오기 때문에 불변식 1(원본 표에 기본 키가 있어야 한다)도 필요하다.
+같은 메시지가 두 번 오는 이유: Debezium은 Kafka에 넣은 **다음에** 원본 DB에 "여기까지 처리했다"고 알려 슬롯 위치를 옮긴다. 그 사이에 죽으면 다시 떠서 같은 변경을 한 번 더 보낸다. 놓치는 것보다 두 번 받는 쪽을 고른 것이다. 동기화 도메인의 불변식 5(같은 변경이 두 번 와도 결과가 같다)와 6(메시지 키가 원본 기본 키라 한 행의 변경은 순서대로 온다)이 여기서 나온다. DELETE에 기본 키만 오기 때문에 불변식 1(원본 테이블에 기본 키가 있어야 한다)도 필요하다.
 
 ## 해 보고 알게 된 것
 
@@ -385,11 +385,11 @@ tablelink가 직접 만들 것은 이 앞과 뒤다.
 
 ```mermaid
 flowchart LR
-    DEF["앞: 동기화 정의<br/>표·칸 매핑 검사<br/>커넥터 만들기·지우기"] --> BUY["사 온 것: Debezium, Kafka<br/>변경 잡기와 나르기"]
-    BUY --> APPLY["뒤: 반영<br/>칸 매핑대로 대상에 쓰기"]
+    DEF["앞: 동기화 정의<br/>테이블·컬럼 매핑 검사<br/>커넥터 만들기·지우기"] --> BUY["사 온 것: Debezium, Kafka<br/>변경 잡기와 나르기"]
+    BUY --> APPLY["뒤: 반영<br/>컬럼 매핑대로 대상에 쓰기"]
     APPLY --> OPS["뒤: 동기화 운영<br/>지연, 거절된 변경"]
 ```
 
 - **앞, 동기화 정의:** 이 문서에서는 JSON을 손으로 쓰고 curl로 보냈다. 지금은 앱이 동기화를 시작할 때 커넥터를 만들고, 지울 때 슬롯과 목록까지 치운다(2026-12-11, [시작·멈춤·지우기](sync-lifecycle.md)).
-- **뒤, 반영:** 토픽의 메시지를 칸 매핑대로 대상 표에 넣는다(`product.name` → `item.title`). 만들었다(2026-12-10, [반영](apply.md)).
+- **뒤, 반영:** 토픽의 메시지를 컬럼 매핑대로 대상 테이블에 넣는다(`product.name` → `item.title`). 만들었다(2026-12-10, [반영](apply.md)).
 - **뒤, 동기화 운영:** 이 문서에서는 터미널을 보고 "흐르네" 했다. 얼마나 늦었는지, 거절된 변경이 몇 개인지를 화면에 보인다. 화면은 미리 보기만 있다([운영 화면](../ui/operation-screens.md)).
