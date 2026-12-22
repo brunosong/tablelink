@@ -10,8 +10,8 @@ import java.util.List;
 @PrimaryPort
 public interface CreateSync {
 
-    // 키 컬럼은 아직 요청에서 받는다. 다음 단계(T-4d)에서 고른 DB 의 테이블을 다시 읽어 정한다
-    Sync create(Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
-                Long targetDatabaseId, String targetTable, String targetKeyColumn,
+    // 고른 DB 의 테이블을 다시 읽어 검사한다. 키 컬럼은 DB 가 준 값을 쓴다
+    // 테이블은 "스키마.이름" 이다 (고르기 화면과 같다). 읽지 못하면 CatalogUnavailableException
+    Sync create(Long sourceDatabaseId, String sourceTable, Long targetDatabaseId, String targetTable,
                 List<ColumnMapping> columnMappings);
 }

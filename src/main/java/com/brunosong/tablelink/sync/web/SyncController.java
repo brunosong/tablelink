@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.sync.web;
 
+import com.brunosong.tablelink.database.CatalogUnavailableException;
 import com.brunosong.tablelink.sync.ColumnMapping;
 import com.brunosong.tablelink.sync.application.port.in.ControlSync;
 import com.brunosong.tablelink.sync.application.port.in.CreateSync;
@@ -25,9 +26,8 @@ class SyncController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Long create(@RequestBody CreateSyncRequest request) {
-        return createSync.create(request.sourceDatabaseId(), request.sourceTable(), request.sourceKeyColumn(),
-                request.targetDatabaseId(), request.targetTable(), request.targetKeyColumn(),
-                request.columnMappings()).getId();
+        return createSync.create(request.sourceDatabaseId(), request.sourceTable(),
+                request.targetDatabaseId(), request.targetTable(), request.columnMappings()).getId();
     }
 
     @PostMapping("/{id}/start")
@@ -62,8 +62,13 @@ class SyncController {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    record CreateSyncRequest(Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
-                             Long targetDatabaseId, String targetTable, String targetKeyColumn,
+    // 고른 DB 의 테이블을 지금 읽을 수 없으면 409 와 이유 (DB 가 꺼짐, 비밀번호 없음)
+    @ExceptionHandler(CatalogUnavailableException.class)
+    ProblemDetail catalogUnavailable(CatalogUnavailableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    record CreateSyncRequest(Long sourceDatabaseId, String sourceTable, Long targetDatabaseId, String targetTable,
                              List<ColumnMapping> columnMappings) {
     }
 }

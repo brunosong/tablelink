@@ -1,14 +1,12 @@
-### 동기화 만들기: 원본 product → 대상 item (201, 만든 id 가 돌아온다. 한 번 더 보내면 400, 불변식 3)
+### 동기화 만들기: 원본 product → 대상 item. 테이블은 "스키마.이름", 기본 키는 서버가 DB 에서 읽는다 (201, 만든 id 가 돌아온다. 한 번 더 보내면 400, 불변식 3)
 POST http://localhost:8085/api/syncs
 Content-Type: application/json
 
 {
   "sourceDatabaseId": 3,
   "sourceTable": "public.product",
-  "sourceKeyColumn": "id",
   "targetDatabaseId": 6,
-  "targetTable": "item",
-  "targetKeyColumn": "item_id",
+  "targetTable": "public.item",
   "columnMappings": [
     { "sourceColumn": "id",    "targetColumn": "item_id" },
     { "sourceColumn": "name",  "targetColumn": "title" },
@@ -23,13 +21,26 @@ Content-Type: application/json
 {
   "sourceDatabaseId": 3,
   "sourceTable": "public.product",
-  "sourceKeyColumn": "id",
   "targetDatabaseId": 6,
-  "targetTable": "item",
-  "targetKeyColumn": "item_id",
+  "targetTable": "public.item",
   "columnMappings": [
     { "sourceColumn": "id",    "targetColumn": "title" },
     { "sourceColumn": "name",  "targetColumn": "item_id" }
+  ]
+}
+
+### 대상의 NOT NULL 컬럼(price_won)을 받는 매핑이 없으면 만들 수 없다 (400). 원본·대상에 없는 컬럼도 400
+POST http://localhost:8085/api/syncs
+Content-Type: application/json
+
+{
+  "sourceDatabaseId": 3,
+  "sourceTable": "public.product",
+  "targetDatabaseId": 6,
+  "targetTable": "public.item",
+  "columnMappings": [
+    { "sourceColumn": "id",    "targetColumn": "item_id" },
+    { "sourceColumn": "name",  "targetColumn": "title" }
   ]
 }
 

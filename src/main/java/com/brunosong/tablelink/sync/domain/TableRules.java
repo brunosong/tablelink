@@ -1,5 +1,7 @@
 package com.brunosong.tablelink.sync.domain;
 
+import com.brunosong.tablelink.sync.ColumnMapping;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -40,5 +42,25 @@ public final class TableRules {
             return Optional.of("기본 키가 두 컬럼 이상인 테이블은 아직 동기화할 수 없다");
         }
         return Optional.empty();
+    }
+
+    // 컬럼 매핑이 두 테이블에 맞는지 (T-4d-1). 만들 때만 본다. 저장한 뒤에는 테이블의 컬럼 목록이 없다
+    // 원본에 없는 컬럼은 apply 가 조용히 건너뛰어 값이 사라진다. 대상에 없거나 NOT NULL 을 못 채우면 모두 거절된다
+    public static Optional<String> whyMappingsDoNotFit(List<String> sourceColumns, List<String> targetColumns,
+                                                       List<String> targetNotNullColumns,
+                                                       List<ColumnMapping> columnMappings) {
+        for (ColumnMapping mapping : columnMappings) {
+            if (!sourceColumns.contains(mapping.sourceColumn())) {
+                return Optional.of("원본 테이블에 없는 컬럼이다: " + mapping.sourceColumn());
+            }
+            if (!targetColumns.contains(mapping.targetColumn())) {
+                return Optional.of("대상 테이블에 없는 컬럼이다: " + mapping.targetColumn());
+            }
+        }
+        List<String> filled = columnMappings.stream().map(ColumnMapping::targetColumn).toList();
+        return targetNotNullColumns.stream()
+                .filter(column -> !filled.contains(column))
+                .findFirst()
+                .map(column -> "대상의 NOT NULL 컬럼을 받는 매핑이 없다: " + column);
     }
 }

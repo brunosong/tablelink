@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.sync.domain;
 
+import com.brunosong.tablelink.sync.ColumnMapping;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -31,5 +32,22 @@ class TableRulesTest {
 
         // 확인: 기본 키가 아니라 스키마 때문이라고 나온다
         assertEquals(Optional.of("지금은 public 스키마의 테이블만 받는다"), reason);
+    }
+
+    // 확인하는 것: 원본에 없는 컬럼에서 보내는 매핑은 막는다 (T-4d-1 의 bdoy → content)
+    // 막지 않으면 apply 가 조용히 건너뛰어 대상 content 가 늘 비어 있다. 오류가 나지 않아 아무도 모른다
+    @Test
+    void 원본에_없는_컬럼에서_보내는_매핑은_막는다() {
+        // 준비: 원본 memo(id, body), 대상 memo_copy(memo_id, content). content 는 빈 값 허용이다
+        List<ColumnMapping> typo = List.of(
+                new ColumnMapping("id", "memo_id"),
+                new ColumnMapping("bdoy", "content"));
+
+        // 실행
+        Optional<String> reason = TableRules.whyMappingsDoNotFit(
+                List.of("id", "body"), List.of("memo_id", "content"), List.of("memo_id"), typo);
+
+        // 확인: 원본 컬럼 이름을 짚는다
+        assertEquals(Optional.of("원본 테이블에 없는 컬럼이다: bdoy"), reason);
     }
 }
