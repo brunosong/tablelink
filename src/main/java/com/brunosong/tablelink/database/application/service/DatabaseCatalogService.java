@@ -47,7 +47,7 @@ class DatabaseCatalogService implements DatabaseCatalog {
     private List<DatabaseInfo> databasesOf(DatabaseRole role) {
         return databaseRepository.findAll().stream()
                 .filter(database -> database.getRole() == role)
-                .map(database -> new DatabaseInfo(database.getId(), database.getName()))
+                .map(database -> new DatabaseInfo(database.getId(), database.getName(), database.defaultSchema()))
                 .toList();
     }
 }

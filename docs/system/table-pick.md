@@ -173,3 +173,5 @@ sync 가 쓸 수 있는 것은 database 의 공개 타입뿐이다. `FindDatabas
 - **메서드 둘로 나눈다.** `databases(role)` 은 역할 enum `DatabaseRole` 이 database 안쪽이라 sync 에 보일 수 없다.
 - **이름과 id 만 준다.** 고르기 목록에는 이름이 보이고, 고른 뒤 id 로 표를 읽는다.
 - **`findAll()` 뒤 자바에서 거른다.** 등록된 DB 는 몇 개라 저장소에 `findByRole` 을 늘릴 이유가 없다.
+
+**기본 스키마를 함께 준다 (T-3a 뒤에 더함).** T-2b 의 "public 표만" 을 그대로 쓰면 MySQL 대상은 스키마가 DB 이름이라 표가 모두 막힌다. sync 는 표가 어느 종류의 DB 것인지 모른다. 그래서 `DatabaseInfo(id, name, defaultSchema)` 로 기본 스키마를 함께 주고, 규칙은 "기본 스키마의 표만" 이 된다. 기본 스키마를 정하는 것은 종류에 따른 규칙이라 도메인 `Database.defaultSchema()` 가 한다(Postgres 는 `public`, MySQL 은 DB 이름). `kind` 를 그대로 내보내면 sync 가 종류별 규칙을 알아야 해서 고르지 않았다.

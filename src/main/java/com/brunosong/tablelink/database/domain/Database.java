@@ -73,4 +73,9 @@ public class Database {
 
         return new ProbeResult(checks);
     }
+
+    // 이름만 쓴 표가 들어가는 스키마. Postgres 는 public, MySQL 은 DB 하나가 스키마 하나다
+    public String defaultSchema() {
+        return kind == DatabaseKind.POSTGRESQL ? "public" : dbname;
+    }
 }
