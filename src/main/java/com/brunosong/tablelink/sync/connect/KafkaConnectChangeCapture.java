@@ -2,6 +2,7 @@ package com.brunosong.tablelink.sync.connect;
 
 import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
 import com.brunosong.tablelink.sync.domain.Sync;
+import com.brunosong.tablelink.sync.domain.TableRules;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.http.MediaType;
@@ -170,6 +171,6 @@ class KafkaConnectChangeCapture implements ChangeCapture {
 
     // 다시 넣기 신호를 받는 원본 표. 동기화마다 하나 (retry.md 5장)
     private static String signalTableName(Sync sync) {
-        return "tablelink_signal_" + sync.getId();
+        return TableRules.SIGNAL_TABLE_PREFIX + sync.getId();
     }
 }
