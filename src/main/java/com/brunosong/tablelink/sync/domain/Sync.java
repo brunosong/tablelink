@@ -1,12 +1,15 @@
 package com.brunosong.tablelink.sync.domain;
 
 import com.brunosong.tablelink.sync.ColumnMapping;
+import lombok.Getter;
 
 import java.util.List;
 import java.util.regex.Pattern;
 
 // 동기화: 원본 표 하나를, 칸 매핑대로, 대상 표 하나에 계속 따라가게 하는 것 (애그리거트)
 // 저장 방식을 모른다. 저장은 유스케이스가 SyncRepository 포트로 한다
+// getter 는 Lombok 이 컴파일할 때 만든다. setter 는 없다. 상태는 start, pause 같은 메서드로만 바뀐다
+@Getter
 public class Sync {
 
     // 대상 표·칸 이름은 반영할 때 SQL 에 붙는다. 소문자 영문, 숫자, _ 만 받는다 (B2-4)
@@ -100,41 +103,5 @@ public class Sync {
             throw new IllegalStateException(from + " 인 동기화만 " + to + " 로 바꿀 수 있다. 지금: " + status);
         }
         status = to;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getSourceTable() {
-        return sourceTable;
-    }
-
-    public String getTargetTable() {
-        return targetTable;
-    }
-
-    public String getTargetKeyColumn() {
-        return targetKeyColumn;
-    }
-
-    public List<ColumnMapping> getColumnMappings() {
-        return columnMappings;
-    }
-
-    public SyncStatus getStatus() {
-        return status;
-    }
-
-    public Long getSourceDatabaseId() {
-        return sourceDatabaseId;
-    }
-
-    public String getSourceKeyColumn() {
-        return sourceKeyColumn;
-    }
-
-    public Long getTargetDatabaseId() {
-        return targetDatabaseId;
     }
 }
