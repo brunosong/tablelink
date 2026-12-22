@@ -24,7 +24,7 @@ class ApplyChangeService implements ApplyChange, DeleteFromTarget {
 
     @Override
     public void apply(String sourceTable, Change change) {
-        // 저장된 동기화에서 칸 매핑을 찾는다. 없으면 반영할 곳을 모르니 거절로 남긴다
+        // 저장된 동기화에서 컬럼 매핑을 찾는다. 없으면 반영할 곳을 모르니 거절로 남긴다
         SyncMapping mapping = syncMappings.findBySourceTable(sourceTable)
                 .orElseThrow(() -> new NoSyncException(sourceTable));
 
@@ -38,7 +38,7 @@ class ApplyChangeService implements ApplyChange, DeleteFromTarget {
 
     @Override
     public void delete(String sourceTable, Map<String, Long> key) {
-        // Kafka 의 d 메시지를 반영할 때와 같은 길로 간다: 칸 매핑 찾기 → 키 이름 바꾸기 → 대상에서 지우기
+        // Kafka 의 d 메시지를 반영할 때와 같은 길로 간다: 컬럼 매핑 찾기 → 키 이름 바꾸기 → 대상에서 지우기
         apply(sourceTable, Change.delete(Map.<String, Object>copyOf(key)));
     }
 }

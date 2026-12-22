@@ -50,10 +50,10 @@
 
     <div class="mb-4 grid grid-cols-2 gap-4">
         <section class="card card-body">
-            <h2 class="card-title">칸 매핑</h2>
+            <h2 class="card-title">컬럼 매핑</h2>
             <p class="card-desc">시작한 뒤에는 고칠 수 없다.</p>
             <table class="data-table mt-3">
-                <thead><tr><th class="!pl-0">원본 칸</th><th></th><th>대상 칸</th></tr></thead>
+                <thead><tr><th class="!pl-0">원본 컬럼</th><th></th><th>대상 컬럼</th></tr></thead>
                 <tbody>
                 <tr th:each="m : ${mappings}">
                     <td class="!h-11 !pl-0"><code th:text="${m.source}">id</code></td>

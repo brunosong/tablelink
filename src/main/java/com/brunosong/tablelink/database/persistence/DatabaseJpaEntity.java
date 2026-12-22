@@ -5,8 +5,8 @@ import com.brunosong.tablelink.database.domain.DatabaseKind;
 import com.brunosong.tablelink.database.domain.DatabaseRole;
 import jakarta.persistence.*;
 
-// 등록된 DB 를 앱 DB 표(registered_database) 모양으로 옮긴 것. 도메인 Database 와 옮겨 담는다
-// 표 모양: V7__create_registered_database.sql
+// 등록된 DB 를 앱 DB 테이블(registered_database) 모양으로 옮긴 것. 도메인 Database 와 옮겨 담는다
+// 테이블 모양: V7__create_registered_database.sql
 @Entity
 @Table(name = "registered_database")
 class DatabaseJpaEntity {
@@ -16,7 +16,7 @@ class DatabaseJpaEntity {
     private Long id;
     private String name;
 
-    @Enumerated(EnumType.STRING)   // 표에는 SOURCE 같은 이름으로 적는다
+    @Enumerated(EnumType.STRING)   // 테이블에는 SOURCE 같은 이름으로 적는다
     private DatabaseRole role;
 
     @Enumerated(EnumType.STRING)

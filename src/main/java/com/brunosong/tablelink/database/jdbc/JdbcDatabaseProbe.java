@@ -16,7 +16,7 @@ import java.sql.SQLException;
 @Component
 class JdbcDatabaseProbe implements DatabaseProbe {
 
-    // 권한이 있는 표만 보인다. 권한이 없으면 오류 없이 0 이다 (D-2a)
+    // 권한이 있는 테이블만 보인다. 권한이 없으면 오류 없이 0 이다 (D-2a)
     private static final String POSTGRES_TABLES = """
             SELECT count(*) FROM information_schema.tables
             WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_type = 'BASE TABLE'""";

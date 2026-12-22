@@ -35,7 +35,7 @@ class FindTableChoicesService implements FindTableChoices {
                 targetDatabaseId == null ? TableList.NOT_PICKED : targetTables(pick(targets, targetDatabaseId)));
     }
 
-    // 원본: 신호 표는 숨기고, 나머지는 못 쓰는 이유를 붙인다
+    // 원본: 신호 테이블은 숨기고, 나머지는 못 쓰는 이유를 붙인다
     private TableList sourceTables(DatabaseInfo database) {
         try {
             List<TableChoice> choices = databaseCatalog.tables(database.id()).stream()
@@ -48,7 +48,7 @@ class FindTableChoicesService implements FindTableChoices {
         }
     }
 
-    // 대상: 표 하나만 보는 규칙(TableRules) 다음에, 다른 동기화를 봐야 하는 불변식 3 을 본다
+    // 대상: 테이블 하나만 보는 규칙(TableRules) 다음에, 다른 동기화를 봐야 하는 불변식 3 을 본다
     private TableList targetTables(DatabaseInfo database) {
         try {
             List<TableChoice> choices = databaseCatalog.tables(database.id()).stream()
@@ -63,7 +63,7 @@ class FindTableChoicesService implements FindTableChoices {
     private Optional<String> whyNotTarget(TableInfo table, String defaultSchema) {
         return TableRules.whyNotTarget(table.schema(), defaultSchema, table.primaryKey())
                 .or(() -> syncRepository.existsByTargetTable(table.name())
-                        ? Optional.of("이미 동기화가 있는 표다")
+                        ? Optional.of("이미 동기화가 있는 테이블이다")
                         : Optional.empty());
     }
 

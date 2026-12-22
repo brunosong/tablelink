@@ -38,7 +38,7 @@
             <pre class="mt-4 overflow-x-auto rounded-lg bg-zinc-900 p-4 font-mono text-[13px] text-zinc-100" th:text="${r.value}">{ "id": 306 }</pre>
         </section>
 
-        <!-- 다시 넣기: 원인(대상 제약, 칸 매핑, 원본 값)을 고친 뒤 같은 변경을 한 번 더 반영한다. 원본은 건드리지 않는다 -->
+        <!-- 다시 넣기: 원인(대상 제약, 컬럼 매핑, 원본 값)을 고친 뒤 같은 변경을 한 번 더 반영한다. 원본은 건드리지 않는다 -->
         <section class="card card-body flex items-center justify-between gap-6" th:if="${r.status == 'LEFT'}">
             <div>
                 <h2 class="card-title">어떻게 하나</h2>

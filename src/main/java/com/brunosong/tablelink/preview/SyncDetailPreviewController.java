@@ -32,7 +32,7 @@ class SyncDetailPreviewController {
                 .toList());
         model.addAttribute("history", List.of(
                 row("at", "12-11 21:30", "what", "시작했다", "detail", "초기 복사 7행"),
-                row("at", "12-11 21:29", "what", "만들었다", "detail", "칸 매핑 3개")));
+                row("at", "12-11 21:29", "what", "만들었다", "detail", "컬럼 매핑 3개")));
         return "syncs/detail";
     }
 }

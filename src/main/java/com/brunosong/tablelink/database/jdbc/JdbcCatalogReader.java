@@ -14,11 +14,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// information_schema 로 표·칸·기본 키를 읽는다. 권한이 있는 표만 보인다 (D-2a)
+// information_schema 로 테이블·컬럼·기본 키를 읽는다. 권한이 있는 테이블만 보인다 (D-2a)
 @Component
 class JdbcCatalogReader implements CatalogReader {
 
-    // 칸 목록. 표마다 칸 순서대로 나온다
+    // 컬럼 목록. 테이블마다 컬럼 순서대로 나온다
     private static final String COLUMNS = """
             SELECT c.table_schema, c.table_name, c.column_name, c.data_type, c.is_nullable
             FROM information_schema.columns c
@@ -26,7 +26,7 @@ class JdbcCatalogReader implements CatalogReader {
             WHERE t.table_type = 'BASE TABLE' AND %s
             ORDER BY c.table_schema, c.table_name, c.ordinal_position""";
 
-    // 기본 키 칸. 여기서도 스키마를 거른다. 거르지 않으면 시스템 표가 섞인다 (D-4a)
+    // 기본 키 컬럼. 여기서도 스키마를 거른다. 거르지 않으면 시스템 테이블이 섞인다 (D-4a)
     private static final String PRIMARY_KEYS = """
             SELECT k.table_schema, k.table_name, k.column_name
             FROM information_schema.table_constraints tc
@@ -84,7 +84,7 @@ class JdbcCatalogReader implements CatalogReader {
                             columns.get(entry.getKey()), keys.getOrDefault(entry.getKey(), List.of())))
                     .toList();
         } catch (SQLException e) {
-            throw new IllegalStateException("표 목록 질의가 실패했다", e);
+            throw new IllegalStateException("테이블 목록 질의가 실패했다", e);
         }
     }
 }

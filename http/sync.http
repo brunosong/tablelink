@@ -16,7 +16,7 @@ Content-Type: application/json
   ]
 }
 
-### 원본 기본 키(id)가 대상 기본 키(item_id)가 아닌 칸으로 가면 만들 수 없다 (400, 불변식 2)
+### 원본 기본 키(id)가 대상 기본 키(item_id)가 아닌 컬럼으로 가면 만들 수 없다 (400, 불변식 2)
 POST http://localhost:8085/api/syncs
 Content-Type: application/json
 

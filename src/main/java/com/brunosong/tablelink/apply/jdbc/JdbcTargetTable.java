@@ -37,11 +37,11 @@ class JdbcTargetTable implements TargetTable {
         String conflict = key.keySet().stream().map(JdbcTargetTable::quote).collect(Collectors.joining(", "));
 
         String updates = row.keySet().stream()
-                .filter(c -> !key.containsKey(c))                 // 키 칸은 고치지 않는다
+                .filter(c -> !key.containsKey(c))                 // 키 컬럼은 고치지 않는다
                 .map(c -> quote(c) + " = EXCLUDED." + quote(c))
                 .collect(Collectors.joining(", "));
 
-        String onConflict = updates.isEmpty() ? "DO NOTHING" : "DO UPDATE SET " + updates;   // 키 칸만 매핑하면 고칠 칸이 없다
+        String onConflict = updates.isEmpty() ? "DO NOTHING" : "DO UPDATE SET " + updates;   // 키 컬럼만 매핑하면 고칠 컬럼이 없다
 
         // 이름은 ? 로 넘길 수 없어 문자열로 붙인다. 그래서 quote 로 감싼다 (B2-4 실험)
         String sql = "INSERT INTO " + quote(table) + " (" + columns + ") VALUES (" + values + ") ON CONFLICT (" + conflict + ") " + onConflict;
@@ -70,9 +70,9 @@ class JdbcTargetTable implements TargetTable {
         return new RejectedByTargetException(NestedExceptionUtils.getMostSpecificCause(e).getMessage(), e);
     }
 
-    // 표·칸 이름을 큰따옴표로 감싼다. 이름 안의 " 는 "" 로 바꾼다
+    // 테이블·컬럼 이름을 큰따옴표로 감싼다. 이름 안의 " 는 "" 로 바꾼다
     // 그러면 이름에 무엇이 들어 있어도 SQL 이 아니라 "이름의 글자"로 읽힌다
-    // 예: item_id = item_id OR item_id → "item_id = item_id OR item_id" (그런 칸 하나로 읽힘)
+    // 예: item_id = item_id OR item_id → "item_id = item_id OR item_id" (그런 컬럼 하나로 읽힘)
     private static String quote(String name) {
         return "\"" + name.replace("\"", "\"\"") + "\"";
     }

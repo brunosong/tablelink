@@ -12,7 +12,7 @@ spring:
     password: ${APP_DB_PASSWORD}
   jpa:
     hibernate:
-      ddl-auto: validate   # 표는 Flyway 로만 만든다
+      ddl-auto: validate   # 테이블은 Flyway 로만 만든다
     open-in-view: false
 
   kafka:

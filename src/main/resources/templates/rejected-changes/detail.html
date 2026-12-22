@@ -15,7 +15,7 @@
                 <th:block th:replace="~{fragments/layout :: rejectedStatus(${r.status.name()})}"></th:block>
             </div>
             <p class="mt-1.5 flex items-center gap-2 text-zinc-500">
-                <code class="chip" th:text="${r.sourceTable} ?: '원본 표 모름'">public.product</code>
+                <code class="chip" th:text="${r.sourceTable} ?: '원본 테이블 모름'">public.product</code>
                 <th:block th:replace="~{fragments/layout :: op(${r.op})}"></th:block>
                 <th:block th:replace="~{fragments/layout :: rowKey(${r.rowKey})}"></th:block>
                 <span class="text-zinc-300">·</span>
@@ -58,7 +58,7 @@
                     </div>
                 </div>
                 <dl class="grid grid-cols-[120px_1fr] gap-x-6 gap-y-4 px-6 py-5">
-                    <dt class="text-[13px] text-zinc-500">원본 표</dt>
+                    <dt class="text-[13px] text-zinc-500">원본 테이블</dt>
                     <dd><code class="chip" th:text="${r.sourceTable} ?: '—'">public.product</code></dd>
                     <dt class="text-[13px] text-zinc-500">종류</dt>
                     <dd class="flex items-center gap-2">
@@ -96,7 +96,7 @@
 
         <!-- 오른쪽: 어떻게 하나. 상태에 따라 다시 넣기 버튼 또는 처리 기록 -->
         <aside class="space-y-5">
-            <!-- 남음: 다시 넣기. 원본 표와 키가 없는 옛 줄은 다시 넣을 수 없다 -->
+            <!-- 남음: 다시 넣기. 원본 테이블과 키가 없는 옛 줄은 다시 넣을 수 없다 -->
             <section class="card card-body" th:if="${r.status.name() == 'LEFT'}">
                 <h2 class="card-title">어떻게 하나</h2>
                 <ol class="mt-4 space-y-3">
@@ -106,7 +106,7 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="grid size-6 shrink-0 place-items-center rounded-full bg-zinc-100 text-[12px] font-semibold text-zinc-600">2</span>
-                        <span class="pt-0.5 text-[13px] text-zinc-600">원인을 고친다. 대상 제약, 칸 매핑 등</span>
+                        <span class="pt-0.5 text-[13px] text-zinc-600">원인을 고친다. 대상 제약, 컬럼 매핑 등</span>
                     </li>
                     <li class="flex gap-3">
                         <span class="grid size-6 shrink-0 place-items-center rounded-full bg-zinc-900 text-[12px] font-semibold text-white">3</span>
@@ -121,7 +121,7 @@
                         다시 넣기
                     </button>
                 </form>
-                <p class="mt-3 hint" th:if="${r.sourceTable == null or r.rowKey == null}">원본 표나 키가 남지 않은 옛 줄이라 다시 넣을 수 없다.</p>
+                <p class="mt-3 hint" th:if="${r.sourceTable == null or r.rowKey == null}">원본 테이블이나 키가 남지 않은 옛 줄이라 다시 넣을 수 없다.</p>
             </section>
 
             <!-- 다시 넣음: 처리 기록. 대상에 들어갔다는 뜻은 아니다 -->

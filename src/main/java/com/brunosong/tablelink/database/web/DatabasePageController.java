@@ -95,7 +95,7 @@ class DatabasePageController {
             case CONNECT -> "접속한다";
             case WAL_LEVEL -> "wal_level 이 logical 이다";
             case REPLICATION -> "사용자에게 복제 권한(REPLICATION)이 있다";
-            case TABLES -> "읽을 수 있는 표가 있다";
+            case TABLES -> "읽을 수 있는 테이블이 있다";
         };
     }
 

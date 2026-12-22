@@ -26,7 +26,7 @@ class JpaSyncRepository implements SyncRepository {
     }
 
     @Override
-    @Transactional(readOnly = true)   // 칸 매핑 목록(lazy)을 도메인으로 옮겨 담을 때까지 연결을 열어 둔다
+    @Transactional(readOnly = true)   // 컬럼 매핑 목록(lazy)을 도메인으로 옮겨 담을 때까지 연결을 열어 둔다
     public Optional<Sync> findBySourceTable(String sourceTable) {
         return jpaRepository.findBySourceTable(sourceTable).map(SyncJpaEntity::toDomain);
     }
@@ -46,11 +46,11 @@ class JpaSyncRepository implements SyncRepository {
     @Override
     @Transactional
     public void delete(Sync sync) {
-        jpaRepository.deleteById(sync.getId());   // 칸 매핑(sync_column_mapping)도 함께 지워진다
+        jpaRepository.deleteById(sync.getId());   // 컬럼 매핑(sync_column_mapping)도 함께 지워진다
     }
 
     @Override
-    @Transactional(readOnly = true)   // 칸 매핑 목록(lazy)을 도메인으로 옮길 때까지 연결을 잇는다
+    @Transactional(readOnly = true)   // 컬럼 매핑 목록(lazy)을 도메인으로 옮길 때까지 연결을 잇는다
     public List<Sync> findAll() {
         return jpaRepository.findAll(Sort.by("id")).stream()
                 .map(SyncJpaEntity::toDomain)

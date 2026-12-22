@@ -8,7 +8,7 @@ import java.util.List;
 
 import static com.brunosong.tablelink.preview.Samples.row;
 
-// 동기화 만들기에서 표 고르기 미리 보기 (docs/ui/sync-screens.md 4장). DB 등록이 생기면 지금 만들기 화면을 이것으로 바꾼다
+// 동기화 만들기에서 테이블 고르기 미리 보기 (docs/ui/sync-screens.md 4장). DB 등록이 생기면 지금 만들기 화면을 이것으로 바꾼다
 @Controller
 class SyncPickPreviewController {
 
@@ -21,7 +21,7 @@ class SyncPickPreviewController {
         model.addAttribute("sourceTables", List.of("public.product", "public.orders", "public.customer"));
         model.addAttribute("targetTables", List.of("item", "order_line", "member"));
 
-        // 원본 칸마다 한 줄. 대상 칸을 고르거나 받지 않는다
+        // 원본 컬럼마다 한 줄. 대상 컬럼을 고르거나 받지 않는다
         model.addAttribute("targetColumns", List.of(
                 row("name", "item_id", "type", "integer", "key", true),
                 row("name", "title", "type", "varchar(50)", "key", false),

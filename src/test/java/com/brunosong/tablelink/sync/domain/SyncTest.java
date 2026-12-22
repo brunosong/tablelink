@@ -9,10 +9,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SyncTest {
 
-    // 확인하는 것: 기본 키가 아닌 칸 이름에 SQL 조각이 들어가도 막는다. 키 칸만 검사하면 놓친다
+    // 확인하는 것: 기본 키가 아닌 컬럼 이름에 SQL 조각이 들어가도 막는다. 키 컬럼만 검사하면 놓친다
     @Test
-    void 대상_칸_이름에_SQL_조각이_있으면_만들_수_없다() {
-        // 준비 : 키 칸(item_id)은 정상이고, title 자리에 SQL 조각을 넣는다
+    void 대상_컬럼_이름에_SQL_조각이_있으면_만들_수_없다() {
+        // 준비 : 키 컬럼(item_id)은 정상이고, title 자리에 SQL 조각을 넣는다
         List<ColumnMapping> injected = List.of(
                 new ColumnMapping("id", "item_id"),
                 new ColumnMapping("name", "title = title OR title")
@@ -39,7 +39,7 @@ class SyncTest {
         assertDoesNotThrow(sync::checkDeletable);
     }
 
-    // 확인하는 것: 원본 기본 키가 대상 기본 키가 아닌 칸으로 가면 만들 수 없다 (불변식 2, table-pick.md 4장)
+    // 확인하는 것: 원본 기본 키가 대상 기본 키가 아닌 컬럼으로 가면 만들 수 없다 (불변식 2, table-pick.md 4장)
     // 예전 규칙("대상 기본 키를 채우는 짝이 있나")은 name → item_id 짝이 있어 통과시켰다
     @Test
     void 원본_기본_키가_대상_기본_키로_가지_않으면_만들_수_없다() {

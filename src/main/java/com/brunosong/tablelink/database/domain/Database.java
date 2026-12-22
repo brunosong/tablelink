@@ -49,7 +49,7 @@ public class Database {
     public String getDbname() { return dbname; }
     public String getUsername() { return username; }
 
-    // 연결 시험 판단: 원본은 변경을 잡을 수 있어야 하고, 둘 다 읽을 수 있는 표가 있어야 한다 (database.md 4장)
+    // 연결 시험 판단: 원본은 변경을 잡을 수 있어야 하고, 둘 다 읽을 수 있는 테이블이 있어야 한다 (database.md 4장)
     public ProbeResult judge(DatabaseFacts facts) {
         List<ProbeCheck> checks = new ArrayList<>();
         checks.add(ProbeCheck.pass(ProbeItem.CONNECT));   // 사실을 읽어 왔으면 접속은 된 것이다.
@@ -69,12 +69,12 @@ public class Database {
         checks.add(facts.readableTables() > 0
                 ? ProbeCheck.pass(ProbeItem.TABLES)
                 : ProbeCheck.fail(ProbeItem.TABLES,
-                "읽을 수 있는 표가 없다. 사용자에게 표 SELECT 권한을 주거나 표를 먼저 만든다"));
+                "읽을 수 있는 테이블이 없다. 사용자에게 테이블 SELECT 권한을 주거나 테이블을 먼저 만든다"));
 
         return new ProbeResult(checks);
     }
 
-    // 이름만 쓴 표가 들어가는 스키마. Postgres 는 public, MySQL 은 DB 하나가 스키마 하나다
+    // 이름만 쓴 테이블이 들어가는 스키마. Postgres 는 public, MySQL 은 DB 하나가 스키마 하나다
     public String defaultSchema() {
         return kind == DatabaseKind.POSTGRESQL ? "public" : dbname;
     }

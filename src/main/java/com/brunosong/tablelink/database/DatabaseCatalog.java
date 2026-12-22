@@ -4,8 +4,8 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.util.List;
 
-// database 가 다른 모듈에 공개하는 것 (들어오는 포트): 등록된 DB 목록과, 그 DB 의 표와 칸을 읽어 준다
-// 있는 그대로 돌려준다. tablelink 가 만든 표(신호 표)를 빼는 것은 그 표를 만든 sync 가 한다 (database.md 11장)
+// database 가 다른 모듈에 공개하는 것 (들어오는 포트): 등록된 DB 목록과, 그 DB 의 테이블과 컬럼을 읽어 준다
+// 있는 그대로 돌려준다. tablelink 가 만든 테이블(신호 테이블)를 빼는 것은 그 테이블을 만든 sync 가 한다 (database.md 11장)
 @PrimaryPort
 public interface DatabaseCatalog {
 

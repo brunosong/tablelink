@@ -8,8 +8,8 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.Map;
 
-// 거절된 변경을 앱 DB 표(rejected_change) 모양으로 옮긴 것
-// 표 모양: V1__create_rejected_change.sql, V5__rejected_change_readable.sql, V6__rejected_change_status.sql. partition, offset 은 SQL 예약어라 칸 이름을 길게 지었다
+// 거절된 변경을 앱 DB 테이블(rejected_change) 모양으로 옮긴 것
+// 테이블 모양: V1__create_rejected_change.sql, V5__rejected_change_readable.sql, V6__rejected_change_status.sql. partition, offset 은 SQL 예약어라 컬럼 이름을 길게 지었다
 @Entity
 @Table(name = "rejected_change")
 class RejectedChangeJpaEntity {
@@ -28,10 +28,10 @@ class RejectedChangeJpaEntity {
     private String messageValue;
     private String reason;
     private Instant rejectedAt;
-    private String sourceTable;   // 칸 이름은 source_table, op, row_key (스프링이 낙타 이름을 _ 로 바꾼다)
+    private String sourceTable;   // 컬럼 이름은 source_table, op, row_key (스프링이 낙타 이름을 _ 로 바꾼다)
     private String op;
     private String rowKey;
-    @Enumerated(EnumType.STRING)   // 칸에는 LEFT, RETRIED 글자로 남긴다
+    @Enumerated(EnumType.STRING)   // 컬럼에는 LEFT, RETRIED 글자로 남긴다
     private RejectedChange.Status status;
     private Instant retriedAt;
 

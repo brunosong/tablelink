@@ -28,8 +28,8 @@ import java.util.stream.Collectors;
 @Controller
 class InspectController {
 
-    private static final int LIMIT = 100;        // 표마다 보이는 줄 수
-    private static final int CELL_MAX = 120;     // 칸 하나에 보이는 글자 수. 넘으면 줄이고 전체는 마우스를 올려 본다
+    private static final int LIMIT = 100;        // 테이블마다 보이는 줄 수
+    private static final int CELL_MAX = 120;     // 컬럼 하나에 보이는 글자 수. 넘으면 줄이고 전체는 마우스를 올려 본다
 
     private final JdbcTemplate source;
     private final JdbcTemplate target;
@@ -84,7 +84,7 @@ class InspectController {
         return "inspect/index";
     }
 
-    // 한 칸을 읽다 실패해도(DB 가 꺼짐 등) 화면 전체는 그린다
+    // 한 컬럼을 읽다 실패해도(DB 가 꺼짐 등) 화면 전체는 그린다
     private Section section(String title, String kind, Supplier<List<Grid>> grids) {
         try {
             return new Section(title, kind, addresses.get(kind), grids.get(), null);
@@ -93,7 +93,7 @@ class InspectController {
         }
     }
 
-    // public 스키마의 표를 모두. Flyway 기록은 뺀다
+    // public 스키마의 테이블을 모두. Flyway 기록은 뺀다
     private List<Grid> tables(JdbcTemplate jdbc) {
         List<String> names = jdbc.queryForList("""
                 SELECT table_name FROM information_schema.tables
@@ -172,11 +172,11 @@ class InspectController {
     record Section(String title, String kind, String address, List<Grid> grids, String error) {
     }
 
-    // 표 하나: 이름, 전체 행 수, 칸 이름, 보이는 줄
+    // 테이블 하나: 이름, 전체 행 수, 컬럼 이름, 보이는 줄
     record Grid(String name, long count, List<String> columns, List<List<Cell>> rows) {
     }
 
-    // 칸 하나: 보이는 글자(줄인 것), 전체 글자, NULL 인지
+    // 컬럼 하나: 보이는 글자(줄인 것), 전체 글자, NULL 인지
     record Cell(String text, String full, boolean isNull) {
 
         static Cell of(Object value) {

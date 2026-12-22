@@ -3,7 +3,7 @@ package com.brunosong.tablelink.preview;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-// 미리 보기용 샘플 데이터. 로컬 docker compose 의 DB 와 표 이름을 따라 만들었다
+// 미리 보기용 샘플 데이터. 로컬 docker compose 의 DB 와 테이블 이름을 따라 만들었다
 final class Samples {
 
     private Samples() {

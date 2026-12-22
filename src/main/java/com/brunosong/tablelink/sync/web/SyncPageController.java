@@ -38,8 +38,8 @@ class SyncPageController {
         return "syncs/list";
     }
 
-    // 표 고르기로 만들기 (만드는 중, docs/system/table-pick.md). 고를 때마다 고른 값을 주소에 붙여 다시 연다
-    // 표는 "스키마.이름" 으로 받는다. DB 를 바꿔 목록에 없는 표가 되면 고르지 않은 것으로 본다
+    // 테이블 고르기로 만들기 (만드는 중, docs/system/table-pick.md). 고를 때마다 고른 값을 주소에 붙여 다시 연다
+    // 테이블은 "스키마.이름" 으로 받는다. DB 를 바꿔 목록에 없는 테이블이 되면 고르지 않은 것으로 본다
     @GetMapping("/syncs/pick")
     String pick(@RequestParam(required = false) Long sourceDb, @RequestParam(required = false) Long targetDb,
                 @RequestParam(required = false) String sourceTable, @RequestParam(required = false) String targetTable,
@@ -53,7 +53,7 @@ class SyncPageController {
         return "syncs/pick";
     }
 
-    // 고를 수 있는 표 중에서만 고른다. 꺼진 표를 주소로 보내도 고르지 않은 것이 된다
+    // 고를 수 있는 테이블 중에서만 고른다. 꺼진 테이블을 주소로 보내도 고르지 않은 것이 된다
     private static Optional<TableChoice> picked(TableList tables, String key) {
         return tables.tables().stream()
                 .filter(choice -> choice.reason() == null)

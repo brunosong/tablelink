@@ -17,8 +17,8 @@ import jakarta.persistence.Table;
 
 import java.util.List;
 
-// 동기화를 앱 DB 표(sync, sync_column_mapping) 모양으로 옮긴 것. 도메인 Sync 와 옮겨 담는다
-// 표 모양: V3__create_sync.sql, V8__sync_picked_databases.sql
+// 동기화를 앱 DB 테이블(sync, sync_column_mapping) 모양으로 옮긴 것. 도메인 Sync 와 옮겨 담는다
+// 테이블 모양: V3__create_sync.sql, V8__sync_picked_databases.sql
 @Entity
 @Table(name = "sync")
 class SyncJpaEntity {
@@ -33,12 +33,12 @@ class SyncJpaEntity {
     private String targetTable;
     private String targetKeyColumn;
 
-    // 칸 매핑은 따로 id 가 없는 값 목록이다. sync_column_mapping 표에 sync_id 로 묶어 둔다
+    // 컬럼 매핑은 따로 id 가 없는 값 목록이다. sync_column_mapping 테이블에 sync_id 로 묶어 둔다
     @ElementCollection
     @CollectionTable(name = "sync_column_mapping", joinColumns = @JoinColumn(name = "sync_id"))
     private List<ColumnMappingRow> columnMappings;
 
-    @Enumerated(EnumType.STRING)   // 표에는 DRAFT 같은 이름으로 적는다. 순서 번호로 적으면 상태를 끼워 넣을 때 뜻이 바뀐다
+    @Enumerated(EnumType.STRING)   // 테이블에는 DRAFT 같은 이름으로 적는다. 순서 번호로 적으면 상태를 끼워 넣을 때 뜻이 바뀐다
     private SyncStatus status;
 
     protected SyncJpaEntity() {
@@ -61,7 +61,7 @@ class SyncJpaEntity {
         return entity;
     }
 
-    // 칸 매핑 목록은 쓸 때 읽는다(lazy). 그래서 트랜잭션 안에서 불러야 한다
+    // 컬럼 매핑 목록은 쓸 때 읽는다(lazy). 그래서 트랜잭션 안에서 불러야 한다
     Sync toDomain() {
         List<ColumnMapping> mappings = columnMappings.stream()
                 .map(row -> new ColumnMapping(row.sourceColumn(), row.targetColumn()))
@@ -70,7 +70,7 @@ class SyncJpaEntity {
                 targetDatabaseId, targetTable, targetKeyColumn, mappings, status);
     }
 
-    // sync_column_mapping 표의 한 줄
+    // sync_column_mapping 테이블의 한 줄
     @Embeddable
     record ColumnMappingRow(String sourceColumn, String targetColumn) {
     }

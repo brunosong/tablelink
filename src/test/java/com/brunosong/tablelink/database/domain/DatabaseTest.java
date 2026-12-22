@@ -17,9 +17,9 @@ class DatabaseTest {
                         "host.docker.internal",23306, "source", "tablelink"));
     }
 
-    // 확인하는 것: D-2a 의 reader(복제 권한 없음, 표 0개)는 두 줄이 실패하고, 결과도 실패다
+    // 확인하는 것: D-2a 의 reader(복제 권한 없음, 테이블 0개)는 두 줄이 실패하고, 결과도 실패다
     @Test
-    void 복제_권한과_표가_없는_원본은_시험에_실패한다() {
+    void 복제_권한과_테이블이_없는_원본은_시험에_실패한다() {
         // 준비 : 원본 DB 와, reader 로 읽은 것과 같은 사실
         Database source = new Database("운영 원본", DatabaseRole.SOURCE, DatabaseKind.POSTGRESQL,
                 "host.docker.internal", 15432, "source", "reader");
@@ -28,7 +28,7 @@ class DatabaseTest {
         // 실행
         ProbeResult result = source.judge(facts);
 
-        // 확인 : 실패한 것은 복제 권한과 표 둘이다. 접속과 wal_level 은 통과한다
+        // 확인 : 실패한 것은 복제 권한과 테이블 둘이다. 접속과 wal_level 은 통과한다
         assertEquals(List.of(ProbeItem.REPLICATION, ProbeItem.TABLES), failedItems(result));
         assertFalse(result.passed());
     }
@@ -44,7 +44,7 @@ class DatabaseTest {
         // 실행
         ProbeResult result = target.judge(facts);
 
-        // 확인 : 시험은 접속과 표 둘뿐이고, 모두 통과한다
+        // 확인 : 시험은 접속과 테이블 둘뿐이고, 모두 통과한다
         assertEquals(List.of(ProbeItem.CONNECT, ProbeItem.TABLES),
                 result.checks().stream().map(ProbeCheck::item).toList());
         assertTrue(result.passed());

@@ -47,7 +47,7 @@ class DatabaseController {
                 request.host(), request.port(), request.dbname(), request.username(), request.password()).getId();
     }
 
-    // 등록된 DB 의 표, 칸, 기본 키. tablelink 가 만든 신호 표도 그대로 보인다 (database.md 11장)
+    // 등록된 DB 의 테이블, 컬럼, 기본 키. tablelink 가 만든 신호 테이블도 그대로 보인다 (database.md 11장)
     @GetMapping("/{id}/tables")
     List<TableInfo> tables(@PathVariable Long id) {
         return databaseCatalog.tables(id);
@@ -59,7 +59,7 @@ class DatabaseController {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    // 지금 표를 읽을 수 없으면(붙지 못함, 비밀번호 없음) 409 와 이유. 운영자가 DB 를 켜거나 다시 등록해서 고친다
+    // 지금 테이블을 읽을 수 없으면(붙지 못함, 비밀번호 없음) 409 와 이유. 운영자가 DB 를 켜거나 다시 등록해서 고친다
     // 붙은 뒤 질의가 깨지는 고장(IllegalStateException)은 잡지 않아 500 그대로다
     @ExceptionHandler(CatalogUnavailableException.class)
     ProblemDetail catalogUnavailable(CatalogUnavailableException e) {
@@ -70,7 +70,7 @@ class DatabaseController {
                         String host, int port, String dbname, String username, String password) {
     }
 
-    // ProbeResult.passed() 는 record 칸이 아니라 JSON 에 안 나온다. 화면이 바로 쓰게 함께 싣는다
+    // ProbeResult.passed() 는 record 컬럼이 아니라 JSON 에 안 나온다. 화면이 바로 쓰게 함께 싣는다
     record ProbeResponse(boolean passed, List<ProbeCheck> checks) {
     }
 }

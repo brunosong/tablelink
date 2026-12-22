@@ -21,9 +21,9 @@ class RereadSourceService implements RereadSource {
 
     @Override
     public boolean reread(String sourceTable, Map<String, Long> key) {
-        // 동기화가 지워졌으면 커넥터도 신호 표도 없다
+        // 동기화가 지워졌으면 커넥터도 신호 테이블도 없다
         Sync sync = syncRepository.findBySourceTable(sourceTable)
-                .orElseThrow(() -> new IllegalStateException("원본 표 " + sourceTable + " 의 동기화가 없다"));
+                .orElseThrow(() -> new IllegalStateException("원본 테이블 " + sourceTable + " 의 동기화가 없다"));
         return changeCapture.reread(sync, key);
     }
 }

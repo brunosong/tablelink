@@ -8,7 +8,7 @@
         <div>
             <div class="eyebrow mb-1.5">운영</div>
             <h1 class="page-title">동기화</h1>
-            <p class="page-desc">원본 표의 변경을 칸 매핑대로 대상 표에 계속 따라가게 한다.</p>
+            <p class="page-desc">원본 테이블의 변경을 컬럼 매핑대로 대상 테이블에 계속 따라가게 한다.</p>
         </div>
         <a class="btn btn-primary" th:href="@{/syncs/pick}">+ 동기화 만들기</a>
     </header>
@@ -26,7 +26,7 @@
     <div class="card px-6 py-14 text-center" th:if="${#lists.isEmpty(syncs)}">
         <div class="mx-auto mb-3 grid size-12 place-items-center rounded-xl bg-zinc-100 text-xl">⇄</div>
         <h2 class="card-title">아직 동기화가 없다</h2>
-        <p class="mt-1 mb-5 text-zinc-500">만들기로 원본 표와 대상 표를 짝지어 보자.</p>
+        <p class="mt-1 mb-5 text-zinc-500">만들기로 원본 테이블과 대상 테이블을 짝지어 보자.</p>
         <a class="btn btn-primary" th:href="@{/syncs/pick}">+ 동기화 만들기</a>
     </div>
 
@@ -35,8 +35,8 @@
             <thead>
             <tr>
                 <th class="w-12">#</th>
-                <th>원본 표 → 대상 표</th>
-                <th>칸 매핑</th>
+                <th>원본 테이블 → 대상 테이블</th>
+                <th>컬럼 매핑</th>
                 <th>상태</th>
                 <th></th>
             </tr>

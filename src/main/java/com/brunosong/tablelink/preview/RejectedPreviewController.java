@@ -26,7 +26,7 @@ class RejectedPreviewController {
                         "value", "{ \"id\": 311, \"name\": \"아주 긴 이름 …\", \"price\": 500 }"),
                 row("id", 12, "at", "12-10 22:40", "syncId", null, "flow", "public.product",
                         "op", "u", "key", "id = 10", "status", "RETRIED", "offset", 85,
-                        "reason", "원본 표 public.product 에 동기화가 없다",
+                        "reason", "원본 테이블 public.product 에 동기화가 없다",
                         "value", "{ \"id\": 10, \"name\": \"연필\", \"price\": 990 }"),
                 row("id", 11, "at", "12-09 14:03", "syncId", 8, "flow", "public.product → item",
                         "op", "c", "key", "id = 306", "status", "DISCARDED", "offset", 61,

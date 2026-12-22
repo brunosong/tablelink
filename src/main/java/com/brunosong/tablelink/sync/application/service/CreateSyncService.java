@@ -24,7 +24,7 @@ class CreateSyncService implements CreateSync {
                        Long targetDatabaseId, String targetTable, String targetKeyColumn,
                        List<ColumnMapping> columnMappings) {
         if (syncRepository.existsByTargetTable(targetTable)) {   // 여러 동기화를 봐야 하는 규칙이라 유스케이스가 검사한다
-            throw new IllegalArgumentException("대상 표 " + targetTable + " 에는 이미 동기화가 있다");
+            throw new IllegalArgumentException("대상 테이블 " + targetTable + " 에는 이미 동기화가 있다");
         }
 
         Sync sync = new Sync(sourceDatabaseId, sourceTable, sourceKeyColumn,

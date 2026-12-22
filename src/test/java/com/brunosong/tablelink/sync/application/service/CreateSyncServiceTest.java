@@ -13,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CreateSyncServiceTest {
 
-    // 확인하는 것: 같은 대상 표로 두 번째 동기화를 만들면 막고, 저장하지 않는다 (불변식 3)
+    // 확인하는 것: 같은 대상 테이블로 두 번째 동기화를 만들면 막고, 저장하지 않는다 (불변식 3)
     @Test
-    void 같은_대상_표로는_두_번_만들_수_없다() {
+    void 같은_대상_테이블로는_두_번_만들_수_없다() {
         // 준비 : DB 대신 메모리에 담는 가짜 저장소를 끼운다. 포트 덕분에 Spring, DB 없이 돈다
         FakeSyncRepository repository = new FakeSyncRepository();
         CreateSyncService service = new CreateSyncService(repository);
