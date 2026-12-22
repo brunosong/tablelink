@@ -3,7 +3,10 @@ POST http://localhost:8085/api/syncs
 Content-Type: application/json
 
 {
+  "sourceDatabaseId": 3,
   "sourceTable": "public.product",
+  "sourceKeyColumn": "id",
+  "targetDatabaseId": 6,
   "targetTable": "item",
   "targetKeyColumn": "item_id",
   "columnMappings": [
@@ -13,17 +16,20 @@ Content-Type: application/json
   ]
 }
 
-### 대상 기본 키(item_id)를 빼면 만들 수 없다 (400, 불변식 2)
+### 원본 기본 키(id)가 대상 기본 키(item_id)가 아닌 칸으로 가면 만들 수 없다 (400, 불변식 2)
 POST http://localhost:8085/api/syncs
 Content-Type: application/json
 
 {
+  "sourceDatabaseId": 3,
   "sourceTable": "public.product",
+  "sourceKeyColumn": "id",
+  "targetDatabaseId": 6,
   "targetTable": "item",
   "targetKeyColumn": "item_id",
   "columnMappings": [
-    { "sourceColumn": "name",  "targetColumn": "title" },
-    { "sourceColumn": "price", "targetColumn": "price_won" }
+    { "sourceColumn": "id",    "targetColumn": "title" },
+    { "sourceColumn": "name",  "targetColumn": "item_id" }
   ]
 }
 

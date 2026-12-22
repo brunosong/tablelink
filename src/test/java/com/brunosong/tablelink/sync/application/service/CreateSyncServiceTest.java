@@ -22,11 +22,11 @@ class CreateSyncServiceTest {
         List<ColumnMapping> columnMappings = List.of(new ColumnMapping("id", "item_id"));
 
         // 실행 : 첫 번째는 만들어진다.
-        service.create("public.product", "item", "item_id", columnMappings);
+        service.create(3L, "public.product", "id", 6L, "item", "item_id", columnMappings);
 
         // 확인 : 두 번째는 예외가 나고, 저장된 것은 여전히 하나다
         assertThrows(IllegalArgumentException.class,
-                () -> service.create("public.product", "item", "item_id", columnMappings));
+                () -> service.create(3L, "public.product", "id", 6L, "item", "item_id", columnMappings));
         assertEquals(1, repository.saved.size());
     }
 

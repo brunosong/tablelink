@@ -18,7 +18,7 @@ import jakarta.persistence.Table;
 import java.util.List;
 
 // 동기화를 앱 DB 표(sync, sync_column_mapping) 모양으로 옮긴 것. 도메인 Sync 와 옮겨 담는다
-// 표 모양: V3__create_sync.sql
+// 표 모양: V3__create_sync.sql, V8__sync_picked_databases.sql
 @Entity
 @Table(name = "sync")
 class SyncJpaEntity {
@@ -26,7 +26,10 @@ class SyncJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)   // id 는 DB 가 매긴다
     private Long id;
+    private Long sourceDatabaseId;
     private String sourceTable;
+    private String sourceKeyColumn;
+    private Long targetDatabaseId;
     private String targetTable;
     private String targetKeyColumn;
 
@@ -45,7 +48,10 @@ class SyncJpaEntity {
     static SyncJpaEntity from(Sync sync) {
         SyncJpaEntity entity = new SyncJpaEntity();
         entity.id = sync.getId();
+        entity.sourceDatabaseId = sync.getSourceDatabaseId();
         entity.sourceTable = sync.getSourceTable();
+        entity.sourceKeyColumn = sync.getSourceKeyColumn();
+        entity.targetDatabaseId = sync.getTargetDatabaseId();
         entity.targetTable = sync.getTargetTable();
         entity.targetKeyColumn = sync.getTargetKeyColumn();
         entity.columnMappings = sync.getColumnMappings().stream()
@@ -60,7 +66,8 @@ class SyncJpaEntity {
         List<ColumnMapping> mappings = columnMappings.stream()
                 .map(row -> new ColumnMapping(row.sourceColumn(), row.targetColumn()))
                 .toList();
-        return Sync.restore(id, sourceTable, targetTable, targetKeyColumn, mappings, status);
+        return Sync.restore(id, sourceDatabaseId, sourceTable, sourceKeyColumn,
+                targetDatabaseId, targetTable, targetKeyColumn, mappings, status);
     }
 
     // sync_column_mapping 표의 한 줄

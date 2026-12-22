@@ -59,7 +59,7 @@ flowchart LR
 flowchart TD
     A["1. 컨테이너 켜기<br/>docker compose up -d"] --> B["2. 비밀번호 파일<br/>application-local-secret.yml"]
     B --> C["3. 앱 켜기<br/>./gradlew bootRun (8085)"]
-    C --> D["4. 동기화 만들기<br/>화면 /syncs/new 또는 http/sync.http"]
+    C --> D["4. 동기화 만들기<br/>화면 /syncs/pick 또는 http/sync.http"]
     D --> E["5. 시작<br/>앱이 커넥터를 만든다. 초기 복사부터"]
     E --> F["6. 원본 product 를 바꾼다"]
     F --> G["7. 대상 item 에서 본다"]
@@ -121,7 +121,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | `d` | 메시지 키를 대상 키 칸 이름으로 바꿔 지운다. 없어도 성공 |
 | 값이 `null`(tombstone) | 건너뛴다 |
 
-동기화 만들기: 앱을 켠 뒤 화면 http://localhost:8085/syncs/new 에서 만들거나, [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다(`POST /api/syncs`). 원본 표, 대상 표, 대상 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 칸 매핑이 대상 기본 키 칸을 채우지 않거나, 대상 표에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 칸 매핑을 읽는다. 원본 표에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
+동기화 만들기: 지금은 [`http/sync.http`](http/sync.http)를 IntelliJ에서 보낸다(`POST /api/syncs`). 화면 http://localhost:8085/syncs/pick 은 표 고르기까지 되고, 칸 고르기와 만들기를 붙이는 중이다. 원본·대상 DB id, 표, 기본 키 칸, 칸 매핑을 받아 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 원본 기본 키가 짝으로 가는 대상 칸이 대상 기본 키가 아니거나, 대상 표에 이미 동기화가 있거나, 대상 이름이 소문자 영문·숫자·`_` 가 아니면 400이다. 반영은 메시지마다 이 칸 매핑을 읽는다. 원본 표에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
 
 시작·멈춤·지우기도 같은 파일에 있다. 손으로 만든 커넥터(`tablelink-product`)가 있으면 먼저 지운다. 같은 표를 둘이 잡으면 변경이 두 번 온다.
 

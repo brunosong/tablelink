@@ -25,8 +25,9 @@ class SyncController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     Long create(@RequestBody CreateSyncRequest request) {
-        return createSync.create(request.sourceTable(), request.targetTable(),
-                request.targetKeyColumn(), request.columnMappings()).getId();
+        return createSync.create(request.sourceDatabaseId(), request.sourceTable(), request.sourceKeyColumn(),
+                request.targetDatabaseId(), request.targetTable(), request.targetKeyColumn(),
+                request.columnMappings()).getId();
     }
 
     @PostMapping("/{id}/start")
@@ -61,7 +62,8 @@ class SyncController {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    record CreateSyncRequest(String sourceTable, String targetTable,
-                             String targetKeyColumn, List<ColumnMapping> columnMappings) {
+    record CreateSyncRequest(Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
+                             Long targetDatabaseId, String targetTable, String targetKeyColumn,
+                             List<ColumnMapping> columnMappings) {
     }
 }

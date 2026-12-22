@@ -17,11 +17,10 @@ tablelink 의 화면 전체다. 위쪽 막대의 메뉴 넷에서 들어간다.
 flowchart LR
     MENU["위쪽 막대"]
     LIST["동기화 목록<br/>/syncs"]
-    NEW["동기화 만들기<br/>/syncs/new"]
-    PICK["표 고르기 만들기<br/>/preview/syncs/new"]
+    PICK["동기화 만들기 (표 고르기)<br/>/syncs/pick, 만드는 중"]
     ONE["동기화 하나<br/>/preview/syncs/{id}"]
-    DBS["등록된 DB<br/>/preview/databases"]
-    DBNEW["DB 등록<br/>/preview/databases/new"]
+    DBS["등록된 DB<br/>/databases"]
+    DBNEW["DB 등록<br/>/databases/new"]
     REJ["거절된 변경<br/>/preview/rejected-changes"]
     REJONE["거절된 변경 하나<br/>/preview/rejected-changes/{id}"]
     PREVIEW["화면 미리 보기<br/>/preview"]
@@ -30,9 +29,8 @@ flowchart LR
     MENU --> DBS
     MENU --> REJ
     MENU --> PREVIEW
-    LIST -- "만들기" --> NEW
-    NEW -- "만들면, 취소" --> LIST
-    LIST -. "DB 등록 뒤" .-> PICK
+    LIST -- "만들기" --> PICK
+    PICK -- "만들면, 취소" --> LIST
     LIST -. "줄을 누르면" .-> ONE
     ONE -- "거절 모두 보기" --> REJ
     REJ -- "줄을 누르면" --> REJONE
@@ -47,7 +45,7 @@ flowchart LR
 | 화면 | 주소 | 하는 일 | 데이터 |
 |---|---|---|---|
 | 동기화 목록 | `/syncs` | 모든 동기화와 상태를 본다. 줄마다 버튼 | 진짜 |
-| 동기화 만들기 | `/syncs/new` | 원본 표, 대상 표, 칸 매핑을 입력해 `DRAFT` 로 만든다 | 진짜 |
+| 동기화 만들기 (입력) | ~~`/syncs/new`~~ | 표 이름과 칸 매핑을 입력했다. 표 고르기로 바꾸며 지웠다 (2026-12-22) | 지움 |
 | 표 고르기 만들기 | `/preview/syncs/new` | 등록된 DB 에서 표와 칸을 고른다 (4장) | 샘플 |
 | 동기화 하나 | `/preview/syncs/{id}` | 지연, 밀린 변경, 커넥터·슬롯, 최근 거절 ([운영 화면](operation-screens.md)) | 샘플 |
 | 등록된 DB | `/preview/databases` | 원본·대상 DB 목록과 등록 ([등록된 DB 화면](database-screens.md)) | 샘플 |
@@ -134,7 +132,9 @@ flowchart TD
 | 실패 | 목록으로 돌아와 맨 위에 도메인이 준 이유 한 줄. 상태는 그대로 |
 | 지우기가 몇 초 걸림 | 슬롯이 놓이길 기다리는 동안이다. 누른 버튼을 "지우는 중…" 으로 바꿔 두 번 누르지 않게 한다 |
 
-## 3. 동기화 만들기 (`/syncs/new`)
+## 3. 동기화 만들기 (`/syncs/new`, 지웠다)
+
+> 2026-12-22 에 지웠다. 표 이름을 입력하던 화면이라 고른 DB 의 id 를 보낼 수 없다. 표 고르기(4장)로 바꾼다. 아래는 그때의 설계다.
 
 ```
 ┌ ← 동기화 ───────────────────────────────────────────────────────────────┐

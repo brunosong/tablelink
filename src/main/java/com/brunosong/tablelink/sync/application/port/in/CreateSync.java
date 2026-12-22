@@ -10,6 +10,8 @@ import java.util.List;
 @PrimaryPort
 public interface CreateSync {
 
-    Sync create(String sourceTable, String targetTable, String targetKeyColumn,
+    // 키 칸은 아직 요청에서 받는다. 다음 단계(T-4d)에서 고른 DB 의 표를 다시 읽어 정한다
+    Sync create(Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
+                Long targetDatabaseId, String targetTable, String targetKeyColumn,
                 List<ColumnMapping> columnMappings);
 }

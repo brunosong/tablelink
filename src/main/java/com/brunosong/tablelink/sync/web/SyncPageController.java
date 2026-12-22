@@ -1,7 +1,6 @@
 package com.brunosong.tablelink.sync.web;
 
 import com.brunosong.tablelink.sync.application.port.in.ControlSync;
-import com.brunosong.tablelink.sync.application.port.in.CreateSync;
 import com.brunosong.tablelink.sync.application.port.in.FindSyncs;
 import com.brunosong.tablelink.sync.application.port.in.FindTableChoices;
 import com.brunosong.tablelink.sync.application.port.in.TableChoices;
@@ -10,7 +9,6 @@ import com.brunosong.tablelink.sync.application.port.in.TableChoices.TableList;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,14 +22,11 @@ import java.util.Optional;
 class SyncPageController {
 
     private final FindSyncs findSyncs;
-    private final CreateSync createSync;
     private final ControlSync controlSync;
     private final FindTableChoices findTableChoices;
 
-    SyncPageController(FindSyncs findSyncs, CreateSync createSync, ControlSync controlSync,
-                       FindTableChoices findTableChoices) {
+    SyncPageController(FindSyncs findSyncs, ControlSync controlSync, FindTableChoices findTableChoices) {
         this.findSyncs = findSyncs;
-        this.createSync = createSync;
         this.controlSync = controlSync;
         this.findTableChoices = findTableChoices;
     }
@@ -41,13 +36,6 @@ class SyncPageController {
     String list(Model model) {
         model.addAttribute("syncs", findSyncs.findAll());
         return "syncs/list";
-    }
-
-    // 동기화 만들기 화면
-    @GetMapping("/syncs/new")
-    String newForm(Model model) {
-        model.addAttribute("form", SyncForm.empty());
-        return "syncs/new";
     }
 
     // 표 고르기로 만들기 (만드는 중, docs/system/table-pick.md). 고를 때마다 고른 값을 주소에 붙여 다시 연다
@@ -71,20 +59,6 @@ class SyncPageController {
                 .filter(choice -> choice.reason() == null)
                 .filter(choice -> (choice.table().schema() + "." + choice.table().name()).equals(key))
                 .findFirst();
-    }
-
-    // 만들면 목록으로. 규칙에 걸리면(400 과 같은 경우) 입력을 그대로 두고 이유를 폼 아래에 보인다
-    @PostMapping("/syncs")
-    String create(@ModelAttribute("form") SyncForm form, Model model, RedirectAttributes redirect) {
-        try {
-            Long id = createSync.create(form.sourceTable(), form.targetTable(),
-                    form.targetKeyColumn(), form.columnMappings()).getId();
-            redirect.addFlashAttribute("message", "동기화 " + id + " — 만들었다. 칸 매핑을 보고 시작을 누른다");
-            return "redirect:/syncs";
-        } catch (IllegalArgumentException e) {
-            model.addAttribute("error", e.getMessage());
-            return "syncs/new";
-        }
     }
 
     @PostMapping("/syncs/{id}/start")

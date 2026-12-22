@@ -20,13 +20,15 @@ class CreateSyncService implements CreateSync {
 
     @Override
     @Transactional
-    public Sync create(String sourceTable, String targetTable, String targetKeyColumn,
+    public Sync create(Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
+                       Long targetDatabaseId, String targetTable, String targetKeyColumn,
                        List<ColumnMapping> columnMappings) {
         if (syncRepository.existsByTargetTable(targetTable)) {   // 여러 동기화를 봐야 하는 규칙이라 유스케이스가 검사한다
             throw new IllegalArgumentException("대상 표 " + targetTable + " 에는 이미 동기화가 있다");
         }
 
-        Sync sync = new Sync(sourceTable, targetTable, targetKeyColumn, columnMappings);   // 한 동기화 안의 규칙은 Sync 가 검사한다
+        Sync sync = new Sync(sourceDatabaseId, sourceTable, sourceKeyColumn,
+                targetDatabaseId, targetTable, targetKeyColumn, columnMappings);   // 한 동기화 안의 규칙은 Sync 가 검사한다
         return syncRepository.save(sync);
     }
 }

@@ -12,26 +12,39 @@ public class Sync {
     // 대상 표·칸 이름은 반영할 때 SQL 에 붙는다. 소문자 영문, 숫자, _ 만 받는다 (B2-4)
     private static final Pattern NAME = Pattern.compile("[a-z_][a-z0-9_]*");
 
-    private Long id;                     // 저장해야 생긴다
-    private final String sourceTable;    // 예: public.product
-    private final String targetTable;    // 예: item
-    private final String targetKeyColumn;
+    private Long id;                       // 저장해야 생긴다
+    private final Long sourceDatabaseId;   // 고른 원본 DB (등록된 DB 의 id)
+    private final String sourceTable;      // 예: public.product
+    private final String sourceKeyColumn;  // 원본 기본 키 칸. DB 가 준 값이다 (예: id)
+    private final Long targetDatabaseId;   // 고른 대상 DB
+    private final String targetTable;      // 예: item
+    private final String targetKeyColumn;  // 대상 기본 키 칸. DB 가 준 값이다 (예: item_id)
     private final List<ColumnMapping> columnMappings;
     private SyncStatus status;
 
-    public Sync(String sourceTable, String targetTable, String targetKeyColumn,
+    public Sync(Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
+                Long targetDatabaseId, String targetTable, String targetKeyColumn,
                 List<ColumnMapping> columnMappings) {
         checkName(targetTable);
         columnMappings.forEach(mapping -> checkName(mapping.targetColumn()));   // 기본 키 칸도 여기 들어 있다
 
-        // 불변식 2: 칸 매핑은 대상 기본 키를 반드시 채운다. 없으면 대상에서 고치고 지울 행을 찾을 수 없다
-        boolean fillsKey = columnMappings.stream()
-                .anyMatch(mapping -> mapping.targetColumn().equals(targetKeyColumn));
-        if (!fillsKey) {
-            throw new IllegalArgumentException("칸 매핑이 대상 기본 키 칸을 채우지 않는다: " + targetKeyColumn);
+        // 불변식 2: 원본 기본 키가 짝으로 가는 대상 칸이 대상 기본 키여야 한다
+        // apply 는 Debezium 메시지 key(원본 기본 키)의 이름을 짝으로 바꿔 대상에서 행을 찾는다 (table-pick.md 4장)
+        String keyGoesTo = columnMappings.stream()
+                .filter(mapping -> mapping.sourceColumn().equals(sourceKeyColumn))
+                .map(ColumnMapping::targetColumn)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "원본 기본 키 " + sourceKeyColumn + " 를 받는 대상 칸이 없다"));
+        if (!keyGoesTo.equals(targetKeyColumn)) {
+            throw new IllegalArgumentException("원본 기본 키 " + sourceKeyColumn + " 는 대상 기본 키 "
+                    + targetKeyColumn + " 로 가야 한다: 지금은 " + keyGoesTo);
         }
 
+        this.sourceDatabaseId = sourceDatabaseId;
         this.sourceTable = sourceTable;
+        this.sourceKeyColumn = sourceKeyColumn;
+        this.targetDatabaseId = targetDatabaseId;
         this.targetTable = targetTable;
         this.targetKeyColumn = targetKeyColumn;
         this.columnMappings = List.copyOf(columnMappings);
@@ -39,9 +52,11 @@ public class Sync {
     }
 
     // 저장소에서 다시 꺼낼 때 쓴다. 이미 있던 동기화라 id 와 상태를 그대로 받는다
-    public static Sync restore(Long id, String sourceTable, String targetTable, String targetKeyColumn,
+    public static Sync restore(Long id, Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
+                               Long targetDatabaseId, String targetTable, String targetKeyColumn,
                                List<ColumnMapping> columnMappings, SyncStatus status) {
-        Sync sync = new Sync(sourceTable, targetTable, targetKeyColumn, columnMappings);
+        Sync sync = new Sync(sourceDatabaseId, sourceTable, sourceKeyColumn,
+                targetDatabaseId, targetTable, targetKeyColumn, columnMappings);
         sync.id = id;
         sync.status = status;
         return sync;
@@ -87,10 +102,39 @@ public class Sync {
         status = to;
     }
 
-    public Long getId() { return id; }
-    public String getSourceTable() { return sourceTable; }
-    public String getTargetTable() { return targetTable; }
-    public String getTargetKeyColumn() { return targetKeyColumn; }
-    public List<ColumnMapping> getColumnMappings() { return columnMappings; }
-    public SyncStatus getStatus() { return status; }
+    public Long getId() {
+        return id;
+    }
+
+    public String getSourceTable() {
+        return sourceTable;
+    }
+
+    public String getTargetTable() {
+        return targetTable;
+    }
+
+    public String getTargetKeyColumn() {
+        return targetKeyColumn;
+    }
+
+    public List<ColumnMapping> getColumnMappings() {
+        return columnMappings;
+    }
+
+    public SyncStatus getStatus() {
+        return status;
+    }
+
+    public Long getSourceDatabaseId() {
+        return sourceDatabaseId;
+    }
+
+    public String getSourceKeyColumn() {
+        return sourceKeyColumn;
+    }
+
+    public Long getTargetDatabaseId() {
+        return targetDatabaseId;
+    }
 }
