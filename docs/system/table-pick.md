@@ -1,0 +1,60 @@
+# 표 고르기
+
+> 시스템 설계. 동기화를 만들 때 표와 칸을 입력하지 않고, 등록된 DB 에서 읽어 고른다.
+> 상태: T-1 (실제 값 보기) 끝 (2026-12-22).
+> 화면은 [동기화 화면](../ui/sync-screens.md) 4장, 표 목록은 [DB 등록](database.md) 13장.
+
+## 범위
+
+**이번에는 고르기만 한다.** 동기화에 고른 DB 의 id 도 함께 남기지만, 실제로 붙는 곳은 아직 설정 파일 하나다.
+
+| 쪽 | 실제로 붙는 곳 |
+|---|---|
+| 원본 | Connect 커넥터 ← `tablelink.source.hostname/port` |
+| 대상 | apply ← `tablelink.target.url` |
+
+| | 범위 | 감수하는 것 |
+|---|---|---|
+| **ㄱ** | **고르기만 한다. 붙는 쪽을 고른 DB 로 바꾸는 일은 다음 기능** | 그 전까지는 설정 파일과 같은 DB 를 골라야 실제로 흐른다 |
+| ㄴ | 커넥터 주소, `${file:...}` 비밀번호, apply 접속까지 한 번에 | 단계가 두 배쯤이고 Debezium 과 apply 를 함께 건드린다 |
+
+**ㄱ을 고른다.** 화면과 규칙(불변식)을 먼저 끝낸다. 붙는 쪽 바꾸기는 실험이 많아 따로 한다.
+
+## 단계
+
+| 단계 | 할 일 | 검증 | 상태 |
+|---|---|---|---|
+| T-1 | 대상 DB 를 등록하고 원본·대상 표 목록을 실제로 받아 본다 | 대상 `item` 의 칸과 기본 키가 나온다 | 끝 |
+| T-2 | 결정: 원본 기본 키 없는 표(불변식 1), 신호 표 빼기, 대상 기본 키 | 기본 키 없는 표를 만들어 재현 | |
+| T-3 | 화면 앞부분: 원본 DB → 표, 대상 DB → 표. sync 가 `DatabaseCatalog` 를 처음 부른다 | 원본 칸 수만큼 매핑 줄, `ModularityTests` | |
+| T-4 | 화면 뒷부분: 원본 칸마다 대상 칸 고르기, 만들기 | 만든 동기화로 product → item 이 흐른다 | |
+| T-5 | 입력 화면과 미리 보기 지우기, 문서 | `/preview/syncs/new` 404 | |
+
+형식 ⚠ (대상 칸이 더 짧음 등)는 막는 규칙이 아니라 알리기라 이번에는 뺀다.
+
+## 1. 실제 값 (T-1)
+
+대상 `분석 대상` 을 등록했다 (id 6, `localhost:35432/target`). 대상에는 Connect 가 붙지 않고 apply(앱)만 붙어서, `tablelink.target.url` 과 같은 주소로 넣었다. 연결 시험은 접속과 표만 보고 통과했다.
+
+| DB | 표 | 칸 | 기본 키 |
+|---|---|---|---|
+| 운영 원본 (id 3) | `public.memo` | id bigint, body text (빈 값 허용) | id |
+| | `public.product` | id bigint, name character varying, price integer | id |
+| | `public.tablelink_signal_15` | id, type, data | id |
+| 분석 대상 (id 6) | `public.item` | item_id bigint, title character varying, price_won integer | item_id |
+
+지금 있는 동기화 15 (손으로 입력해 만든 것) 와 견주면:
+
+| 동기화 15 에 저장된 것 | 표 목록에서 오는 것 |
+|---|---|
+| 원본 표 `public.product` | `public` + `product` |
+| 대상 표 **`item`** | `public` + `item` |
+| 대상 기본 키 `item_id` (운영자가 고름) | `primaryKey [item_id]` (DB 가 줌) |
+| 칸 짝 id→item_id, name→title, price→price_won | 원본 칸 3개, 대상 칸 3개 |
+
+T-2 에서 정할 것이 드러났다.
+
+- **대상 표 이름에 스키마를 붙이나.** 지금 apply 는 `item` 으로 쓴다. 고르면 `public.item` 이 온다.
+- **대상 기본 키를 고르지 않아도 된다.** DB 가 준다. 기본 키가 두 칸 이상인 표는 어떻게 하나.
+- **신호 표가 원본 목록에 나온다.** 앞에서 정한 대로 sync 가 뺀다.
+- **`character varying` 에 길이가 없다.** 형식 ⚠ 를 만들 때 길이(`character_maximum_length`)를 더 읽어야 한다. 이번 범위가 아니다.
