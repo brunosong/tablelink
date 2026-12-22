@@ -33,6 +33,6 @@ class SyncPickPreviewController {
                         "note", "대상이 더 짧다. 50자를 넘는 행은 거절된 변경이 된다"),
                 row("source", "price", "type", "integer", "sourceKey", false, "target", "price_won", "check", "OK", "note", ""),
                 row("source", "updated_at", "type", "timestamptz", "sourceKey", false, "target", "", "check", "SKIP", "note", "받지 않는다")));
-        return "syncs/pick";
+        return "syncs/pick-sample";
     }
 }

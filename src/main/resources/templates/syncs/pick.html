@@ -3,92 +3,106 @@
 <head th:replace="~{fragments/layout :: head('동기화 만들기')}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
-<div th:replace="~{fragments/layout :: sample}"></div>
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
     <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/syncs}">← 동기화</a>
-    <header class="mb-6 flex items-end justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight">동기화 만들기</h1>
-            <p class="mt-1 text-zinc-500">등록된 DB 에서 표를 고르고, 원본 칸마다 받을 대상 칸을 고른다.</p>
-        </div>
+    <header class="mb-6">
+        <h1 class="text-2xl font-bold tracking-tight">동기화 만들기 <span class="badge badge-yellow align-middle">만드는 중</span></h1>
+        <p class="mt-1 text-zinc-500">등록된 DB 에서 원본 표와 대상 표를 고른다. 칸 고르기와 만들기는 다음 단계에서 붙는다.</p>
     </header>
 
-    <form class="space-y-4">
-        <!-- 1. 표 고르기: 원본 → 대상 -->
-        <div class="grid grid-cols-[1fr_40px_1fr] items-center">
+    <!-- 고를 때마다 이 폼을 GET 으로 다시 보낸다. 고른 값이 주소에 남아 새로고침해도 그대로다 -->
+    <form method="get" th:action="@{/syncs/pick}" class="space-y-4">
+        <div class="grid grid-cols-[1fr_40px_1fr] items-start">
+
+            <!-- 원본 -->
             <section class="card card-body">
                 <span class="badge badge-blue">원본</span>
                 <label class="mt-4 flex flex-col gap-1.5">
                     <span class="label">DB</span>
-                    <select class="input"><option th:each="db : ${sources}" th:text="${db.name}">운영 원본</option></select>
+                    <select class="input" name="sourceDb" onchange="this.form.submit()">
+                        <option value="">고른다</option>
+                        <option th:each="db : ${choices.sourceDatabases}" th:value="${db.id}" th:text="${db.name}"
+                                th:selected="${db.id == sourceDb}">운영 원본</option>
+                    </select>
                 </label>
-                <label class="mt-4 flex flex-col gap-1.5">
+                <div class="mt-4">
                     <span class="label">표</span>
-                    <select class="input font-mono text-[13px]"><option th:each="t : ${sourceTables}" th:text="${t}">public.product</option></select>
-                    <span class="hint">칸 4개 · 기본 키 <code>id</code></span>
-                </label>
+                    <div th:replace="~{:: tables(${choices.sourceTables}, 'sourceTable', ${source}, ${sourceDb})}"></div>
+                </div>
             </section>
-            <div class="text-center text-xl text-zinc-400">→</div>
+
+            <div class="pt-16 text-center text-xl text-zinc-400">→</div>
+
+            <!-- 대상 -->
             <section class="card card-body">
                 <span class="badge badge-violet">대상</span>
                 <label class="mt-4 flex flex-col gap-1.5">
                     <span class="label">DB</span>
-                    <!-- 연결이 안 되는 DB 는 고를 수 없다 -->
-                    <select class="input">
-                        <option th:each="db : ${targets}" th:text="${db.ok} ? ${db.name} : ${db.name} + ' (연결 안 됨)'"
-                                th:disabled="${!db.ok}">분석 대상</option>
+                    <select class="input" name="targetDb" onchange="this.form.submit()">
+                        <option value="">고른다</option>
+                        <option th:each="db : ${choices.targetDatabases}" th:value="${db.id}" th:text="${db.name}"
+                                th:selected="${db.id == targetDb}">분석 대상</option>
                     </select>
                 </label>
-                <label class="mt-4 flex flex-col gap-1.5">
+                <div class="mt-4">
                     <span class="label">표</span>
-                    <select class="input font-mono text-[13px]"><option th:each="t : ${targetTables}" th:text="${t}">item</option></select>
-                    <span class="hint">칸 4개 · 기본 키 <code>item_id</code> · 이미 동기화가 있는 표는 목록에 없다</span>
-                </label>
+                    <div th:replace="~{:: tables(${choices.targetTables}, 'targetTable', ${target}, ${targetDb})}"></div>
+                </div>
             </section>
         </div>
 
-        <!-- 2. 칸 매핑: 원본 칸마다 한 줄. 이름이 같은 칸은 미리 짝지어 둔다 -->
-        <section class="card card-body">
-            <h2 class="card-title">칸 매핑</h2>
-            <p class="card-desc">원본 칸마다 받을 대상 칸을 고른다. 받지 않는 칸은 대상으로 가지 않는다.</p>
-            <table class="data-table mt-4">
-                <thead><tr><th class="!pl-0">원본 칸</th><th></th><th>대상 칸</th><th>형식</th></tr></thead>
-                <tbody>
-                <tr th:each="r : ${rows}">
-                    <td class="!pl-0">
-                        <code th:text="${r.source}" th:classappend="${r.check == 'SKIP'} ? 'text-zinc-400'">id</code>
-                        <span class="ml-1.5 text-xs text-zinc-500" th:text="${r.type}">integer</span>
-                        <span class="badge badge-gray ml-1.5 !px-2 text-[11px]" th:if="${r.sourceKey}">기본 키</span>
-                    </td>
-                    <td class="text-zinc-400">→</td>
-                    <td>
-                        <select class="input max-w-80 font-mono text-[13px]">
-                            <option value="" th:selected="${r.target == ''}">받지 않는다</option>
-                            <option th:each="c : ${targetColumns}" th:text="${c.name} + '  ·  ' + ${c.type} + (${c.key} ? '  ·  기본 키' : '')"
-                                    th:selected="${c.name == r.target}">item_id</option>
-                        </select>
-                    </td>
-                    <td th:switch="${r.check}" class="text-[13px]">
-                        <span th:case="'OK'" class="text-emerald-600">✓ 맞다</span>
-                        <span th:case="'WARN'" class="text-amber-600" th:text="'⚠ ' + ${r.note}">⚠</span>
-                        <span th:case="'SKIP'" class="text-zinc-500" th:text="${r.note}">받지 않는다</span>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-
-            <!-- 불변식 2: 칸 매핑은 대상 기본 키를 채운다. 화면이 먼저 보인다 -->
-            <ul class="mt-4 divide-y divide-zinc-100 border-t border-zinc-100">
-                <li class="flex items-center gap-3 py-3"><span class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">✓</span><span>대상 기본 키 <code>item_id</code> 를 <code>id</code> 가 채운다</span></li>
-                <li class="flex items-center gap-3 py-3"><span class="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">✓</span><span>대상의 <code>memo</code> 는 받는 칸이 없다. 비워 둘 수 있는 칸이다(NULL 허용)</span></li>
-            </ul>
-        </section>
-
-        <div class="flex justify-end gap-2">
-            <a class="btn btn-outline" th:href="@{/syncs}">취소</a>
-            <button type="button" class="btn btn-primary">만들기</button>
+        <!-- 고른 표의 칸. 다음 단계(T-4)에서 원본 칸마다 받을 대상 칸을 고르는 줄로 바뀐다 -->
+        <div class="grid grid-cols-[1fr_40px_1fr] items-start" th:if="${source != null or target != null}">
+            <div th:replace="~{:: columns(${source})}"></div>
+            <div></div>
+            <div th:replace="~{:: columns(${target})}"></div>
         </div>
     </form>
 </main>
+
+<!-- 한 DB 의 표 목록. 고를 수 없는 표는 꺼서 이유를 보인다 (docs/system/table-pick.md 6장) -->
+<div th:fragment="tables(list, field, picked, db)" class="mt-1.5">
+    <p th:if="${db == null}" class="text-[13px] text-zinc-500">DB 를 먼저 고른다.</p>
+    <!-- 이 DB 만 못 읽었다. 다른 쪽은 계속 고를 수 있다 -->
+    <div th:if="${db != null and list.error != null}" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
+        <div class="font-semibold">✕ 표 목록을 읽지 못했다</div>
+        <div class="mt-0.5 break-all" th:text="${list.error}">localhost:35432 에 대한 연결이 거부되었습니다</div>
+    </div>
+    <p th:if="${db != null and list.error == null and #lists.isEmpty(list.tables)}" class="text-[13px] text-zinc-500">표가 없다.</p>
+    <ul th:if="${db != null and list.error == null}" class="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+        <li th:each="c : ${list.tables}" th:with="key=${c.table.schema + '.' + c.table.name}">
+            <label class="flex items-start gap-3 px-3 py-2.5" th:classappend="${c.reason == null} ? 'cursor-pointer hover:bg-zinc-50' : 'opacity-60'">
+                <input type="radio" class="mt-1 size-4 accent-zinc-900" th:name="${field}" th:value="${key}"
+                       th:checked="${picked != null and picked.table == c.table}" th:disabled="${c.reason != null}"
+                       onchange="this.form.submit()">
+                <span class="min-w-0">
+                    <code class="font-mono text-[13px]" th:text="${key}">public.product</code>
+                    <span class="ml-1.5 text-xs text-zinc-500"
+                          th:text="'칸 ' + ${#lists.size(c.table.columns)} + '개' + (${#lists.isEmpty(c.table.primaryKey)} ? '' : ' · 기본 키 ' + ${#strings.listJoin(c.table.primaryKey, ', ')})">칸 3개 · 기본 키 id</span>
+                    <span th:if="${c.reason != null}" class="mt-0.5 block text-[13px] text-red-600" th:text="'✕ ' + ${c.reason}">✕ 기본 키가 없어 동기화할 수 없다</span>
+                </span>
+            </label>
+        </li>
+    </ul>
+</div>
+
+<!-- 고른 표 하나의 칸 -->
+<section th:fragment="columns(picked)" class="card card-body">
+    <p th:if="${picked == null}" class="text-[13px] text-zinc-500">표를 고르면 칸이 보인다.</p>
+    <th:block th:if="${picked != null}">
+        <h2 class="card-title"><code th:text="${picked.table.schema + '.' + picked.table.name}">public.product</code> 의 칸</h2>
+        <table class="data-table mt-3">
+            <thead><tr><th class="!pl-0">칸</th><th>형식</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="col : ${picked.table.columns}">
+                <td class="!pl-0"><code th:text="${col.name}">id</code>
+                    <span class="badge badge-gray ml-1.5 !px-2 text-[11px]" th:if="${#lists.contains(picked.table.primaryKey, col.name)}">기본 키</span></td>
+                <td class="text-zinc-500" th:text="${col.type}">bigint</td>
+                <td class="text-xs text-zinc-500" th:text="${col.nullable} ? '빈 값 허용' : ''"></td>
+            </tr>
+            </tbody>
+        </table>
+    </th:block>
+</section>
 </body>
 </html>
