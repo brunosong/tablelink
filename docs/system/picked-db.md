@@ -1,7 +1,7 @@
 # 고른 DB 에 붙기
 
 > 시스템 설계. 화면에서 고른 원본·대상 DB 에, 커넥터와 반영이 실제로 붙게 한다.
-> 상태: B-1 (실험), B-2 (결정), B-3 (반영), B-4a (앱이 원본에 붙기) 끝 (2026-12-23).
+> 상태: B-1 (실험), B-2 (결정), B-3 (반영), B-4a (앱이 원본에 붙기), B-4b (Connect 가 원본에 붙기) 끝 (2026-12-23).
 
 ## 1. 왜 하나
 
@@ -22,7 +22,7 @@
 | B-2 | 결정: 반영과 커넥터가 고른 DB 의 주소와 비밀번호를 어떻게 얻나 (모듈 경계) | | 끝 |
 | B-3 | 반영이 동기화의 대상 DB 에 붙는다 | B-1 을 다시 해서 고른 DB 에 들어간다 | 끝 |
 | B-4a | 앱이 원본에 붙는 일(신호 테이블, 슬롯 지우기, 다시 읽기)을 동기화의 원본 DB 연결로 | 지우기·시작에서 슬롯과 신호 테이블이 그대로 지워지고 만들어진다 | 끝 |
-| B-4b | 커넥터 설정의 주소와 비밀번호를 동기화의 원본 DB 로 (`${file:...}`) | 커넥터 설정에 등록된 값, 비밀번호는 평문이 아니다 | |
+| B-4b | 커넥터 설정의 주소와 비밀번호를 동기화의 원본 DB 로 (`${file:...}`) | 커넥터 설정에 등록된 값, 비밀번호는 평문이 아니다 | 끝 |
 | B-5 | `tablelink.source.*`, `tablelink.target.*` 를 지우고 문서 정리 | 그 설정 없이 흐름이 그대로다 | |
 
 실험부터 한다. 대상(B-3)을 원본(B-4)보다 먼저 한다. 대상은 앱 혼자 붙지만, 원본은 Connect 와 앱이 둘 다 붙고 비밀번호 파일까지 걸린다.
@@ -86,4 +86,26 @@ B-3 과 같은 모양이다. 유스케이스(`ControlSyncService`, `RereadSource
 |---|---|
 | 동기화 22 지우기 | 슬롯, publication, 신호 테이블 `tablelink_signal_22` 가 지워졌다 |
 | 같은 동기화를 23 으로 다시 만들어 시작 | 슬롯, publication, 신호 테이블 `tablelink_signal_23` 이 생겼다 |
+
+## 7. Connect 가 원본에 붙는 주소와 비밀번호 (B-4b)
+
+커넥터 설정의 주소는 설정 파일(`tablelink.source.*`)에서 읽었고, 비밀번호는 Connect 의 환경 변수(`${env:SOURCE_DB_PASSWORD}`)였다. 둘 다 동기화가 고른 원본 DB 의 것으로 바꿨다.
+
+- database 모듈이 공개 값 `DatabaseAddress`(host, port, dbname, username, passwordReference)를 `DatabaseConnections.address(id)` 로 준다. 비밀번호는 담지 않는다.
+- `passwordReference` 는 `${file:/secrets/db-3.properties:password}` 다. Connect 가 비밀 파일을 직접 읽는다. 파일 이름을 아는 곳은 `FileSecretStore` 하나다(`connectReference`).
+- 유스케이스(`ControlSyncService`)가 주소를 받아 `ChangeCapture.start` 에 넘긴다.
+
+동기화 23 을 지우고 24 로 다시 만들어 시작했다.
+
+```
+database.hostname = source-postgres
+database.port     = 15432
+database.dbname   = source
+database.user     = tablelink
+database.password = ${file:/secrets/db-3.properties:password}
+```
+
+커넥터는 `RUNNING` 이고, 원본 memo 를 고치니 `report.memo_report` 에 들어왔다. Connect 가 비밀 파일의 비밀번호로 원본에 붙은 것이다.
+
+동기화 20, 21 의 커넥터는 바꾸기 전에 만들어 아직 `${env:SOURCE_DB_PASSWORD}` 다. 커넥터 설정은 시작할 때만 정해진다.
 

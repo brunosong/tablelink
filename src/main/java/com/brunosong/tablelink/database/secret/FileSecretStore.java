@@ -40,6 +40,12 @@ class FileSecretStore implements SecretStore {
     }
 
     @Override
+    public String connectReference(Long databaseId) {
+        // compose 가 이 폴더를 Connect 의 /secrets 로 연결한다. FileConfigProvider 가 파일의 password 값을 읽는다
+        return "${file:/secrets/db-" + databaseId + ".properties:password}";
+    }
+
+    @Override
     public String password(Long databaseId) {
         Path file = dir.resolve("db-" + databaseId + ".properties");
         if (!Files.exists(file)) {

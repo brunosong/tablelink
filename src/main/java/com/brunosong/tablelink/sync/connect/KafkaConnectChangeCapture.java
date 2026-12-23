@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.sync.connect;
 
+import com.brunosong.tablelink.database.DatabaseAddress;
 import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
 import com.brunosong.tablelink.sync.domain.Sync;
 import com.brunosong.tablelink.sync.domain.TableRules;
@@ -22,25 +23,13 @@ import static java.util.Map.entry;
 class KafkaConnectChangeCapture implements ChangeCapture {
 
     private final RestClient connect;
-    private final String hostname;
-    private final String port;
-    private final String dbname;
-    private final String username;
 
-    KafkaConnectChangeCapture(@Value("${tablelink.connect.url}") String connectUrl,
-                              @Value("${tablelink.source.hostname}") String hostname,
-                              @Value("${tablelink.source.port}") String port,
-                              @Value("${tablelink.source.dbname}") String dbname,
-                              @Value("${tablelink.source.username}") String username) {
+    KafkaConnectChangeCapture(@Value("${tablelink.connect.url}") String connectUrl) {
         this.connect = RestClient.create(connectUrl);
-        this.hostname = hostname;
-        this.port = port;
-        this.dbname = dbname;
-        this.username = username;
     }
 
     @Override
-    public void start(Sync sync, DataSource sourceDb) {
+    public void start(Sync sync, DataSource sourceDb, DatabaseAddress address) {
         JdbcTemplate source = new JdbcTemplate(sourceDb);   // 신호 테이블을 만들려고 앱이 원본 DB 에 직접 붙는다. 연결은 유스케이스가 빌려 준다
         String name = connectorName(sync);
 
@@ -53,11 +42,11 @@ class KafkaConnectChangeCapture implements ChangeCapture {
         Map<String, String> config = Map.ofEntries(
                 entry("connector.class", "io.debezium.connector.postgresql.PostgresConnector"),
                 entry("plugin.name", "pgoutput"),
-                entry("database.hostname", hostname),
-                entry("database.port", port),
-                entry("database.dbname", dbname),
-                entry("database.user", username),
-                entry("database.password", "${env:SOURCE_DB_PASSWORD}"),   // 비밀번호는 Connect 가 자기 환경 변수에서 읽는다. 앱은 모른다
+                entry("database.hostname", address.host()),                  // 동기화가 고른 원본 DB 의 주소 (picked-db.md)
+                entry("database.port", String.valueOf(address.port())),
+                entry("database.dbname", address.dbname()),
+                entry("database.user", address.username()),
+                entry("database.password", address.passwordReference()),     // 비밀번호가 아니라 ${file:...}. Connect 가 비밀 파일에서 읽는다
                 entry("topic.prefix", name),                                // 커넥터 이름과 같다. 토픽은 tablelink_sync_19.public.memo (ADR 0003)
                 entry("table.include.list", sync.getSourceTable()),
                 entry("slot.name", name),

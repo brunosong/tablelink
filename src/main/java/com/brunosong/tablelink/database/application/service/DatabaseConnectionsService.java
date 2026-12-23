@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.database.application.service;
 
+import com.brunosong.tablelink.database.DatabaseAddress;
 import com.brunosong.tablelink.database.DatabaseConnections;
 import com.brunosong.tablelink.database.application.port.out.ConnectionFactory;
 import com.brunosong.tablelink.database.application.port.out.DatabaseRepository;
@@ -30,10 +31,19 @@ class DatabaseConnectionsService implements DatabaseConnections {
 
     @Override
     public DataSource dataSource(Long databaseId) {
-        return dataSources.computeIfAbsent(databaseId, id -> {
-            Database database = databaseRepository.findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException("등록된 DB 가 아니다: " + id));
-            return connectionFactory.create(database, secretStore.password(id));
-        });
+        return dataSources.computeIfAbsent(databaseId,
+                id -> connectionFactory.create(find(id), secretStore.password(id)));
+    }
+
+    @Override
+    public DatabaseAddress address(Long databaseId) {
+        Database database = find(databaseId);
+        return new DatabaseAddress(database.getHost(), database.getPort(), database.getDbname(),
+                database.getUsername(), secretStore.connectReference(databaseId));
+    }
+
+    private Database find(Long id) {
+        return databaseRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("등록된 DB 가 아니다: " + id));
     }
 }

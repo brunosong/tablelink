@@ -9,4 +9,6 @@ import javax.sql.DataSource;
 public interface DatabaseConnections {
 
     DataSource dataSource(Long databaseId);   // DB 마다 한 번 만들어 두고 다시 빌려준다
+
+    DatabaseAddress address(Long databaseId);   // Kafka Connect 가 붙을 주소. 비밀번호 대신 비밀 파일을 가리키는 글자를 준다
 }

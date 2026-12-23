@@ -29,7 +29,8 @@ class ControlSyncService implements ControlSync {
     public void start(Long syncId) {
         Sync sync = find(syncId);
         sync.start();                // 규칙 먼저: DRAFT 가 아니면 여기서 막혀 커넥터를 만들지 않는다
-        changeCapture.start(sync, sourceOf(sync));   // 커넥터를 만든다. 실패하면 예외로 끝나 상태는 DRAFT 그대로다
+        changeCapture.start(sync, sourceOf(sync),
+                databaseConnections.address(sync.getSourceDatabaseId()));   // 커넥터를 만든다. 실패하면 예외로 끝나 상태는 DRAFT 그대로다
         syncRepository.save(sync);   // RUNNING 으로 남긴다
     }
 

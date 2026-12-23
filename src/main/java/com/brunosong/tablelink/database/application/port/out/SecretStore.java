@@ -11,4 +11,7 @@ public interface SecretStore {
 
     // 없으면 SecretNotFoundException. 빈 값으로 붙어 보면 "비밀번호가 틀렸다"로 보여 진짜 원인을 가린다
     String password(Long databaseId);
+
+    // Kafka Connect 가 같은 비밀번호를 스스로 읽게 하는 글자. 커넥터 설정에 비밀번호 대신 넣는다
+    String connectReference(Long databaseId);
 }

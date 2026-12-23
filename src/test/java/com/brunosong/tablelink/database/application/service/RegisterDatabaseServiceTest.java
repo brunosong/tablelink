@@ -80,5 +80,10 @@ class RegisterDatabaseServiceTest {
         public String password(Long databaseId) {
             return null;   // 이 테스트에서는 쓰지 않는다
         }
+
+        @Override
+        public String connectReference(Long databaseId) {
+            return null;   // 이 테스트에서는 쓰지 않는다
+        }
     }
 }
