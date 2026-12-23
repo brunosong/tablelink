@@ -55,6 +55,7 @@
                 <td><th:block th:replace="~{fragments/layout :: status(${sync.status.name()})}"></th:block></td>
                 <!-- 지금 상태에서 되는 버튼만 (Sync.start, pause, resume, checkDeletable). 되는지는 서버가 다시 정한다 -->
                 <td class="text-right whitespace-nowrap">
+                    <a class="btn btn-sm btn-outline" th:href="@{/syncs/{id}(id=${sync.id})}">상세 →</a>
                     <form class="inline" th:if="${sync.status.name() == 'DRAFT'}" th:action="@{/syncs/{id}/start(id=${sync.id})}" method="post">
                         <button class="btn btn-sm btn-primary">▶ 시작</button>
                     </form>
