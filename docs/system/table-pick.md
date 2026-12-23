@@ -40,7 +40,7 @@
 | T-4d-2 | 만들기 유스케이스: DB id 로 테이블을 다시 읽고 검사 | API 로 잘못된 요청 400, 맞는 요청 201 | 끝 |
 | T-4e-1 | 화면: 두 테이블을 고르면 원본 컬럼마다 받을 대상 컬럼을 고르는 줄 | product → item 에 줄 3개, id 에 item_id 가 골라져 있다 | 끝 |
 | T-4e-2 | 화면: 만들기 버튼. 실패하면 같은 화면에 이유 | 잘못된 매핑은 이유, 맞으면 목록으로 | 끝 |
-| T-4e-3 | 화면으로 만들고 시작해 변경이 흐르는지 | memo → memo_copy 가 흐른다 | |
+| T-4e-3 | 화면으로 만들고 시작해 변경이 흐르는지 | memo → memo_copy 가 흐른다 | 막힘 → [ADR 0003](../adr/0003-name-per-sync.md) |
 | T-5 | 미리 보기 지우기, `/syncs/pick` 을 `/syncs/new` 로, 문서 | `/preview/syncs/new` 404 | |
 
 형식 ⚠ (대상 컬럼이 더 짧음 등)는 막는 규칙이 아니라 알리기라 이번에는 뺀다.
@@ -396,4 +396,16 @@ targetColumn = [item_id, title, ""]     같은 자리끼리 짝짓고, 빈 값("
 | `price → price_won` 까지 고름 | 목록으로 가서 "동기화 18 — 만들었다". 저장된 키는 `id`, `item_id` |
 
 동기화 18 은 T-4b 에서 지운 `product → item` 을 화면으로 다시 만든 것이라 남겼다.
+
+## 18. 두 동기화를 함께 돌리니 (T-4e-3)
+
+화면으로 `memo → memo_copy`(동기화 19)를 만들고, 18(`product → item`)과 함께 시작했다. 사용자는 "memo 는 들어올 것 같다", "거절된 변경은 모르겠다" 고 짐작했다.
+
+| 본 것 | 결과 |
+|---|---|
+| 원본 memo 를 고치고 넣음 | 토픽 `tablelink.public.memo` 에 3개(초기 복사 `r` 1, `u`, `c`). **`memo_copy` 는 비어 있다.** apply 가 `tablelink.public.product` 만 듣는다 |
+| 원본 product 를 고침 | 토픽에 오지 않았다. 커넥터 18 이 19 와 같은 `topic.prefix` 라 메트릭 이름이 겹쳐 시작하다 멈췄다. API 는 `RUNNING`, 슬롯은 `active = f` |
+| product 의 거절된 변경 32 | `LEFT` 그대로다. 시작해도 예전 거절된 변경을 다시 넣지 않는다. 이유도 "동기화 없음"이 아니라 예전 실험의 check 제약(`item_price_positive`)이었다 |
+
+동기화를 하나씩만 돌려서 드러나지 않던 문제다. 동기화마다 이름을 따로 주기로 했다([ADR 0003](../adr/0003-name-per-sync.md)). 바꾼 뒤 같은 실험을 다시 한다.
 

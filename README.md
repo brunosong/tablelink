@@ -49,6 +49,7 @@ flowchart LR
 - [용어집](docs/domain/glossary.md)
 - [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
 - [ADR 0002](docs/adr/0002-hexagonal-inside-modules.md): 모듈 안도 헥사고날로 나누고, 그 경계를 테스트가 지킨다
+- [ADR 0003](docs/adr/0003-name-per-sync.md): 동기화마다 이름을 따로 주고, apply 는 토픽 이름으로 동기화를 찾는다
 - [ROADMAP](docs/ROADMAP.md)
 
 ## 로컬에서 돌려 보기
