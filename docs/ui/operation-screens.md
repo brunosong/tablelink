@@ -33,7 +33,7 @@ flowchart LR
 > | S-2 | 커넥터 상태, 슬롯이 쓰이는지, 붙잡은 WAL | Kafka Connect, 원본 DB | 끝 |
 > | S-3a | 화면을 `operation` 모듈로 옮기기 ([모듈 지도](../system/module-map.md)) | | 끝 |
 > | S-3b | 밀린 변경 수 | Kafka (apply 의 그룹) | 끝 |
-> | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | S-4a 결정, S-4b 고르기 끝 |
+> | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | 끝 |
 > | S-5 | 미리 보기 지우기, 문서 | | |
 >
 > 지연, 반영한 수, 기록은 지금 어디에도 저장하지 않아 뺐다. 만들려면 저장부터 해야 한다.
@@ -95,6 +95,16 @@ flowchart LR
 > 끝의 `.` 이 없으면 동기화 2 가 20, 21 … 의 거절을 가져간다. 접두사는 `.` 까지 붙인다.
 >
 > S-4b 확인. 나가는 포트 `RejectedChangeRepository.findBySync(syncId)` 는 동기화 번호만 받고, 토픽 이름 규칙은 어댑터(`JpaRejectedChangeRepository`)만 안다. Spring Data 의 `findByTopicStartingWith` 를 써서 SQL 은 `topic like ? escape '\'` 이고 값은 `tablelink\_sync\_20.%` 다. `LIKE` 에서 `_` 는 "아무 글자 하나"인데 Spring Data 가 이스케이프해 준다. `/syncs/20` 은 1줄(33번), `/syncs/24` 는 0줄.
+>
+> S-4c 확인. 카드는 **남음 수만** 센다. 다시 넣은 것은 이미 처리해서, 운영자가 볼 숫자는 "아직 처리할 것"이다. 아래 목록은 상태와 상관없이 최근 5줄이다. 세는 규칙은 템플릿이 아니라 `SyncOverview.leftRejectedCount()` 에 둔다.
+>
+> | | 카드 | 최근 목록 |
+> |---|---|---|
+> | `/syncs/24` | 0 | "대상이 모든 변경을 받았다" |
+> | `/syncs/20` | 1 | 33 고치기 id = 3, 남음 |
+> | 원인(원본 −1)을 두고 33번을 다시 넣은 뒤 | **1** | 34 처음 읽기 id = 3 남음, 33 다시 넣음 |
+>
+> 다시 넣어도 원인이 그대로면 새 거절(34)이 생기고 카드 수는 줄지 않는다. 감수한 것: "모두 보기"는 이 동기화만이 아니라 전체 거절 목록(`/rejected-changes`)으로 간다.
 >
 > 아래는 샘플로 미리 보기(`/preview/syncs/{id}`)를 그릴 때 정한 모양이다.
 

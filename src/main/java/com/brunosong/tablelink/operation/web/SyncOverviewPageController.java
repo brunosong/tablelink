@@ -20,6 +20,8 @@ class SyncOverviewPageController {
         SyncOverview overview = findSyncOverview.find(id);
         model.addAttribute("detail", overview.sync());
         model.addAttribute("backlog", overview.backlog());
+        model.addAttribute("leftRejectedCount", overview.leftRejectedCount());
+        model.addAttribute("recentRejected", overview.recentRejected());
         return "syncs/detail";
     }
 }

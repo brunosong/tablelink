@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head('동기화 ' + ${detail.id})}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
-<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). operation 모듈이 sync 의 것(머리, 매핑, 변경 잡기)을 모아 보인다. apply 의 밀린 변경도 보인다. 거절은 다음 단계에서 붙는다 -->
+<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). operation 모듈이 sync 의 것(머리, 매핑, 변경 잡기)을 모아 보인다. apply 의 밀린 변경과 operation 이 남긴 이 동기화의 거절된 변경도 보인다 -->
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20" th:with="sync=${detail}">
     <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/syncs}">← 동기화</a>
     <header class="mb-6">
@@ -30,6 +30,12 @@
             </th:block>
             <div th:if="${backlog.failure != null}" class="alert alert-error mt-2" th:text="'✕ 읽지 못했다 — ' + ${backlog.failure}">✕ 읽지 못했다</div>
         </div>
+        <!-- 거절된 변경: 이 동기화의 것 중 아직 처리하지 않은(남음) 수. 다시 넣은 것은 세지 않는다 -->
+        <a class="card p-5 transition-colors hover:border-zinc-400" th:href="@{/rejected-changes}">
+            <div class="text-[13px] font-medium text-zinc-500">거절된 변경</div>
+            <div class="mt-1.5 mb-1 text-3xl font-bold tracking-tight" th:classappend="${leftRejectedCount > 0} ? 'text-amber-600'" th:text="${leftRejectedCount}">0</div>
+            <div class="text-xs text-zinc-500">대상이 받지 않아 남은 행 · 모두 보기 →</div>
+        </a>
     </div>
 
     <div class="grid grid-cols-2 items-start gap-4">
@@ -74,6 +80,34 @@
         </dl>
     </section>
     </div>
+
+    <!-- 최근 거절된 변경: 상태와 상관없이 최근 5줄. 줄을 누르면 거절된 변경 하나로 간다 -->
+    <section class="card card-body mt-4">
+        <div class="mb-3 flex items-start justify-between">
+            <div>
+                <h2 class="card-title">최근 거절된 변경</h2>
+                <p class="card-desc">한 행이 거절돼도 동기화는 멈추지 않는다.</p>
+            </div>
+            <a class="btn btn-sm btn-outline" th:href="@{/rejected-changes}">모두 보기</a>
+        </div>
+        <p th:if="${recentRejected.isEmpty()}" class="text-[13px] text-zinc-500">대상이 모든 변경을 받았다.</p>
+        <table class="data-table" th:unless="${recentRejected.isEmpty()}">
+            <thead><tr><th class="w-14 !pl-0">#</th><th>언제</th><th>변경</th><th>원본 키</th><th>이유</th><th>상태</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${recentRejected}" class="cursor-pointer"
+                th:onclick="|location.href='@{/rejected-changes/{id}(id=${r.id})}'|">
+                <td class="!pl-0 font-medium text-zinc-400" th:text="${r.id}">33</td>
+                <td class="whitespace-nowrap tabular-nums" th:text="${#temporals.format(r.rejectedAt, 'MM-dd HH:mm:ss', 'Asia/Seoul')}">12-23 20:41:00</td>
+                <td><th:block th:replace="~{fragments/layout :: op(${r.op})}"></th:block></td>
+                <td><th:block th:replace="~{fragments/layout :: rowKey(${r.rowKey})}"></th:block></td>
+                <td class="max-w-sm">
+                    <div class="truncate font-mono text-[12px] text-zinc-600" th:text="${r.reason}" th:title="${r.reason}">ERROR: new row …</div>
+                </td>
+                <td><th:block th:replace="~{fragments/layout :: rejectedStatus(${r.status.name()})}"></th:block></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
 </main>
 </body>
 </html>
