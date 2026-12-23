@@ -10,4 +10,6 @@ import java.util.Optional;
 public interface SyncMappings {
 
     Optional<SyncMapping> findBySourceTable(String sourceTable);
+
+    Optional<SyncMapping> findById(Long syncId);           // 반영: 토픽 이름의 동기화 id 로 찾는다 (ADR 0003)
 }

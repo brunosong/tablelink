@@ -7,5 +7,5 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 @PrimaryPort
 public interface ApplyChange {
 
-    void apply(String sourceTable, Change change);   // 어느 원본 테이블의 변경인지 알아야 컬럼 매핑을 찾는다
+    void apply(Long syncId, String sourceTable, Change change);   // 어느 동기화의 변경인지는 토픽이, 어느 테이블인지는 메시지가 알려 준다
 }

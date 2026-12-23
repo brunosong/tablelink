@@ -20,6 +20,8 @@ spring:
     consumer:
       group-id: tablelink-apply     # 반영이 어디까지 읽었는지 kafka 가 이 이름으로 기억한다.
       auto-offset-reset: earliest   # 이 그룹이 처음 읽을 때는 토픽 맨 앞부터 읽는다.
+      properties:
+        metadata.max.age.ms: 10000   # 패턴에 맞는 새 토픽을 10초마다 찾는다. 기본 5분이면 새 동기화의 첫 변경이 늦다 (ADR 0003)
 
   modulith:
     events:

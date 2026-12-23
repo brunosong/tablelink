@@ -9,11 +9,17 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 // Debezium 메시지를 변경 하나(Change)로 바꿔 유스케이스에 넘긴다. Debezium 모양은 DebeziumMessage 로 풀어 여기서 끝난다
 @Component
 class ChangeListener {
 
     private static final Logger log = LoggerFactory.getLogger(ChangeListener.class);
+
+    // 동기화마다 토픽이 따로 있다: tablelink_sync_{id}.{스키마}.{테이블} (ADR 0003). 이름의 앞부분이 동기화 id 다
+    private static final Pattern SYNC_TOPIC = Pattern.compile("tablelink_sync_(\\d+)\\..+");
 
     private final JsonMapper jsonMapper;
     private final ApplyChange applyChange;
@@ -23,7 +29,8 @@ class ChangeListener {
         this.applyChange = applyChange;
     }
 
-    @KafkaListener(topics = "tablelink.public.product")
+    // 패턴에 맞는 토픽을 모두 듣는다. 동기화를 새로 시작해 생긴 토픽도 앱을 다시 켜지 않고 찾는다
+    @KafkaListener(topicPattern = "tablelink_sync_\\d+\\..+")
     void onMessage(ConsumerRecord<String, String> record) {
 
         // 지운 뒤 디비지움이 값이 null 인 메시지(tombstone)를 하나 더 보낸다. 반영할 것이 없다
@@ -32,14 +39,20 @@ class ChangeListener {
             return;
         }
 
+        Long syncId = syncIdOf(record.topic());
         DebeziumMessage message = DebeziumMessage.parse(jsonMapper, record.key(), record.value());
-        log.info("op={} key={}", message.op(), message.key());
+        log.info("sync={} op={} key={}", syncId, message.op(), message.key());
 
-        // r(처음 읽기), c(넣기), u(고치기)는 모두 "대상에 이 행이 있게 하라"다
         switch (message.op()) {
-            case "r", "c", "u" -> applyChange.apply(message.sourceTable(), Change.upsert(message.key(), message.after()));
-            case "d" -> applyChange.apply(message.sourceTable(), Change.delete(message.key()));
+            case "r", "c", "u" -> applyChange.apply(syncId, message.sourceTable(), Change.upsert(message.key(), message.after()));
+            case "d" -> applyChange.apply(syncId, message.sourceTable(), Change.delete(message.key()));
             default -> log.info("아직 처리하지 않는 op={}", message.op());   // t(TRUNCATE) 등
         }
+    }
+
+    private static Long syncIdOf(String topic) {
+        Matcher matcher = SYNC_TOPIC.matcher(topic);
+        matcher.matches();   // 듣는 패턴과 같은 모양이라 늘 맞는다
+        return Long.valueOf(matcher.group(1));
     }
 }

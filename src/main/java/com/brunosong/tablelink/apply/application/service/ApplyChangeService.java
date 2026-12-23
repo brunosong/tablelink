@@ -7,10 +7,12 @@ import com.brunosong.tablelink.apply.domain.Change;
 import com.brunosong.tablelink.apply.domain.NoSyncException;
 import com.brunosong.tablelink.sync.SyncMapping;
 import com.brunosong.tablelink.sync.SyncMappings;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
+@Slf4j
 @Service
 class ApplyChangeService implements ApplyChange, DeleteFromTarget {
 
@@ -23,22 +25,34 @@ class ApplyChangeService implements ApplyChange, DeleteFromTarget {
     }
 
     @Override
-    public void apply(String sourceTable, Change change) {
-        // 저장된 동기화에서 컬럼 매핑을 찾는다. 없으면 반영할 곳을 모르니 거절로 남긴다
+    public void apply(Long syncId, String sourceTable, Change change) {
+        // 토픽 이름의 동기화를 찾는다. 없으면 반영할 곳을 모르니 거절로 남긴다 (동기화를 지웠는데 남은 메시지)
+        SyncMapping mapping = syncMappings.findById(syncId)
+                .orElseThrow(() -> new NoSyncException(syncId));
+
+        // 같은 커넥터가 신호 테이블의 변경도 보낸다. 이 동기화의 원본 테이블이 아니면 반영하지 않는다 (ADR 0003)
+        if (!mapping.sourceTable().equals(sourceTable)) {
+            log.info("동기화 {} 의 원본 테이블이 아니라 건너 뜀 table={}", syncId, sourceTable);
+            return;
+        }
+        write(mapping, change);
+    }
+
+    @Override
+    public void delete(String sourceTable, Map<String, Long> key) {
+        // 다시 넣기: 거절된 변경에는 동기화 id 가 없어 원본 테이블 이름으로 찾는다. 쓰는 길은 반영과 같다
         SyncMapping mapping = syncMappings.findBySourceTable(sourceTable)
                 .orElseThrow(() -> new NoSyncException(sourceTable));
+        write(mapping, Change.delete(Map.<String, Object>copyOf(key)));
+    }
 
+    // 컬럼 매핑대로 이름을 바꿔 대상에 쓴다
+    private void write(SyncMapping mapping, Change change) {
         Change mapped = change.mappedBy(mapping.columnMappings());
 
         switch (mapped.kind()) {
             case UPSERT -> targetTable.upsert(mapping.targetTable(), mapped.key(), mapped.row());
             case DELETE -> targetTable.delete(mapping.targetTable(), mapped.key());
         }
-    }
-
-    @Override
-    public void delete(String sourceTable, Map<String, Long> key) {
-        // Kafka 의 d 메시지를 반영할 때와 같은 길로 간다: 컬럼 매핑 찾기 → 키 이름 바꾸기 → 대상에서 지우기
-        apply(sourceTable, Change.delete(Map.<String, Object>copyOf(key)));
     }
 }
