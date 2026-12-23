@@ -43,7 +43,7 @@
             </thead>
             <tbody>
             <tr th:each="sync : ${syncs}">
-                <td class="font-medium text-zinc-400" th:text="${sync.id}">9</td>
+                <td class="font-medium"><a class="text-zinc-500 hover:text-zinc-900 hover:underline" th:href="@{/syncs/{id}(id=${sync.id})}" th:text="${sync.id}">9</a></td>
                 <td>
                     <div class="flex items-center gap-2">
                         <code class="chip" th:text="${sync.sourceTable}">public.product</code>
@@ -51,7 +51,7 @@
                         <code class="chip" th:text="${sync.targetTable}">item</code>
                     </div>
                 </td>
-                <td class="text-zinc-500" th:text="${#lists.size(sync.columnMappings)} + '개 짝'">3개 짝</td>
+                <td class="text-zinc-500" th:text="${#lists.size(sync.columnMappings)} + '개 매핑'">3개 매핑</td>
                 <td><th:block th:replace="~{fragments/layout :: status(${sync.status.name()})}"></th:block></td>
                 <!-- 지금 상태에서 되는 버튼만 (Sync.start, pause, resume, checkDeletable). 되는지는 서버가 다시 정한다 -->
                 <td class="text-right whitespace-nowrap">

@@ -115,6 +115,13 @@ class SyncPageController {
         return run(() -> controlSync.delete(id), "동기화 " + id + " — 지웠다", redirect);
     }
 
+    // 동기화 하나 (docs/ui/operation-screens.md 1장)
+    @GetMapping("/syncs/{id}")
+    String detail(@PathVariable Long id, Model model) {
+        model.addAttribute("detail", findSyncs.find(id));
+        return "syncs/detail";
+    }
+
     // 성공이든 실패든 목록으로 돌아가 맨 위에 한 줄을 보인다. 실패 이유는 도메인이 준 말 그대로다
     private String run(Runnable action, String done, RedirectAttributes redirect) {
         try {

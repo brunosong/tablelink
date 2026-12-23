@@ -10,4 +10,7 @@ import java.util.List;
 public interface FindSyncs {
 
     List<Sync> findAll();   // id 순
+
+    SyncDetail find(Long syncId);   // 없으면 IllegalArgumentException
+
 }
