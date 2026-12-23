@@ -21,4 +21,6 @@ public interface ChangeCapture {
     void remove(Sync sync, DataSource source);   // 변경 잡기를 정리한다 (커넥터, 슬롯, publication, 신호 테이블). 다시 이어 읽을 수 없다
 
     boolean reread(Sync sync, DataSource source, Map<String, Long> key);   // 원본에 그 행이 있으면 다시 읽어 보내고 true, 없으면 false
+
+    CaptureStatus status(Sync sync, DataSource source);   // 시작한 동기화만. 커넥터와 원본 슬롯의 지금 상태
 }

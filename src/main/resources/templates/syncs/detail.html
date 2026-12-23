@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head('동기화 ' + ${detail.sync.id})}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
-<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). S-1: 앱 DB 에 있는 것만 보인다. 변경 잡기, 밀린 변경, 거절은 다음 단계에서 붙는다 -->
+<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). S-2 까지: 앱 DB 의 것과 변경 잡기(커넥터, 슬롯). 밀린 변경, 거절은 다음 단계에서 붙는다 -->
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20" th:with="sync=${detail.sync}">
     <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/syncs}">← 동기화</a>
     <header class="mb-6">
@@ -20,7 +20,8 @@
         </div>
     </header>
 
-    <section class="card card-body max-w-xl">
+    <div class="grid grid-cols-2 items-start gap-4">
+    <section class="card card-body">
         <h2 class="card-title">컬럼 매핑</h2>
         <p class="card-desc">시작한 뒤에는 고칠 수 없다.</p>
         <table class="data-table mt-3">
@@ -40,6 +41,27 @@
             </tbody>
         </table>
     </section>
+
+    <!-- 변경 잡기: Debezium 커넥터와 원본 슬롯 (docs/system/sync-lifecycle.md). 멈춰도 슬롯은 남아 WAL 을 붙잡는다 -->
+    <section class="card card-body" th:with="c=${detail.captureStatus}">
+        <h2 class="card-title">변경 잡기</h2>
+        <p class="card-desc">원본에서 변경을 읽어 Kafka 로 보내는 쪽.</p>
+        <p th:if="${c == null}" class="mt-4 text-[13px] text-zinc-500">아직 시작하지 않아 커넥터와 슬롯이 없다.</p>
+        <div th:if="${c != null and c.failure != null}" class="alert alert-error mt-4" th:text="'✕ 읽지 못했다 — ' + ${c.failure}">✕ 읽지 못했다</div>
+        <dl th:if="${c != null and c.failure == null}" class="mt-4 grid grid-cols-[96px_1fr] items-center gap-x-4 gap-y-3">
+            <dt class="text-[13px] text-zinc-500">커넥터</dt>
+            <dd class="flex items-center gap-2"><code th:text="'tablelink_sync_' + ${sync.id}">tablelink_sync_20</code>
+                <span class="badge" th:classappend="${c.connectorState == 'RUNNING'} ? 'badge-green' : 'badge-yellow'"><span class="dot"></span><th:block th:text="${c.connectorState}">RUNNING</th:block></span></dd>
+            <dt class="text-[13px] text-zinc-500">task</dt>
+            <dd><span class="badge" th:classappend="${c.taskState == 'RUNNING'} ? 'badge-green' : 'badge-yellow'"><span class="dot"></span><th:block th:text="${c.taskState}">RUNNING</th:block></span></dd>
+            <dt class="text-[13px] text-zinc-500">원본 슬롯</dt>
+            <dd><code th:text="'tablelink_sync_' + ${sync.id}">tablelink_sync_20</code>
+                <span class="text-zinc-500" th:text="${c.slotActive} ? '쓰이는 중' : '쉬는 중 (변경은 슬롯에 쌓인다)'">쓰이는 중</span></dd>
+            <dt class="text-[13px] text-zinc-500">붙잡은 WAL</dt>
+            <dd><span th:text="${c.walHeld}">5.4 kB</span> <span class="text-zinc-500">· 커지면 원본 디스크가 찬다</span></dd>
+        </dl>
+    </section>
+    </div>
 </main>
 </body>
 </html>

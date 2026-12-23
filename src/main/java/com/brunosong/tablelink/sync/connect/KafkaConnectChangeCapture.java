@@ -1,14 +1,19 @@
 package com.brunosong.tablelink.sync.connect;
 
 import com.brunosong.tablelink.database.DatabaseAddress;
+import com.brunosong.tablelink.sync.application.port.out.CaptureStatus;
 import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
 import com.brunosong.tablelink.sync.domain.Sync;
 import com.brunosong.tablelink.sync.domain.TableRules;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import tools.jackson.databind.JsonNode;
 
 import javax.sql.DataSource;
 import java.util.Map;
@@ -20,6 +25,7 @@ import static java.util.Map.entry;
 // 나가는 포트 ChangeCapture 를 Kafka Connect + Debezium 으로 구현한다
 // 동기화마다 커넥터 하나. 커넥터·슬롯·publication 이름을 같게 둔다 (예: tablelink_sync_8). 신호 테이블은 tablelink_signal_8
 @Component
+@Slf4j
 class KafkaConnectChangeCapture implements ChangeCapture {
 
     private final RestClient connect;
@@ -128,6 +134,36 @@ class KafkaConnectChangeCapture implements ChangeCapture {
         source.update("INSERT INTO " + signalTableName(sync) + " (id, type, data) VALUES (?, 'execute-snapshot', ?)",
                 UUID.randomUUID().toString(), data);
         return true;
+    }
+
+    @Override
+    public CaptureStatus status(Sync sync, DataSource sourceDb) {
+        String name = connectorName(sync);
+
+        // GET /connectors/{name}/status : {"connector":{"state":"RUNNING"}, "tasks":[{"state":"RUNNING"}]}
+        JsonNode status;
+        try {
+            status = connect.get().uri("/connectors/{name}/status", name).retrieve().body(JsonNode.class);
+        } catch (RestClientException e) {   // Connect 가 꺼졌거나, 커넥터가 없다(404)
+            log.warn("커넥터 상태를 읽지 못했다: {}", name, e);
+            return CaptureStatus.unreadable("Kafka Connect 에서 커넥터 상태를 읽지 못했다");
+        }
+        JsonNode tasks = status.get("tasks");
+        String taskState = tasks.isEmpty() ? "없음" : tasks.get(0).get("state").asString();
+
+        // 슬롯이 쓰이는 중인가, 이 슬롯 때문에 원본이 지우지 못하고 붙잡은 WAL 크기
+        Map<String, Object> slot;
+        try {
+            slot = new JdbcTemplate(sourceDb).queryForMap("""
+                    SELECT active, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS held
+                    FROM pg_replication_slots WHERE slot_name = ?""", name);
+        } catch (DataAccessException e) {   // 원본이 꺼졌거나, 슬롯이 없다
+            log.warn("원본 슬롯을 읽지 못했다: {}", name, e);
+            return CaptureStatus.unreadable("원본 DB 에서 슬롯을 읽지 못했다");
+        }
+
+        return new CaptureStatus(status.get("connector").get("state").asString(), taskState,
+                (Boolean) slot.get("active"), (String) slot.get("held"));
     }
 
     // 슬롯을 쥔 연결이 끊길 때까지 0.5초마다 본다. 최대 10초
