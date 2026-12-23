@@ -45,7 +45,7 @@ flowchart LR
 - [Debezium 따라 하기](docs/system/debezium-walkthrough.md): WAL, 복제 슬롯, publication, 커넥터, 메시지 모양을 한 단계씩
 - [동기화 화면](docs/ui/sync-screens.md): 목록과 만들기, 상태마다 되는 버튼, 컬럼 매핑에서 기본 키 고르기
 - [등록된 DB 화면](docs/ui/database-screens.md): DB 목록과 등록, 원본은 wal_level·복제 권한까지 연결 시험 (미리 보기)
-- [운영 화면](docs/ui/operation-screens.md): 동기화 하나(지연, 밀린 변경, 커넥터·슬롯), 거절된 변경 (목록·하나 보기·다시 넣기·처리 상태는 진짜, 버리기는 미리 보기)
+- [운영 화면](docs/ui/operation-screens.md): 동기화 하나(컬럼 매핑, 커넥터·슬롯, 밀린 변경, 최근 거절, 진짜. 지연은 아직), 거절된 변경 (목록·하나 보기·다시 넣기·처리 상태는 진짜, 버리기는 미리 보기)
 - [용어집](docs/domain/glossary.md)
 - [ADR 0001](docs/adr/0001-modular-monolith-debezium.md): 앱 하나에 모듈로 나누고, 원본 변경은 Kafka Connect 위의 Debezium으로 잡는다
 - [ADR 0002](docs/adr/0002-hexagonal-inside-modules.md): 모듈 안도 헥사고날로 나누고, 그 경계를 테스트가 지킨다
@@ -133,7 +133,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | `POST /api/syncs/{id}/resume` | `PAUSED` → `RUNNING` | 멈춘 자리부터 다시 읽는다 |
 | `DELETE /api/syncs/{id}` | `DRAFT`, `PAUSED` 만 | 커넥터, 슬롯, publication, 신호 테이블, 동기화를 지운다 |
 
-할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 에서도 만들기와 시작·멈춤·지우기를 버튼으로 한다([동기화 화면](docs/ui/sync-screens.md)). 거절된 변경은 http://localhost:8085/rejected-changes 에서 보고, `POST /api/rejected-changes/{id}/retry` 로 원본의 지금 값으로 다시 넣는다([다시 넣기](docs/system/retry.md)). 등록하려는 DB 는 `POST /api/databases/test` 로 연결 시험을 하고 `POST /api/databases` 로 등록한다. 등록한 DB 의 테이블·컬럼·기본 키는 `GET /api/databases/{id}/tables` 로 본다(로컬 원본은 `source-postgres:15432`, [DB 등록](docs/system/database.md)). 등록된 DB 는 http://localhost:8085/databases 에서 보고 등록한다. 서버가 아직 없는 화면(테이블 고르기, 동기화 하나, 다시 넣기)은 http://localhost:8085/preview 에서 샘플 데이터로 본다. 서버를 만들면 `preview` 패키지를 지운다. 원본·대상·앱 DB 의 테이블, 복제 슬롯, 커넥터, 컨슈머 offset 은 http://localhost:8085/inspect (DB 보기, 로컬 개발 도구)에서 한 화면으로 본다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
+할 수 없는 상태면 409다. 화면 http://localhost:8085/syncs 에서도 만들기와 시작·멈춤·지우기를 버튼으로 한다([동기화 화면](docs/ui/sync-screens.md)). 거절된 변경은 http://localhost:8085/rejected-changes 에서 보고, `POST /api/rejected-changes/{id}/retry` 로 원본의 지금 값으로 다시 넣는다([다시 넣기](docs/system/retry.md)). 등록하려는 DB 는 `POST /api/databases/test` 로 연결 시험을 하고 `POST /api/databases` 로 등록한다. 등록한 DB 의 테이블·컬럼·기본 키는 `GET /api/databases/{id}/tables` 로 본다(로컬 원본은 `source-postgres:15432`, [DB 등록](docs/system/database.md)). 등록된 DB 는 http://localhost:8085/databases 에서 보고 등록한다. 동기화 하나는 http://localhost:8085/syncs/{id} 에서 컬럼 매핑, 커넥터·슬롯, 밀린 변경, 이 동기화의 거절을 본다([운영 화면](docs/ui/operation-screens.md) 1장). 서버가 아직 없는 화면(버리기 제안)은 http://localhost:8085/preview 에서 샘플 데이터로 본다. 서버를 만들면 `preview` 패키지를 지운다. 원본·대상·앱 DB 의 테이블, 복제 슬롯, 커넥터, 컨슈머 offset 은 http://localhost:8085/inspect (DB 보기, 로컬 개발 도구)에서 한 화면으로 본다. 자세한 것은 [시작·멈춤·지우기](docs/system/sync-lifecycle.md).
 
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 

@@ -18,7 +18,7 @@ flowchart LR
     MENU["위쪽 막대"]
     LIST["동기화 목록<br/>/syncs"]
     PICK["동기화 만들기 (테이블 고르기)<br/>/syncs/new"]
-    ONE["동기화 하나<br/>/preview/syncs/{id}"]
+    ONE["동기화 하나<br/>/syncs/{id}"]
     DBS["등록된 DB<br/>/databases"]
     DBNEW["DB 등록<br/>/databases/new"]
     REJ["거절된 변경<br/>/preview/rejected-changes"]
@@ -31,13 +31,12 @@ flowchart LR
     MENU --> PREVIEW
     LIST -- "만들기" --> PICK
     PICK -- "만들면, 취소" --> LIST
-    LIST -. "줄을 누르면" .-> ONE
+    LIST -- "번호를 누르면" --> ONE
     ONE -- "거절 모두 보기" --> REJ
     REJ -- "줄을 누르면" --> REJONE
     DBS -- "DB 등록" --> DBNEW
     DBNEW -- "등록, 취소" --> DBS
     PREVIEW --> PICK
-    PREVIEW --> ONE
 ```
 
 실선은 지금 되는 이동이고, 점선은 서버를 만들면 이어질 이동이다.
@@ -47,7 +46,7 @@ flowchart LR
 | 동기화 목록 | `/syncs` | 모든 동기화와 상태를 본다. 줄마다 버튼 | 진짜 |
 | 동기화 만들기 (입력) | ~~`/syncs/new`~~ | 테이블 이름과 컬럼 매핑을 입력했다. 테이블 고르기로 바꾸며 지웠다 (2026-12-22) | 지움 |
 | 동기화 만들기 (테이블 고르기) | `/syncs/new` | 등록된 DB 에서 테이블과 컬럼 매핑을 고른다 (4장) | 진짜 (2026-12-23) |
-| 동기화 하나 | `/preview/syncs/{id}` | 지연, 밀린 변경, 커넥터·슬롯, 최근 거절 ([운영 화면](operation-screens.md)) | 샘플 |
+| 동기화 하나 | `/syncs/{id}` | 원본 → 대상, 컬럼 매핑, 커넥터·슬롯, 밀린 변경, 최근 거절 ([운영 화면](operation-screens.md)) | 진짜 (2026-12-23) |
 | 등록된 DB | `/preview/databases` | 원본·대상 DB 목록과 등록 ([등록된 DB 화면](database-screens.md)) | 샘플 |
 | 거절된 변경 | `/preview/rejected-changes` | 대상이 받지 않은 변경 ([운영 화면](operation-screens.md)) | 샘플 |
 | 화면 미리 보기 | `/preview` | 위 화면 전체 목록. 진짜인지 샘플인지 | - |
