@@ -4,12 +4,12 @@ import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
 import com.brunosong.tablelink.sync.domain.Sync;
 import com.brunosong.tablelink.sync.domain.TableRules;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import javax.sql.DataSource;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -26,27 +26,22 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     private final String port;
     private final String dbname;
     private final String username;
-    private final JdbcTemplate source;   // 신호 테이블을 만들고, 슬롯·publication·신호 테이블을 지우려고 앱이 원본 DB 에 직접 붙는다
 
     KafkaConnectChangeCapture(@Value("${tablelink.connect.url}") String connectUrl,
                               @Value("${tablelink.source.hostname}") String hostname,
                               @Value("${tablelink.source.port}") String port,
                               @Value("${tablelink.source.dbname}") String dbname,
-                              @Value("${tablelink.source.username}") String username,
-                              @Value("${tablelink.source.jdbc-url}") String jdbcUrl,
-                              @Value("${tablelink.source.password}") String password) {
+                              @Value("${tablelink.source.username}") String username) {
         this.connect = RestClient.create(connectUrl);
         this.hostname = hostname;
         this.port = port;
         this.dbname = dbname;
         this.username = username;
-        // 원본 DB 연결은 빈으로 만들지 않는다. 빈으로 만들면 앱 DB 자동 설정이 꺼진다 (JdbcTargetTable 과 같다)
-        this.source = new JdbcTemplate(DataSourceBuilder.create()
-                .url(jdbcUrl).username(username).password(password).build());
     }
 
     @Override
-    public void start(Sync sync) {
+    public void start(Sync sync, DataSource sourceDb) {
+        JdbcTemplate source = new JdbcTemplate(sourceDb);   // 신호 테이블을 만들려고 앱이 원본 DB 에 직접 붙는다. 연결은 유스케이스가 빌려 준다
         String name = connectorName(sync);
 
         // 신호 테이블을 커넥터보다 먼저 만든다. 커넥터가 켜질 때 publication 에 이 테이블을 넣기 때문이다
@@ -95,7 +90,8 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     }
 
     @Override
-    public void remove(Sync sync) {
+    public void remove(Sync sync, DataSource sourceDb) {
+        JdbcTemplate source = new JdbcTemplate(sourceDb);   // 슬롯·publication·신호 테이블을 지우려고 원본 DB 에 직접 붙는다
         String name = connectorName(sync);
 
         // 1. DELETE /connectors/{name} : 커넥터를 지운다. 슬롯과 publication 은 남는다 (S-2a 에서 봄)
@@ -108,7 +104,7 @@ class KafkaConnectChangeCapture implements ChangeCapture {
         // 2. 슬롯을 지운다. 남기면 아무도 안 읽는 WAL 을 원본 DB 가 계속 붙잡는다
         //    커넥터를 지워도 task 가 원본 DB 연결을 끊는 건 조금 뒤라, 슬롯이 놓일 때까지 기다린다
         //    있을 때만 지운다. 다시 지우기를 눌러도 에러가 나지 않게
-        waitUntilSlotReleased(name);
+        waitUntilSlotReleased(source, name);
         source.query("SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots WHERE slot_name = ?",
                 rs -> null, name);
 
@@ -120,7 +116,8 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     }
 
     @Override
-    public boolean reread(Sync sync, Map<String, Long> key) {
+    public boolean reread(Sync sync, DataSource sourceDb, Map<String, Long> key) {
+        JdbcTemplate source = new JdbcTemplate(sourceDb);   // 행이 있는지 보고 신호를 넣으려고 원본 DB 에 직접 붙는다
         // 키 컬럼마다 "컬럼 = 값" 을 AND 로 잇는다. 값이 long 이라 OR 1=1 같은 글자가 섞일 자리가 없다 (retry.md 7장)
         String condition = key.entrySet().stream()
                 .map(column -> column.getKey() + " = " + column.getValue())
@@ -146,7 +143,7 @@ class KafkaConnectChangeCapture implements ChangeCapture {
 
     // 슬롯을 쥔 연결이 끊길 때까지 0.5초마다 본다. 최대 10초
     // 연결을 강제로 끊지(pg_terminate_backend) 않는다. 원본은 고객의 DB 다
-    private void waitUntilSlotReleased(String name) {
+    private static void waitUntilSlotReleased(JdbcTemplate source, String name) {
         for (int i = 0; i < 20; i++) {
             Boolean active = source.query("SELECT active FROM pg_replication_slots WHERE slot_name = ?",
                     rs -> rs.next() && rs.getBoolean(1), name);
