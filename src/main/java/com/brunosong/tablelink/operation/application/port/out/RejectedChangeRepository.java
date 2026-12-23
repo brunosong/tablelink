@@ -16,4 +16,6 @@ public interface RejectedChangeRepository {
 
     Optional<RejectedChange> findById(Long id);
 
+    List<RejectedChange> findBySync(Long syncId);   // 이 동기화의 것만, 최근 것부터
+
 }

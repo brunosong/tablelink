@@ -33,7 +33,7 @@ flowchart LR
 > | S-2 | 커넥터 상태, 슬롯이 쓰이는지, 붙잡은 WAL | Kafka Connect, 원본 DB | 끝 |
 > | S-3a | 화면을 `operation` 모듈로 옮기기 ([모듈 지도](../system/module-map.md)) | | 끝 |
 > | S-3b | 밀린 변경 수 | Kafka (apply 의 그룹) | 끝 |
-> | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | S-4a 결정 끝 |
+> | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | S-4a 결정, S-4b 고르기 끝 |
 > | S-5 | 미리 보기 지우기, 문서 | | |
 >
 > 지연, 반영한 수, 기록은 지금 어디에도 저장하지 않아 뺐다. 만들려면 저장부터 해야 한다.
@@ -93,6 +93,8 @@ flowchart LR
 > | `LIKE 'tablelink_sync_2.%'` | 0줄 |
 >
 > 끝의 `.` 이 없으면 동기화 2 가 20, 21 … 의 거절을 가져간다. 접두사는 `.` 까지 붙인다.
+>
+> S-4b 확인. 나가는 포트 `RejectedChangeRepository.findBySync(syncId)` 는 동기화 번호만 받고, 토픽 이름 규칙은 어댑터(`JpaRejectedChangeRepository`)만 안다. Spring Data 의 `findByTopicStartingWith` 를 써서 SQL 은 `topic like ? escape '\'` 이고 값은 `tablelink\_sync\_20.%` 다. `LIKE` 에서 `_` 는 "아무 글자 하나"인데 Spring Data 가 이스케이프해 준다. `/syncs/20` 은 1줄(33번), `/syncs/24` 는 0줄.
 >
 > 아래는 샘플로 미리 보기(`/preview/syncs/{id}`)를 그릴 때 정한 모양이다.
 

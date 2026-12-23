@@ -35,4 +35,12 @@ class JpaRejectedChangeRepository implements RejectedChangeRepository {
         return jpaRepository.findById(id)
                 .map(RejectedChangeJpaEntity::toDomain);
     }
+
+    @Override
+    public List<RejectedChange> findBySync(Long syncId) {
+        // 토픽 이름에 동기화 id 가 있다 (ADR 0003). 끝의 . 까지 붙여야 2 가 20 의 거절을 잡지 않는다
+        return jpaRepository.findByTopicStartingWithOrderByIdDesc("tablelink_sync_" + syncId + ".").stream()
+                .map(RejectedChangeJpaEntity::toDomain)
+                .toList();
+    }
 }
