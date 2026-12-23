@@ -1,6 +1,7 @@
 package com.brunosong.tablelink.sync.application.port.out;
 
 import com.brunosong.tablelink.database.DatabaseAddress;
+import com.brunosong.tablelink.sync.CaptureStatus;
 import com.brunosong.tablelink.sync.domain.Sync;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 

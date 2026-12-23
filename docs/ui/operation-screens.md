@@ -31,7 +31,8 @@ flowchart LR
 > |---|---|---|---|
 > | S-1 | 머리(번호, 상태, 원본 DB·테이블 → 대상 DB·테이블)와 컬럼 매핑 | 앱 DB, DB 이름은 `DatabaseCatalog` | 끝 |
 > | S-2 | 커넥터 상태, 슬롯이 쓰이는지, 붙잡은 WAL | Kafka Connect, 원본 DB | 끝 |
-> | S-3 | 밀린 변경 수 | Kafka | |
+> | S-3a | 화면을 `operation` 모듈로 옮기기 ([모듈 지도](../system/module-map.md)) | | 끝 |
+> | S-3b | 밀린 변경 수 | Kafka (apply 의 그룹) | |
 > | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | |
 > | S-5 | 미리 보기 지우기, 문서 | | |
 >

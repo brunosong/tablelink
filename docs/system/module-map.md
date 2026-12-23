@@ -30,7 +30,7 @@ flowchart RL
     SYNC["sync<br/>동기화 정의"] -. "테이블·컬럼 목록, 원본 접속 정보 (계획)" .-> DB["database<br/>DB 등록"]
     APPLY["apply<br/>반영"] -->|"SyncMappings: 컬럼 매핑"| SYNC
     APPLY -. "대상 접속 정보 (계획)" .-> DB
-    OPS["operation<br/>동기화 운영"] -. "동기화 상태 (계획)" .-> SYNC
+    OPS["operation<br/>동기화 운영"] -->|"SyncDetails: 동기화 하나"| SYNC
     APPLY == "ChangeRejected 이벤트" ==> OPS
 ```
 
@@ -41,7 +41,7 @@ flowchart RL
 | `sync` | `database` | 테이블·컬럼 목록, 원본 접속 정보 | 컬럼 매핑을 검사하려면 지금 답이 필요하다 | 계획 |
 | `apply` | `sync` | 동기화의 컬럼 매핑(`SyncMappings`) | 변경 하나를 넣기 전에 지금 답이 필요하다 | 된다 |
 | `apply` | `database` | 대상 접속 정보 | 위와 같다 | 계획 |
-| `operation` | `sync` | 동기화 목록과 상태 | 화면에 보여 줄 때 읽기만 한다 | 계획 |
+| `operation` | `sync` | 동기화 하나(`SyncDetails`: 원본·대상, 컬럼 매핑, 변경 잡기 상태) | 동기화 하나 화면에 보여 줄 때 읽기만 한다 | 된다 (2026-12-23) |
 | `apply` | `operation` | `ChangeRejected` 이벤트 | `apply`는 누가 거절을 모아 보는지 몰라도 된다. 운영이 바뀌어도 반영은 그대로다 | 된다 |
 
 ### 앱 밖까지 함께 본 흐름
@@ -64,7 +64,7 @@ flowchart LR
 
 지키는 규칙:
 1. **고리가 없다.** `database`는 아무도 부르지 않고, `sync`는 `apply`와 `operation`을 모른다. 위 표의 방향은 각 모듈 `package-info.java`의 `allowedDependencies`에 적었다. Spring Modulith 테스트(`ModularityTests`, `ApplicationModules.verify()`)가 고리, 허락하지 않은 방향, 숨긴 것 쓰기를 막는다.
-2. **공개하는 것은 모듈 맨 위 패키지에만 둔다.** 그 아래 패키지는 모두 숨긴 것이다(Spring Modulith 기본 규칙). 지금 공개한 것: `sync` 의 `SyncMappings`, `SyncMapping`, `ColumnMapping`, `apply` 의 `ChangeRejected`.
+2. **공개하는 것은 모듈 맨 위 패키지에만 둔다.** 그 아래 패키지는 모두 숨긴 것이다(Spring Modulith 기본 규칙). 지금 공개한 것: `sync` 의 `SyncMappings`, `SyncMapping`, `ColumnMapping`, `SyncDetails`, `SyncDetail`, `CaptureStatus`, `apply` 의 `ChangeRejected`.
 3. **다른 모듈의 테이블을 읽지 않는다.** 필요하면 그 모듈이 공개한 것을 부른다.
 4. **`ChangeRejected`는 잃으면 안 된다.** Spring Modulith의 이벤트 기록(event publication registry)으로 남겨, 앱이 내려갔다 올라와도 `operation`에 닿게 한다([반영](apply.md) 7장).
 
@@ -90,3 +90,16 @@ flowchart LR
 - **초기 복사가 끝난 것(`SNAPSHOTTING` → `RUNNING`)을 누가 `sync`에 알리나.** 끝을 처음 보는 것은 `apply`다(Debezium이 마지막 스냅숏 행에 표시를 단다). 하지만 `sync`가 `apply`의 이벤트를 들으면 `apply` → `sync` → `apply` 고리가 생긴다. 커넥터 상태를 `sync`가 직접 읽을지, 이벤트를 `sync` 쪽에 둘지 정해야 한다. 지금은 시작하면 바로 `RUNNING` 이다.
 - **커넥터가 멈춘 것(`FAILED`)을 어떻게 아나.** `sync`가 Kafka Connect에 주기마다 물어볼 가능성이 크다.
 - **지연과 마지막 반영 시각을 `operation`에 어떻게 주나.** 행마다 이벤트를 남기면 너무 많다. [동기화 도메인](../domain/sync-model.md)의 "지연을 무엇으로 잴지"와 함께 정한다.
+
+## 동기화 하나 화면을 operation 에 둔 이유 (2026-12-23)
+
+처음에는 `sync/web` 에 두었다. 밀린 변경(S-3)과 거절된 변경(S-4)을 붙이려다 막혔다.
+
+| 보일 것 | 아는 모듈 |
+|---|---|
+| 원본·대상, 컬럼 매핑, 변경 잡기 | `sync` |
+| 밀린 변경 (반영 그룹이 어디까지 읽었나) | `apply` |
+| 거절된 변경 | `operation` |
+
+`sync` 는 `apply` 도 `operation` 도 부를 수 없다(고리가 된다). 셋을 모두 부를 수 있는 곳은 `operation` 뿐이라 화면을 옮겼다. `operation` 은 `Sync` 를 볼 수 없어서, `sync` 가 값을 풀어 담은 공개 record `SyncDetail` 을 준다. 어댑터는 다른 모듈의 포트를 부르지 않으므로 `operation` 의 유스케이스 `FindSyncOverview` 가 `SyncDetails` 를 부른다.
+

@@ -3,9 +3,10 @@ package com.brunosong.tablelink.sync.application.service;
 import com.brunosong.tablelink.database.DatabaseCatalog;
 import com.brunosong.tablelink.database.DatabaseConnections;
 import com.brunosong.tablelink.database.DatabaseInfo;
+import com.brunosong.tablelink.sync.CaptureStatus;
+import com.brunosong.tablelink.sync.SyncDetail;
+import com.brunosong.tablelink.sync.SyncDetails;
 import com.brunosong.tablelink.sync.application.port.in.FindSyncs;
-import com.brunosong.tablelink.sync.application.port.in.SyncDetail;
-import com.brunosong.tablelink.sync.application.port.out.CaptureStatus;
 import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
 import com.brunosong.tablelink.sync.application.port.out.SyncRepository;
 import com.brunosong.tablelink.sync.domain.Sync;
@@ -16,7 +17,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-class FindSyncsService implements FindSyncs {
+class FindSyncsService implements FindSyncs, SyncDetails {
 
     private final SyncRepository syncRepository;
     private final DatabaseCatalog databaseCatalog;
@@ -40,9 +41,10 @@ class FindSyncsService implements FindSyncs {
                 : null;
 
         // 동기화에는 DB 번호만 있다. 이름은 database 모듈에서 읽는다
-        return new SyncDetail(sync,
-                nameOf(databaseCatalog.sources(), sync.getSourceDatabaseId()),
-                nameOf(databaseCatalog.targets(), sync.getTargetDatabaseId()), capture);
+        return new SyncDetail(sync.getId(), sync.getStatus().name(),
+                nameOf(databaseCatalog.sources(), sync.getSourceDatabaseId()), sync.getSourceTable(), sync.getSourceKeyColumn(),
+                nameOf(databaseCatalog.targets(), sync.getTargetDatabaseId()), sync.getTargetTable(), sync.getTargetKeyColumn(),
+                sync.getColumnMappings(), capture);
     }
 
     private static String nameOf(List<DatabaseInfo> databases, Long id) {
