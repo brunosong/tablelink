@@ -33,7 +33,7 @@ flowchart LR
 > | S-2 | 커넥터 상태, 슬롯이 쓰이는지, 붙잡은 WAL | Kafka Connect, 원본 DB | 끝 |
 > | S-3a | 화면을 `operation` 모듈로 옮기기 ([모듈 지도](../system/module-map.md)) | | 끝 |
 > | S-3b | 밀린 변경 수 | Kafka (apply 의 그룹) | 끝 |
-> | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | |
+> | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | S-4a 결정 끝 |
 > | S-5 | 미리 보기 지우기, 문서 | | |
 >
 > 지연, 반영한 수, 기록은 지금 어디에도 저장하지 않아 뺐다. 만들려면 저장부터 해야 한다.
@@ -75,6 +75,24 @@ flowchart LR
 > 대기를 3초로 줄였다(평소 답은 0.1~0.2초). 감수한 것: Kafka 가 꺼지면 화면이 3초 늦게 뜬다.
 >
 > 덤으로 본 것: Kafka 를 껐다 켜자 Connect 의 커넥터 20, 21, 24 가 UNASSIGNED 로 남고 변경이 흐르지 않았다(task 는 RUNNING 으로 보임). 1분 넘게 그대로라 Connect 컨테이너를 다시 켰다. 원인은 짐작(일꾼 배정 기록을 Kafka 에 두어서). 화면의 커넥터 배지가 이 상태를 보여 주는지는 다음에 확인한다.
+>
+> S-4a 결정. `rejected_change` 에는 동기화 id 컬럼이 없고 `topic` 만 있다. 동기화 하나의 거절은 **토픽 이름의 접두사로 고른다**(`tablelink_sync_20.` 로 시작하는 것).
+>
+> | | 방법 | 얻는 것 | 감수하는 것 |
+> |---|---|---|---|
+> | **ㄱ (고름)** | `topic` 이 `tablelink_sync_{id}.` 로 시작하는 줄 | 테이블·이벤트·apply 를 바꾸지 않는다. 밀린 변경(`ChangeBacklogService`)과 같은 접두사 | 토픽 이름 규칙을 아는 곳이 하나 더 생긴다 |
+> | ㄴ | V9 로 `sync_id` 컬럼, `ChangeRejected` 에 `syncId` 를 실음 | "이 거절은 동기화 20 의 것"이 도메인에 드러난다 | apply 이벤트·리스너·엔티티·도메인까지 바뀐다 |
+>
+> 실험 (동기화 20, 대상 `item` 에 `item_price_positive` 를 `NOT VALID` 로 걸고 원본 product 3번 가격 −1):
+>
+> | | 결과 |
+> |---|---|
+> | 남은 거절 | 33번, topic `tablelink_sync_20.public.product`, `u`, `{"id":3}`, 대상은 300 그대로 |
+> | ADR 0003 전 거절 31, 32 | topic `tablelink.public.product`. 어느 동기화 것인지 모르고, 어느 동기화 화면에도 안 보인다 |
+> | `LIKE 'tablelink_sync_2%'` | 1줄 (동기화 20 의 33번이 잡힘) |
+> | `LIKE 'tablelink_sync_2.%'` | 0줄 |
+>
+> 끝의 `.` 이 없으면 동기화 2 가 20, 21 … 의 거절을 가져간다. 접두사는 `.` 까지 붙인다.
 >
 > 아래는 샘플로 미리 보기(`/preview/syncs/{id}`)를 그릴 때 정한 모양이다.
 
