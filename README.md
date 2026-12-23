@@ -60,7 +60,7 @@ flowchart LR
 flowchart TD
     A["1. 컨테이너 켜기<br/>docker compose up -d"] --> B["2. 비밀번호 파일<br/>application-local-secret.yml"]
     B --> C["3. 앱 켜기<br/>./gradlew bootRun (8085)"]
-    C --> D["4. 동기화 만들기<br/>화면 /syncs/pick 또는 http/sync.http"]
+    C --> D["4. 동기화 만들기<br/>화면 /syncs/new 또는 http/sync.http"]
     D --> E["5. 시작<br/>앱이 커넥터를 만든다. 초기 복사부터"]
     E --> F["6. 원본 product 를 바꾼다"]
     F --> G["7. 대상 item 에서 본다"]
@@ -122,7 +122,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 | `d` | 메시지 키를 대상 키 컬럼 이름으로 바꿔 지운다. 없어도 성공 |
 | 값이 `null`(tombstone) | 건너뛴다 |
 
-동기화 만들기: 화면 http://localhost:8085/syncs/pick 에서 원본·대상 테이블과 컬럼 매핑을 고르고 "만들기" 를 누른다. API 는 [`http/sync.http`](http/sync.http)(`POST /api/syncs`)다. 원본·대상 DB id, 테이블(`스키마.이름`), 컬럼 매핑을 받는다. 서버가 두 DB 의 테이블을 다시 읽어 기본 키를 정하고 검사한 뒤 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 기본 키가 없거나 두 컬럼 이상이거나, 원본 기본 키가 대상 기본 키로 가지 않거나, 매핑의 컬럼이 테이블에 없거나, 대상의 NOT NULL 컬럼을 받는 매핑이 없거나, 대상 테이블에 이미 동기화가 있으면 400이다. 테이블을 읽지 못하면(DB 꺼짐) 409다. 반영은 메시지마다 이 컬럼 매핑을 읽는다. 원본 테이블에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
+동기화 만들기: 화면 http://localhost:8085/syncs/new 에서 원본·대상 테이블과 컬럼 매핑을 고르고 "만들기" 를 누른다. API 는 [`http/sync.http`](http/sync.http)(`POST /api/syncs`)다. 원본·대상 DB id, 테이블(`스키마.이름`), 컬럼 매핑을 받는다. 서버가 두 DB 의 테이블을 다시 읽어 기본 키를 정하고 검사한 뒤 앱 DB(`sync`, `sync_column_mapping`)에 `DRAFT`로 남긴다. 기본 키가 없거나 두 컬럼 이상이거나, 원본 기본 키가 대상 기본 키로 가지 않거나, 매핑의 컬럼이 테이블에 없거나, 대상의 NOT NULL 컬럼을 받는 매핑이 없거나, 대상 테이블에 이미 동기화가 있으면 400이다. 테이블을 읽지 못하면(DB 꺼짐) 409다. 반영은 메시지마다 이 컬럼 매핑을 읽는다. 원본 테이블에 동기화가 없으면 그 변경은 거절된 변경으로 남는다.
 
 시작·멈춤·지우기도 같은 파일에 있다. 손으로 만든 커넥터(`tablelink-product`)가 있으면 먼저 지운다. 같은 테이블을 둘이 잡으면 변경이 두 번 온다.
 

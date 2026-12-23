@@ -11,7 +11,7 @@
 flowchart LR
     DBS["등록된 DB 목록<br/>/databases"]
     NEW["DB 등록<br/>/databases/new"]
-    PICK["동기화 만들기에서 테이블 고르기<br/>/preview/syncs/new"]
+    PICK["동기화 만들기에서 테이블 고르기<br/>/syncs/new"]
 
     DBS -- "+ DB 등록" --> NEW
     NEW -- "등록, 취소" --> DBS

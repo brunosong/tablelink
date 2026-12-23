@@ -6,7 +6,7 @@
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
     <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/syncs}">← 동기화</a>
     <header class="mb-6">
-        <h1 class="text-2xl font-bold tracking-tight">동기화 만들기 <span class="badge badge-yellow align-middle">만드는 중</span></h1>
+        <h1 class="text-2xl font-bold tracking-tight">동기화 만들기</h1>
         <p class="mt-1 text-zinc-500">등록된 DB 에서 원본 테이블과 대상 테이블을 고르고, 원본 컬럼마다 받을 대상 컬럼을 고른다.</p>
     </header>
 
@@ -17,7 +17,7 @@
     </div>
 
     <!-- 고를 때마다 이 폼을 GET 으로 다시 보낸다. 고른 값이 주소에 남아 새로고침해도 그대로다 -->
-    <form method="get" th:action="@{/syncs/pick}" class="space-y-4">
+    <form method="get" th:action="@{/syncs/new}" class="space-y-4">
         <div class="grid grid-cols-[1fr_40px_1fr] items-start">
 
             <!-- 원본 -->
@@ -95,7 +95,7 @@
             </table>
             <!-- 같은 폼을 POST 로 보낸다. 고른 DB, 테이블, 매핑 줄이 모두 함께 간다 -->
             <div class="mt-4 flex justify-end">
-                <button type="submit" class="btn btn-primary" formmethod="post" th:formaction="@{/syncs/pick}">만들기</button>
+                <button type="submit" class="btn btn-primary" formmethod="post" th:formaction="@{/syncs/new}">만들기</button>
             </div>
         </section>
     </form>

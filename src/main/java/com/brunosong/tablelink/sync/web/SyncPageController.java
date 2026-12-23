@@ -47,9 +47,9 @@ class SyncPageController {
         return "syncs/list";
     }
 
-    // 테이블 고르기로 만들기 (만드는 중, docs/system/table-pick.md). 고를 때마다 고른 값을 주소에 붙여 다시 연다
+    // 동기화 만들기: 등록된 DB 에서 테이블과 컬럼 매핑을 고른다 (docs/system/table-pick.md). 고를 때마다 고른 값을 주소에 붙여 다시 연다
     // 테이블은 "스키마.이름" 으로 받는다. DB 를 바꿔 목록에 없는 테이블이 되면 고르지 않은 것으로 본다
-    @GetMapping("/syncs/pick")
+    @GetMapping("/syncs/new")
     String pick(@RequestParam(required = false) Long sourceDb, @RequestParam(required = false) Long targetDb,
                 @RequestParam(required = false) String sourceTable, @RequestParam(required = false) String targetTable,
                 Model model) {
@@ -59,7 +59,7 @@ class SyncPageController {
         model.addAttribute("targetDb", targetDb);
         model.addAttribute("source", picked(choices.sourceTables(), sourceTable).orElse(null));
         model.addAttribute("target", picked(choices.targetTables(), targetTable).orElse(null));
-        return "syncs/pick";
+        return "syncs/new";
     }
 
     // 고를 수 있는 테이블 중에서만 고른다. 꺼진 테이블을 주소로 보내도 고르지 않은 것이 된다
@@ -72,7 +72,7 @@ class SyncPageController {
 
     // 만들기. 매핑 줄을 짝지어 유스케이스에 넘긴다. 검사는 유스케이스와 도메인이 한다
     // 성공하면 목록으로 보낸다(PRG). 실패하면 같은 화면을 다시 그리고, 이유와 운영자가 고른 매핑을 그대로 둔다
-    @PostMapping("/syncs/pick")
+    @PostMapping("/syncs/new")
     String create(@RequestParam Long sourceDb, @RequestParam Long targetDb,
                   @RequestParam String sourceTable, @RequestParam String targetTable,
                   @RequestParam List<String> sourceColumn, @RequestParam List<String> targetColumn,
