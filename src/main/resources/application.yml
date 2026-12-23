@@ -35,21 +35,18 @@ server:
       tracking-modes: cookie   # 버튼 결과 한 줄(flash)이 세션을 쓴다. 세션 번호를 주소(;jsessionid=)에 붙이지 않는다
 
 tablelink:
-  target:
-    url: jdbc:postgresql://localhost:35432/target
-    username: tablelink
-    password: ${TARGET_POSTGRES_PASSWORD}
   connect:
     url: http://localhost:8083
-  # Kafka Connect 가 원본 DB 에 붙을 때 쓰는 값. Connect 는 컨테이너 안이라 호스트가 source-postgres 다
-  source:
-    hostname: source-postgres
-    port: 15432   # 원본은 컨테이너 안에서도 15432 로 듣는다
-    dbname: source
-    username: tablelink
-    # 여기부터는 앱이 원본 DB 에 붙을 때 쓰는 값 (슬롯·publication 지우기). 앱은 호스트에서 돌아 localhost:15432 다
-    jdbc-url: jdbc:postgresql://localhost:15432/source
-    password: ${SOURCE_DB_PASSWORD}
+  # DB 보기(/inspect, 로컬 개발 도구)만 읽는 원본·대상 주소. 제품 코드는 동기화가 고른 DB 에 붙는다 (picked-db.md)
+  inspect:
+    source:
+      jdbc-url: jdbc:postgresql://localhost:15432/source
+      username: tablelink
+      password: ${SOURCE_DB_PASSWORD}
+    target:
+      url: jdbc:postgresql://localhost:35432/target
+      username: tablelink
+      password: ${TARGET_POSTGRES_PASSWORD}
   # 등록된 DB 의 비밀번호 파일을 두는 폴더. compose 가 Connect 에 /secrets 로 연결한다 (database.md 7장)
   # 상대 경로라 앱을 저장소 맨 위에서 켠다 (./gradlew bootRun)
   secrets:

@@ -58,8 +58,8 @@ flowchart LR
 | connect `KafkaConnectChangeCapture` | Kafka Connect REST, 원본 DB(JDBC)에 붙어 슬롯·publication 지우기 |
 
 - **커넥터를 만드는 건 sync 모듈이다.** 모듈 지도에서 "동기화 정의 → 커넥터 만들기"로 정해 두었다.
-- **원본 DB 비밀번호를 커넥터 설정에 넣지 않는다.** `${env:SOURCE_DB_PASSWORD}` 를 글자 그대로 보내고, Connect가 자기 환경 변수에서 바꿔 끼운다.
-- **슬롯을 지우려면 앱이 원본 DB에 직접 붙는다.** 지금까지는 Connect만 원본에 붙었다. 접속 정보는 `tablelink.source.jdbc-url`, 비밀번호는 커밋하지 않는 `application-local-secret.yml`.
+- **원본 DB 비밀번호를 커넥터 설정에 넣지 않는다.** `${env:SOURCE_DB_PASSWORD}` 를 글자 그대로 보내고, Connect가 자기 환경 변수에서 바꿔 끼운다. → 2026-12-23 부터는 고른 원본 DB 의 비밀 파일을 가리키는 `${file:/secrets/db-{id}.properties:password}` 다([고른 DB 에 붙기](picked-db.md)).
+- **슬롯을 지우려면 앱이 원본 DB에 직접 붙는다.** 지금까지는 Connect만 원본에 붙었다. 접속 정보는 `tablelink.source.jdbc-url`, 비밀번호는 커밋하지 않는 `application-local-secret.yml`. → 2026-12-23 부터는 동기화가 고른 원본 DB 의 연결을 database 모듈에서 빌린다.
 - **순서는 규칙 → 바깥 → 저장이다.** 시작은 규칙에 걸리면 커넥터를 만들지 않는다. 지우기는 원본 쪽부터 치우고 앱 DB를 마지막에 지운다. 정리가 실패해도 동기화 기록이 남아 다시 지울 수 있다.
 
 ### 지우기의 흐름

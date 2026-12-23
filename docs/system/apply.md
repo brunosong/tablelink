@@ -78,7 +78,7 @@ DELETE FROM "item" WHERE "item_id" = ?;
 
 ### 대상 DB 연결은 스프링 빈으로 만들지 않는다
 
-대상 접속 정보는 `spring.datasource` 가 아니라 `tablelink.target` 아래에 두고, 반영 코드 안에서 `DataSource` 와 `JdbcTemplate` 을 직접 만든다.
+대상 접속 정보는 `spring.datasource` 가 아니라 `tablelink.target` 아래에 두고, 반영 코드 안에서 `DataSource` 와 `JdbcTemplate` 을 직접 만든다. → 2026-12-23 부터는 설정이 아니라 동기화가 고른 대상 DB 의 연결을 database 모듈에서 빌린다([고른 DB 에 붙기](picked-db.md)).
 
 스프링은 `DataSource` 빈이 하나라도 있으면 "직접 만들었네" 하고 자동 설정을 끈다. 대상 DB를 빈으로 만들면 앱 DB의 DataSource, JPA, Flyway까지 직접 설정해야 한다. 나중에는 운영자가 등록한 DB에 실행 중에 연결해야 하니, 지금 모양이 그때와도 같다.
 

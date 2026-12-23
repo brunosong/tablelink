@@ -41,12 +41,12 @@ class InspectController {
 
     InspectController(DataSource appDataSource, KafkaAdmin kafkaAdmin,
                       @Value("${spring.datasource.url}") String appUrl,
-                      @Value("${tablelink.source.jdbc-url}") String sourceUrl,
-                      @Value("${tablelink.source.username}") String sourceUser,
-                      @Value("${tablelink.source.password}") String sourcePassword,
-                      @Value("${tablelink.target.url}") String targetUrl,
-                      @Value("${tablelink.target.username}") String targetUser,
-                      @Value("${tablelink.target.password}") String targetPassword,
+                      @Value("${tablelink.inspect.source.jdbc-url}") String sourceUrl,
+                      @Value("${tablelink.inspect.source.username}") String sourceUser,
+                      @Value("${tablelink.inspect.source.password}") String sourcePassword,
+                      @Value("${tablelink.inspect.target.url}") String targetUrl,
+                      @Value("${tablelink.inspect.target.username}") String targetUser,
+                      @Value("${tablelink.inspect.target.password}") String targetPassword,
                       @Value("${tablelink.connect.url}") String connectUrl,
                       @Value("${spring.kafka.consumer.group-id}") String groupId) {
         this.source = jdbc(sourceUrl, sourceUser, sourcePassword);
