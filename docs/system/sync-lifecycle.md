@@ -32,7 +32,7 @@ DELETE /api/syncs/{id}          DRAFT 또는 PAUSED    커넥터 → 슬롯 → 
 
 지금 상태에서 할 수 없는 일(시작한 것을 또 시작, 흐르는 중에 지우기)은 409다. 화면은 같은 일을 폼 POST 로 한다(`/syncs/{id}/start`, `pause`, `resume`, `delete`). 화면 주소와 부딪혀 API 를 `/api` 아래로 옮겼다([동기화 화면](../ui/sync-screens.md)).
 
-커넥터·슬롯·publication 이름은 동기화마다 하나로 같게 둔다(`tablelink_sync_{id}`). 다시 넣기용 신호 테이블은 `tablelink_signal_{id}` 다([다시 넣기](retry.md) 5장). 토픽은 `topic.prefix` 를 모두 `tablelink` 로 두어 `tablelink.public.product` 그대로다. 원본 테이블 하나에 동기화가 여럿 생기면 다시 정한다.
+커넥터·슬롯·publication 이름은 동기화마다 하나로 같게 둔다(`tablelink_sync_{id}`). 다시 넣기용 신호 테이블은 `tablelink_signal_{id}` 다([다시 넣기](retry.md) 5장). `topic.prefix` 도 같은 이름이라 토픽은 `tablelink_sync_{id}.public.product` 다. 처음에는 모두 `tablelink` 였는데, 두 동기화를 함께 돌리니 커넥터 하나가 멈췄다([ADR 0003](../adr/0003-name-per-sync.md)).
 
 ## 2. 층
 

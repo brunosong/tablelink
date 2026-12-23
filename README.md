@@ -25,7 +25,7 @@ flowchart LR
     SYNC -->|"시작할 때 신호 테이블 만들기<br/>지울 때 슬롯·publication·신호 테이블 정리"| SRC
 
     SRC[("원본 DB<br/>Postgres product")] -->|"WAL 을 복제 슬롯으로 읽음"| CONNECT["Kafka Connect<br/>+ Debezium"]
-    CONNECT -->|"변경 메시지 r·c·u·d"| KAFKA[["Kafka<br/>tablelink.public.product"]]
+    CONNECT -->|"변경 메시지 r·c·u·d"| KAFKA[["Kafka<br/>tablelink_sync_{id}.public.product"]]
     KAFKA -->|"컨슈머 그룹 tablelink-apply"| APPLY
     APPLY -->|"upsert·delete"| TGT[("대상 DB<br/>Postgres item")]
     OPER --> APPDB[("앱 DB<br/>sync, rejected_change")]
@@ -67,7 +67,7 @@ flowchart TD
     A -.->|"Debezium 만 따로 볼 때"| H["손으로 커넥터 만들기<br/>source-connector.json"]
 ```
 
-앱을 쓸 때는 손으로 커넥터를 만들지 않는다(점선은 [Debezium 따라 하기](docs/system/debezium-walkthrough.md)용). 둘이 같은 테이블을 잡으면 변경이 두 번 온다.
+앱을 쓸 때는 손으로 커넥터를 만들지 않는다(점선은 [Debezium 따라 하기](docs/system/debezium-walkthrough.md)용). 손으로 만든 커넥터는 토픽 `tablelink.public.product` 에 쓰고, 앱은 이 토픽을 듣지 않는다. 앱이 만드는 커넥터는 동기화마다 이름이 따로다([ADR 0003](docs/adr/0003-name-per-sync.md)).
 
 ```bash
 cd infrastructure/docker-compose
@@ -114,7 +114,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 
 모듈은 `com.brunosong.tablelink` 아래 패키지 넷(`database`, `sync`, `apply`, `operation`)이다. `database` 는 연결 시험과 등록까지 있다([DB 등록](docs/system/database.md)). 누가 누구를 부를 수 있는지는 [모듈 지도](docs/system/module-map.md)를 따른다. 모듈 안은 `domain`, `application`(`port/in`, `port/out`, `service`), 어댑터(`web`, `persistence`, `connect`, `kafka`, `jdbc` 등)로 나눈다([ADR 0002](docs/adr/0002-hexagonal-inside-modules.md)). `preview` 는 서버가 없는 화면을 샘플 데이터로 그리는 임시 패키지다.
 
-앱을 켜면 `apply` 모듈이 토픽 `tablelink.public.product` 를 컨슈머 그룹 `tablelink-apply` 로 읽어 대상 `item` 에 쓴다.
+앱을 켜면 `apply` 모듈이 동기화 토픽(`tablelink_sync_{id}.스키마.테이블`)을 모두 컨슈머 그룹 `tablelink-apply` 로 읽고, 토픽 이름의 id 로 동기화를 찾아 그 대상 테이블에 쓴다. 새 동기화의 토픽은 10초 안에 찾는다([ADR 0003](docs/adr/0003-name-per-sync.md)).
 
 | 받은 메시지 | 대상 `item` 에 |
 |---|---|
@@ -138,7 +138,7 @@ cp src/main/resources/application-local-secret.yml.example src/main/resources/ap
 같은 메시지를 다시 받아도 결과가 같은지 보려면, 앱을 끄고 오프셋을 맨 앞으로 되돌린 뒤 다시 켠다. 앱이 켜져 있으면 Kafka가 되돌리기를 거절한다.
 
 ```bash
-docker exec tablelink-kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092   --group tablelink-apply --topic tablelink.public.product --reset-offsets --to-earliest --execute
+docker exec tablelink-kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092   --group tablelink-apply --topic tablelink_sync_20.public.product --reset-offsets --to-earliest --execute
 ```
 
 해 본 결과 (2026-12-05): 메시지 15개를 두 번 다시 읽혀도 `item` 은 원본 `product` 와 같았다. 넣었다 지운 행은 `c` 다음 `d` 로 다시 지워져 남지 않았다.

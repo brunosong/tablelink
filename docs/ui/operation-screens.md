@@ -33,7 +33,7 @@ flowchart LR
 flowchart LR
     SRC["원본 DB<br/>슬롯"]
     CONNECT["Kafka Connect<br/>Debezium 커넥터"]
-    KAFKA["Kafka 토픽<br/>tablelink.public.product"]
+    KAFKA["Kafka 토픽<br/>tablelink_sync_{id}.public.product"]
     APPLY["반영<br/>apply 모듈"]
     TGT["대상 DB"]
     REJ["거절된 변경<br/>rejected_change"]

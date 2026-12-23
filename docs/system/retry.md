@@ -59,7 +59,7 @@ Debezium 은 원본의 WAL 만 읽는다. 그래서 원본 DB 안의 테이블 �
 
 - **짐작이 틀린 것:** publication 이 `filtered` 라서 신호 테이블의 줄이 Debezium 에게 안 갈 거라고 짐작했다. Debezium 은 "포함할 테이블 + 신호 테이블"로 publication 을 알아서 맞췄다.
 - **Debezium 이 신호 테이블에 줄을 써 넣는다.** 다시 읽기 한 번에 `snapshot-window-open`, `snapshot-window-close` 가 두 쌍 생겼다. 다시 읽는 동안 들어온 실제 변경과 겹치지 않게 구간을 표시하는 것이다. 지우지 않으면 테이블이 커진다.
-- **신호 테이블의 변경도 토픽(`tablelink.public.debezium_signal`)으로 나간다.** 반영은 `tablelink.public.product` 만 들어서 영향이 없었다. 토픽을 패턴으로 듣게 바꾸면 걸러야 한다.
+- **신호 테이블의 변경도 토픽(`tablelink.public.debezium_signal`)으로 나간다.** 반영은 `tablelink.public.product` 만 들어서 영향이 없었다. 토픽을 패턴으로 듣게 바꾸면 걸러야 한다. → 2026-12-23 에 패턴으로 바꾸며, 반영이 "이 동기화의 원본 테이블이 아닌 메시지" 를 건너뛰게 했다. 다시 넣기 한 번에 신호 테이블 메시지 5개(신호 1, 구간 표시 4)가 모두 건너뛰어졌다([ADR 0003](../adr/0003-name-per-sync.md)).
 
 ## 4. 원본에서 지워진 행 (R-6)
 

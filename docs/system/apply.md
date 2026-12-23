@@ -10,7 +10,7 @@
 ```mermaid
 flowchart LR
     SRC[("원본 Postgres<br/>product")] -->|"WAL"| CONNECT["Kafka Connect<br/>Debezium"]
-    CONNECT -->|"변경을 메시지로"| TOPIC[("Kafka 토픽<br/>tablelink.public.product")]
+    CONNECT -->|"변경을 메시지로"| TOPIC[("Kafka 토픽<br/>tablelink_sync_{id}.public.product")]
     TOPIC -->|"컨슈머 그룹<br/>tablelink-apply"| APPLY["앱 apply"]
     APPLY -->|"컬럼 매핑대로<br/>upsert, delete"| TGT[("대상 Postgres<br/>item")]
 ```
@@ -404,8 +404,8 @@ B2-2를 앱으로 시험할 때 309번 넣기에서 반영이 멈췄고, 그동�
 
 - **앱을 켜지 않아도 다시 보내기.** 지금은 앱을 다시 켤 때만 남은 이벤트를 다시 보낸다.
 - **거절된 변경 다시 넣기.** 원인을 고친 뒤 남긴 메시지를 다시 반영한다. 화면은 미리 보기로만 그려 두었다([운영 화면](../ui/operation-screens.md)).
-- **토픽 이름.** 리스너가 듣는 토픽 `tablelink.public.product` 는 아직 코드에 박혀 있다. 앱이 만드는 커넥터도 `topic.prefix` 를 `tablelink` 로 두어 같은 토픽에 쓴다([시작·멈춤·지우기](sync-lifecycle.md)).
-- **원본 하나, 대상 여럿.** `findBySourceTable` 은 하나만 돌려준다. 원본 하나를 여러 대상에 보내는 동기화가 생기면 목록으로 바꾼다.
+- ~~**토픽 이름.**~~ 2026-12-23 에 풀었다. 커넥터마다 `topic.prefix` 를 따로 주고, 리스너는 패턴으로 들어 토픽 이름의 id 로 동기화를 찾는다([ADR 0003](../adr/0003-name-per-sync.md)). 예전 메모: 리스너가 듣는 토픽 `tablelink.public.product` 는 아직 코드에 박혀 있다. 앱이 만드는 커넥터도 `topic.prefix` 를 `tablelink` 로 두어 같은 토픽에 쓴다([시작·멈춤·지우기](sync-lifecycle.md)).
+- **원본 하나, 대상 여럿.** 반영은 이제 동기화 id 로 찾는다. 다시 넣기만 `findBySourceTable` 을 쓰고, 이것은 하나만 돌려준다. 원본 하나를 여러 대상에 보내는 동기화가 생기면 목록으로 바꾼다.
 - **반영은 동기화 상태를 보지 않는다.** 커넥터가 시작할 때만 생겨 `DRAFT` 의 변경은 오지 않는다. 그래서 상태 검사를 넣지 않았다([시작·멈춤·지우기](sync-lifecycle.md) 5장).
 - **원본 키와 대상 키가 어긋날 때.** 원본 기본 키를 대상 기본 키가 아닌 컬럼에 짝지으면 `ON CONFLICT` 컬럼이 어긋난다. 만들 때 검사할 일이다.
 - **③ 대상 테이블 모양 문제는 여전히 끝없이 다시 한다.** 동기화를 `FAILED` 로 멈추는 일은 동기화 상태를 만들 때 한다.
