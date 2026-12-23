@@ -7,8 +7,14 @@
     <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/syncs}">← 동기화</a>
     <header class="mb-6">
         <h1 class="text-2xl font-bold tracking-tight">동기화 만들기 <span class="badge badge-yellow align-middle">만드는 중</span></h1>
-        <p class="mt-1 text-zinc-500">등록된 DB 에서 원본 테이블과 대상 테이블을 고르고, 원본 컬럼마다 받을 대상 컬럼을 고른다. 만들기는 다음 단계에서 붙는다.</p>
+        <p class="mt-1 text-zinc-500">등록된 DB 에서 원본 테이블과 대상 테이블을 고르고, 원본 컬럼마다 받을 대상 컬럼을 고른다.</p>
     </header>
+
+    <!-- 만들기가 실패하면 같은 화면을 다시 그리고 이유를 보인다. 이유는 서버가 준 말 그대로다 -->
+    <div class="alert alert-error" th:if="${error}">
+        <span class="grid size-5 place-items-center rounded-full bg-red-600 text-[11px] font-bold text-white">!</span>
+        <span th:text="'만들지 못했다 — ' + ${error}">만들지 못했다 — 대상의 NOT NULL 컬럼을 받는 매핑이 없다: price_won</span>
+    </div>
 
     <!-- 고를 때마다 이 폼을 GET 으로 다시 보낸다. 고른 값이 주소에 남아 새로고침해도 그대로다 -->
     <form method="get" th:action="@{/syncs/pick}" class="space-y-4">
@@ -60,14 +66,15 @@
 
         <!-- 컬럼 매핑: 원본 컬럼마다 받을 대상 컬럼을 고른다. 줄마다 sourceColumn, targetColumn 이 같은 순서로 간다
              고르기만 하고 검사는 만들 때 서버가 한다 (docs/system/table-pick.md 14장). 화면은 규칙을 갖지 않는다
-             원본 기본 키 줄에만 대상 기본 키를 미리 골라 둔다. 반드시 그렇게 가야 하는 줄이라서다 (불변식 2) -->
+             원본 기본 키 줄에만 대상 기본 키를 미리 골라 둔다. 반드시 그렇게 가야 하는 줄이라서다 (불변식 2)
+             만들기가 실패해 다시 그릴 때는 운영자가 고른 값(chosen)을 그대로 둔다 -->
         <section class="card card-body" th:if="${source != null and target != null}">
             <h2 class="card-title">컬럼 매핑</h2>
             <p class="mt-1 text-[13px] text-zinc-500">받지 않을 컬럼은 비워 둔다. 대상의 NOT NULL 컬럼은 모두 하나씩 받아야 한다.</p>
             <table class="data-table mt-3">
                 <thead><tr><th class="!pl-0">원본 컬럼</th><th></th><th>대상 컬럼</th></tr></thead>
                 <tbody>
-                <tr th:each="col : ${source.table.columns}"
+                <tr th:each="col, row : ${source.table.columns}"
                     th:with="isKey=${#lists.contains(source.table.primaryKey, col.name)}">
                     <td class="!pl-0">
                         <code th:text="${col.name}">id</code>
@@ -80,12 +87,16 @@
                             <option value="">받지 않음</option>
                             <option th:each="t : ${target.table.columns}" th:value="${t.name}"
                                     th:text="${t.name} + (${t.nullable} ? '' : ' · NOT NULL')"
-                                    th:selected="${isKey and #lists.contains(target.table.primaryKey, t.name)}">item_id</option>
+                                    th:selected="${chosen != null} ? ${chosen[row.index] == t.name} : ${isKey and #lists.contains(target.table.primaryKey, t.name)}">item_id</option>
                         </select>
                     </td>
                 </tr>
                 </tbody>
             </table>
+            <!-- 같은 폼을 POST 로 보낸다. 고른 DB, 테이블, 매핑 줄이 모두 함께 간다 -->
+            <div class="mt-4 flex justify-end">
+                <button type="submit" class="btn btn-primary" formmethod="post" th:formaction="@{/syncs/pick}">만들기</button>
+            </div>
         </section>
     </form>
 </main>

@@ -1,11 +1,15 @@
 package com.brunosong.tablelink.sync.web;
 
+import com.brunosong.tablelink.database.CatalogUnavailableException;
+import com.brunosong.tablelink.sync.ColumnMapping;
 import com.brunosong.tablelink.sync.application.port.in.ControlSync;
+import com.brunosong.tablelink.sync.application.port.in.CreateSync;
 import com.brunosong.tablelink.sync.application.port.in.FindSyncs;
 import com.brunosong.tablelink.sync.application.port.in.FindTableChoices;
 import com.brunosong.tablelink.sync.application.port.in.TableChoices;
 import com.brunosong.tablelink.sync.application.port.in.TableChoices.TableChoice;
 import com.brunosong.tablelink.sync.application.port.in.TableChoices.TableList;
+import com.brunosong.tablelink.sync.domain.Sync;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +18,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 // 화면 (docs/ui/sync-screens.md). REST 컨트롤러와 같은 포트를 부르고 규칙은 갖지 않는다
@@ -24,11 +30,14 @@ class SyncPageController {
     private final FindSyncs findSyncs;
     private final ControlSync controlSync;
     private final FindTableChoices findTableChoices;
+    private final CreateSync createSync;
 
-    SyncPageController(FindSyncs findSyncs, ControlSync controlSync, FindTableChoices findTableChoices) {
+    SyncPageController(FindSyncs findSyncs, ControlSync controlSync, FindTableChoices findTableChoices,
+                       CreateSync createSync) {
         this.findSyncs = findSyncs;
         this.controlSync = controlSync;
         this.findTableChoices = findTableChoices;
+        this.createSync = createSync;
     }
 
     // 동기화 목록
@@ -59,6 +68,30 @@ class SyncPageController {
                 .filter(choice -> choice.reason() == null)
                 .filter(choice -> (choice.table().schema() + "." + choice.table().name()).equals(key))
                 .findFirst();
+    }
+
+    // 만들기. 매핑 줄을 짝지어 유스케이스에 넘긴다. 검사는 유스케이스와 도메인이 한다
+    // 성공하면 목록으로 보낸다(PRG). 실패하면 같은 화면을 다시 그리고, 이유와 운영자가 고른 매핑을 그대로 둔다
+    @PostMapping("/syncs/pick")
+    String create(@RequestParam Long sourceDb, @RequestParam Long targetDb,
+                  @RequestParam String sourceTable, @RequestParam String targetTable,
+                  @RequestParam List<String> sourceColumn, @RequestParam List<String> targetColumn,
+                  Model model, RedirectAttributes redirect) {
+        List<ColumnMapping> columnMappings = new ArrayList<>();
+        for (int i = 0; i < sourceColumn.size(); i++) {
+            if (!targetColumn.get(i).isEmpty()) {   // "받지 않음" 줄은 뺀다
+                columnMappings.add(new ColumnMapping(sourceColumn.get(i), targetColumn.get(i)));
+            }
+        }
+        try {
+            Sync sync = createSync.create(sourceDb, sourceTable, targetDb, targetTable, columnMappings);
+            redirect.addFlashAttribute("message", "동기화 " + sync.getId() + " — 만들었다");
+            return "redirect:/syncs";
+        } catch (IllegalArgumentException | CatalogUnavailableException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("chosen", targetColumn);
+            return pick(sourceDb, targetDb, sourceTable, targetTable, model);   // 고르기 화면을 같은 값으로 다시 그린다
+        }
     }
 
     @PostMapping("/syncs/{id}/start")
