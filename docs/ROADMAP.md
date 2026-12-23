@@ -26,6 +26,7 @@ flowchart LR
 - [x] 모듈 안을 ADR 0002 구조로 옮기기: sync, apply, operation
 - [x] ADR 0003: 동기화마다 이름(`topic.prefix`)을 따로 주고, apply 는 토픽 이름으로 동기화를 찾는다 (2026-12-23)
 - [x] ADR 0003 대로 커넥터 이름과 apply 듣기 바꾸기 (2026-12-23)
+- [ ] 커넥터와 반영이 고른 DB 에 붙기 ([고른 DB 에 붙기](system/picked-db.md)): B-1 실험 끝 (2026-12-23)
   - [x] sync (2026-12-07)
   - [x] apply (2026-12-08)
   - [x] operation (2026-12-08)
