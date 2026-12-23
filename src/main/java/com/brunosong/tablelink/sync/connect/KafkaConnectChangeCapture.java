@@ -63,7 +63,7 @@ class KafkaConnectChangeCapture implements ChangeCapture {
                 entry("database.dbname", dbname),
                 entry("database.user", username),
                 entry("database.password", "${env:SOURCE_DB_PASSWORD}"),   // 비밀번호는 Connect 가 자기 환경 변수에서 읽는다. 앱은 모른다
-                entry("topic.prefix", "tablelink"),                         // 토픽 tablelink.public.product 를 그대로 쓴다
+                entry("topic.prefix", name),                                // 커넥터 이름과 같다. 토픽은 tablelink_sync_19.public.memo (ADR 0003)
                 entry("table.include.list", sync.getSourceTable()),
                 entry("slot.name", name),
                 entry("publication.name", name),
