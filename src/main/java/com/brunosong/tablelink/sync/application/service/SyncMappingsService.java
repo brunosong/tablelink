@@ -28,7 +28,7 @@ class SyncMappingsService implements SyncMappings {
     }
 
     private static SyncMapping toMapping(Sync sync) {
-        return new SyncMapping(sync.getSourceTable(), sync.getTargetTable(), sync.getTargetKeyColumn(),
+        return new SyncMapping(sync.getTargetDatabaseId(), sync.getSourceTable(), sync.getTargetTable(), sync.getTargetKeyColumn(),
                 sync.getColumnMappings());
     }
 }

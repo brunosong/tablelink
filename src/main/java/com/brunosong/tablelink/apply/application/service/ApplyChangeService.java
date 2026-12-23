@@ -5,11 +5,13 @@ import com.brunosong.tablelink.apply.application.port.in.ApplyChange;
 import com.brunosong.tablelink.apply.application.port.out.TargetTable;
 import com.brunosong.tablelink.apply.domain.Change;
 import com.brunosong.tablelink.apply.domain.NoSyncException;
+import com.brunosong.tablelink.database.DatabaseConnections;
 import com.brunosong.tablelink.sync.SyncMapping;
 import com.brunosong.tablelink.sync.SyncMappings;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import javax.sql.DataSource;
 import java.util.Map;
 
 @Slf4j
@@ -17,10 +19,12 @@ import java.util.Map;
 class ApplyChangeService implements ApplyChange, DeleteFromTarget {
 
     private final SyncMappings syncMappings;
+    private final DatabaseConnections databaseConnections;
     private final TargetTable targetTable;
 
-    ApplyChangeService(SyncMappings syncMappings, TargetTable targetTable) {
+    ApplyChangeService(SyncMappings syncMappings, DatabaseConnections databaseConnections, TargetTable targetTable) {
         this.syncMappings = syncMappings;
+        this.databaseConnections = databaseConnections;
         this.targetTable = targetTable;
     }
 
@@ -49,10 +53,11 @@ class ApplyChangeService implements ApplyChange, DeleteFromTarget {
     // 컬럼 매핑대로 이름을 바꿔 대상에 쓴다
     private void write(SyncMapping mapping, Change change) {
         Change mapped = change.mappedBy(mapping.columnMappings());
+        DataSource target = databaseConnections.dataSource(mapping.targetDatabaseId());   // 동기화가 고른 대상 DB 의 연결을 빌린다
 
         switch (mapped.kind()) {
-            case UPSERT -> targetTable.upsert(mapping.targetTable(), mapped.key(), mapped.row());
-            case DELETE -> targetTable.delete(mapping.targetTable(), mapped.key());
+            case UPSERT -> targetTable.upsert(target, mapping.targetTable(), mapped.key(), mapped.row());
+            case DELETE -> targetTable.delete(target, mapping.targetTable(), mapped.key());
         }
     }
 }

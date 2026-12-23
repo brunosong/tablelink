@@ -2,8 +2,6 @@ package com.brunosong.tablelink.apply.jdbc;
 
 import com.brunosong.tablelink.apply.application.port.out.TargetTable;
 import com.brunosong.tablelink.apply.domain.RejectedByTargetException;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,18 +15,8 @@ import java.util.stream.Collectors;
 @Component
 class JdbcTargetTable implements TargetTable {
 
-    private final JdbcTemplate target;
-
-    JdbcTargetTable(@Value("${tablelink.target.url}") String url,
-                    @Value("${tablelink.target.username}") String username,
-                    @Value("${tablelink.target.password}") String password) {
-        // 대상 DB 연결은 빈으로 만들지 않고 여기서 만든다. 빈으로 만들면 앱 DB 자동 설정이 꺼진다
-        DataSource dataSource = DataSourceBuilder.create().url(url).username(username).password(password).build();
-        this.target = new JdbcTemplate(dataSource);
-    }
-
     @Override
-    public void upsert(String table, Map<String, Object> key, Map<String, Object> row) {
+    public void upsert(DataSource target, String table, Map<String, Object> key, Map<String, Object> row) {
         // 예: INSERT INTO "item" ("item_id", "title", "price_won") VALUES (?, ?, ?)
         //     ON CONFLICT ("item_id") DO UPDATE SET "title" = EXCLUDED."title", "price_won" = EXCLUDED."price_won"
         // 이미 있으면 고치고 없으면 넣는다. 같은 메시지가 두 번 와도 결과가 같다
@@ -46,19 +34,19 @@ class JdbcTargetTable implements TargetTable {
         // 이름은 ? 로 넘길 수 없어 문자열로 붙인다. 그래서 quote 로 감싼다 (B2-4 실험)
         String sql = "INSERT INTO " + quote(table) + " (" + columns + ") VALUES (" + values + ") ON CONFLICT (" + conflict + ") " + onConflict;
         try {
-            target.update(sql, row.values().toArray());   // 값은 ? 로 넘긴다
+            jdbc(target).update(sql, row.values().toArray());   // 값은 ? 로 넘긴다
         } catch (DataIntegrityViolationException e) {
             throw rejected(e);
         }
     }
 
     @Override
-    public void delete(String table, Map<String, Object> key) {
+    public void delete(DataSource target, String table, Map<String, Object> key) {
         // 예: DELETE FROM "item" WHERE "item_id" = ?
         // 없는 행을 지워도 0행이 지워질 뿐 에러가 아니다. 두 번 와도 결과가 같다
         String where = key.keySet().stream().map(c -> quote(c) + " = ?").collect(Collectors.joining(" AND "));
         try {
-            target.update("DELETE FROM " + quote(table) + " WHERE " + where, key.values().toArray());
+            jdbc(target).update("DELETE FROM " + quote(table) + " WHERE " + where, key.values().toArray());
         } catch (DataIntegrityViolationException e) {
             throw rejected(e);
         }
@@ -75,5 +63,10 @@ class JdbcTargetTable implements TargetTable {
     // 예: item_id = item_id OR item_id → "item_id = item_id OR item_id" (그런 컬럼 하나로 읽힘)
     private static String quote(String name) {
         return "\"" + name.replace("\"", "\"\"") + "\"";
+    }
+
+    // 유스케이스가 빌려 준 대상 DB 연결로 쓴다. JdbcTemplate 은 가벼워서 쓸 때마다 만든다
+    private static JdbcTemplate jdbc(DataSource target) {
+        return new JdbcTemplate(target);
     }
 }

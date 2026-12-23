@@ -1,7 +1,7 @@
 # 고른 DB 에 붙기
 
 > 시스템 설계. 화면에서 고른 원본·대상 DB 에, 커넥터와 반영이 실제로 붙게 한다.
-> 상태: B-1 (실험), B-2 (결정) 끝 (2026-12-23).
+> 상태: B-1 (실험), B-2 (결정), B-3 (반영) 끝 (2026-12-23).
 
 ## 1. 왜 하나
 
@@ -20,7 +20,7 @@
 |---|---|---|---|
 | B-1 | 실험: 대상 DB 를 하나 더 등록하고 그쪽 동기화를 만들어, 값이 어디로 가는지 | 고른 DB 가 아닌 곳으로 간다 | 끝 |
 | B-2 | 결정: 반영과 커넥터가 고른 DB 의 주소와 비밀번호를 어떻게 얻나 (모듈 경계) | | 끝 |
-| B-3 | 반영이 동기화의 대상 DB 에 붙는다 | B-1 을 다시 해서 고른 DB 에 들어간다 | |
+| B-3 | 반영이 동기화의 대상 DB 에 붙는다 | B-1 을 다시 해서 고른 DB 에 들어간다 | 끝 |
 | B-4 | 커넥터가 동기화의 원본 DB 와 비밀번호 파일로 만들어진다 | 커넥터 설정에 등록된 값, 비밀번호는 평문이 아니다 | |
 | B-5 | `tablelink.source.*`, `tablelink.target.*` 를 지우고 문서 정리 | 그 설정 없이 흐름이 그대로다 | |
 
@@ -49,4 +49,24 @@
 | ㄴ | 주소와 비밀번호를 그대로 준다. 부르는 쪽이 연결을 만든다 | 비밀번호가 여러 모듈로 퍼진다 |
 
 **ㄱ을 고른다.** 지금까지 지킨 "비밀번호는 앱 DB, 커넥터 설정, 화면에 두지 않는다" 를 그대로 지킨다. 커넥터의 비밀번호는 Connect 가 같은 파일을 `${file:/secrets/db-3.properties:password}` 로 직접 읽는다.
+
+## 5. 반영이 고른 대상 DB 에 쓴다 (B-3)
+
+```
+메시지 (동기화 22)
+  → ApplyChangeService: 동기화 22 의 매핑 → 대상 DB 7, 테이블 memo_report
+  → DatabaseConnections.dataSource(7): 7번 주소 + 비밀번호 파일로 연결 풀을 만들어 빌려준다 (한 번 만들고 다시 쓴다)
+  → JdbcTargetTable: 빌린 연결로 report DB 의 memo_report 에 쓴다
+```
+
+- database 모듈에 공개 포트 `DatabaseConnections` 를 더했다. 구현(`DatabaseConnectionsService`)은 DB 번호마다 연결 풀을 하나만 만들어 둔다. 메시지마다 만들면 풀이 끝없이 생긴다. 풀을 만드는 일은 나가는 포트 `ConnectionFactory` 와 어댑터 `JdbcConnectionFactory` 가 한다.
+- **연결은 유스케이스가 빌려 어댑터에 넘긴다.** 처음에는 `JdbcTargetTable`(어댑터)이 `DatabaseConnections` 를 바로 불렀는데, `ModularityTests` 가 막았다. 어댑터가 다른 모듈의 들어오는 포트를 부르면 안 된다는 규칙이다([ADR 0002](../adr/0002-hexagonal-inside-modules.md)). `SyncMappings` 를 유스케이스가 부르는 것과 같은 모양으로 맞췄다. 감수한 것: 나가는 포트 `TargetTable` 과 유스케이스에 `DataSource` 가 보인다.
+- 감수한 것: 등록된 DB 의 비밀번호를 바꾸면 앱을 다시 켜야 새 비밀번호로 붙는다. 지금은 비밀번호를 바꾸는 화면이 없다.
+
+| 원본 memo 를 고침 | B-1 (바꾸기 전) | B-3 (바꾼 뒤) |
+|---|---|---|
+| 동기화 21 (대상 6) | `target.memo_copy` | `target.memo_copy` |
+| 동기화 22 (대상 7) | **`target.memo_report`** (고르지 않은 곳) | **`report.memo_report`** (고른 곳) |
+
+`target.memo_report` 에는 B-1 때 들어간 2행이 그대로 있다. 이제 아무도 쓰지 않는다.
 
