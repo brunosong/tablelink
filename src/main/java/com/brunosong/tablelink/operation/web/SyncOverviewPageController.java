@@ -1,6 +1,7 @@
 package com.brunosong.tablelink.operation.web;
 
 import com.brunosong.tablelink.operation.application.port.in.FindSyncOverview;
+import com.brunosong.tablelink.operation.application.port.in.SyncOverview;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,7 +17,9 @@ class SyncOverviewPageController {
 
     @GetMapping("/syncs/{id}")
     String detail(@PathVariable Long id, Model model) {
-        model.addAttribute("detail", findSyncOverview.find(id));
+        SyncOverview overview = findSyncOverview.find(id);
+        model.addAttribute("detail", overview.sync());
+        model.addAttribute("backlog", overview.backlog());
         return "syncs/detail";
     }
 }

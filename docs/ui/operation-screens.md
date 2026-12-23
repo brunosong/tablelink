@@ -32,7 +32,7 @@ flowchart LR
 > | S-1 | 머리(번호, 상태, 원본 DB·테이블 → 대상 DB·테이블)와 컬럼 매핑 | 앱 DB, DB 이름은 `DatabaseCatalog` | 끝 |
 > | S-2 | 커넥터 상태, 슬롯이 쓰이는지, 붙잡은 WAL | Kafka Connect, 원본 DB | 끝 |
 > | S-3a | 화면을 `operation` 모듈로 옮기기 ([모듈 지도](../system/module-map.md)) | | 끝 |
-> | S-3b | 밀린 변경 수 | Kafka (apply 의 그룹) | |
+> | S-3b | 밀린 변경 수 | Kafka (apply 의 그룹) | 끝 |
 > | S-4 | 이 동기화의 거절된 변경 | 앱 DB (토픽 이름의 id) | |
 > | S-5 | 미리 보기 지우기, 문서 | | |
 >
@@ -56,6 +56,25 @@ flowchart LR
 > | **고친 뒤** | 200. 머리와 매핑은 그대로, "변경 잡기" 카드만 "✕ 읽지 못했다 — Kafka Connect 에서 커넥터 상태를 읽지 못했다" |
 >
 > Connect 가 꺼졌을 때야말로 운영자가 이 화면을 연다. 그래서 읽는 곳이 하나 실패하면 그 카드만 오류로 보인다(테이블 고르기에서 DB 하나를 못 읽을 때와 같은 방식). 어댑터가 Connect 오류(`RestClientException`)와 원본 오류(`DataAccessException`)를 받아 `CaptureStatus.unreadable(이유)` 로 돌려준다. 유스케이스는 Spring 예외를 모른다. 감수한 것: 자세한 원인은 화면이 아니라 앱 로그(WARN)에만 있다.
+>
+> S-3b 확인. 밀린 변경 = 토픽 끝 offset − 반영 그룹(`tablelink-apply`)이 읽은 offset. apply 가 공개 포트 `ChangeBacklog` 로 알려 준다.
+>
+> | | 동기화 20 (product) | 동기화 24 (memo) |
+> |---|---|---|
+> | 평소 | 0 | 0 |
+> | 대상 DB 끄고 product 3번 고침 | 3 | 0 |
+> | 대상 DB 다시 켬 | 0 (item 2 는 마지막 값 공책8) | 0 |
+>
+> Kafka 를 끄고 `/syncs/20` 을 열면:
+>
+> | | 화면 |
+> |---|---|
+> | 고치기 전 | 60초 기다린 뒤 500 (AdminClient 기본 대기 60초) |
+> | **고친 뒤** | 3.05초 뒤 200. 매핑은 그대로, "밀린 변경" 카드만 "✕ 읽지 못했다 — Kafka 에서 offset 을 읽지 못했다" |
+>
+> 대기를 3초로 줄였다(평소 답은 0.1~0.2초). 감수한 것: Kafka 가 꺼지면 화면이 3초 늦게 뜬다.
+>
+> 덤으로 본 것: Kafka 를 껐다 켜자 Connect 의 커넥터 20, 21, 24 가 UNASSIGNED 로 남고 변경이 흐르지 않았다(task 는 RUNNING 으로 보임). 1분 넘게 그대로라 Connect 컨테이너를 다시 켰다. 원인은 짐작(일꾼 배정 기록을 Kafka 에 두어서). 화면의 커넥터 배지가 이 상태를 보여 주는지는 다음에 확인한다.
 >
 > 아래는 샘플로 미리 보기(`/preview/syncs/{id}`)를 그릴 때 정한 모양이다.
 

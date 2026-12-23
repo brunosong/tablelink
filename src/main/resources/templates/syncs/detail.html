@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head('동기화 ' + ${detail.id})}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
-<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). operation 모듈이 sync 의 것(머리, 매핑, 변경 잡기)을 모아 보인다. 밀린 변경, 거절은 다음 단계에서 붙는다 -->
+<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). operation 모듈이 sync 의 것(머리, 매핑, 변경 잡기)을 모아 보인다. apply 의 밀린 변경도 보인다. 거절은 다음 단계에서 붙는다 -->
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20" th:with="sync=${detail}">
     <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/syncs}">← 동기화</a>
     <header class="mb-6">
@@ -19,6 +19,18 @@
             <code class="chip" th:text="${sync.targetTable}">item</code>
         </div>
     </header>
+
+    <!-- 밀린 변경: 토픽 끝 offset − 반영 그룹이 읽은 offset. 평소 0, 대상이 꺼지면 커진다 -->
+    <div class="mb-4 grid grid-cols-4 gap-4">
+        <div class="card p-5">
+            <div class="text-[13px] font-medium text-zinc-500">밀린 변경</div>
+            <th:block th:if="${backlog.failure == null}">
+                <div class="mt-1.5 mb-1 text-3xl font-bold tracking-tight" th:classappend="${backlog.count > 0} ? 'text-amber-600'" th:text="${backlog.count}">0</div>
+                <div class="text-xs text-zinc-500">Kafka 에 와 있지만 아직 반영하지 않은 수</div>
+            </th:block>
+            <div th:if="${backlog.failure != null}" class="alert alert-error mt-2" th:text="'✕ 읽지 못했다 — ' + ${backlog.failure}">✕ 읽지 못했다</div>
+        </div>
+    </div>
 
     <div class="grid grid-cols-2 items-start gap-4">
     <section class="card card-body">
