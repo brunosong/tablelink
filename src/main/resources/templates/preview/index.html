@@ -64,6 +64,12 @@
                 <td><span class="badge badge-green"><span class="dot"></span>진짜</span></td>
                 <td class="text-right"><a class="btn btn-sm btn-outline" th:href="@{/syncs}">열기</a></td>
             </tr>
+            <tr>
+                <td class="font-semibold">커넥터가 멈춘 동기화</td>
+                <td class="text-zinc-500">목록의 실패 배지·이유, 상세의 실패 상자(원인, 할 일), 다시 시작 (비밀번호 틀림 24, UNASSIGNED 20)</td>
+                <td><span class="badge badge-yellow"><span class="dot"></span>샘플</span></td>
+                <td class="text-right"><a class="btn btn-sm btn-outline" th:href="@{/preview/syncs-failed}">열기</a></td>
+            </tr>
             </tbody>
         </table>
     </div>

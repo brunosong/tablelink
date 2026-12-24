@@ -125,11 +125,12 @@
 <div th:fragment="sample" class="border-b border-yellow-200 bg-yellow-50 px-4 py-2 text-center text-[13px] text-yellow-800">
     샘플 데이터로 그린 미리 보기다. 서버는 아직 없다 · <a class="font-semibold underline" th:href="@{/preview}">미리 보기 목록</a>
 </div>
-<!-- 상태 배지: 동기화 상태 코드(DRAFT, RUNNING, PAUSED)를 운영자의 말로 -->
+<!-- 상태 배지: 동기화 상태 코드(DRAFT, RUNNING, PAUSED, FAILED)를 운영자의 말로 -->
 <th:block th:fragment="status(status)" th:switch="${status}">
     <span th:case="'DRAFT'" class="badge badge-gray"><span class="dot"></span>시작 전</span>
     <span th:case="'RUNNING'" class="badge badge-green"><span class="relative flex size-1.5"><span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75"></span><span class="dot relative"></span></span>따라가는 중</span>
     <span th:case="'PAUSED'" class="badge badge-amber"><span class="dot"></span>멈춤</span>
+    <span th:case="'FAILED'" class="badge badge-red"><span class="dot"></span>실패</span>
 </th:block>
 <!-- 거절된 변경의 처리 상태 (RejectedChange.Status) -->
 <th:block th:fragment="rejectedStatus(status)" th:switch="${status}">
