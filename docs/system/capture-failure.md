@@ -1,0 +1,45 @@
+# 커넥터가 멈춘 것 알아채기
+
+> 시스템 설계. 변경 잡기(Debezium 커넥터)가 멈추면 동기화 상태를 `FAILED` 로 바꿔 운영자에게 보인다.
+> 상태: F-1 실험 끝 (2026-12-24). 코드는 아직 없다. 용어는 [용어집](../domain/glossary.md)을 따른다.
+
+## 왜 하나
+
+동기화 상태(`sync.status`)는 운영자가 시작·멈춤·다시 시작을 눌러야만 바뀐다. 커넥터가 실제로 멈춰도 앱은 모른다. 목록은 "따라가는 중"으로 남는다. 그동안 대상은 옛 값을 보이고, 원본 슬롯은 WAL 을 붙잡아 원본 디스크가 찬다.
+
+[동기화 도메인](../domain/sync-model.md)의 `RUNNING → FAILED` 화살표, [모듈 지도](module-map.md)의 "커넥터가 멈춘 것을 어떻게 아나"가 이 일이다.
+
+## 단계
+
+| 단계 | 할 것 | 검증 | 상태 |
+|---|---|---|---|
+| F-1 | 실험: 커넥터가 멈추는 모양 재현 | 실험 표 | 끝 |
+| F-2 | 결정: 무엇을 실패로 보나, 언제 확인하나 | 이 문서 | |
+| F-3 | 도메인 `Sync.fail(이유)`, 이유 컬럼 | 도메인 테스트 | |
+| F-4 | 유스케이스와 스케줄러 | F-1 실험을 다시 해 앱 DB 가 `FAILED` | |
+| F-5 | 화면에 실패 배지와 이유 | 목록, 동기화 하나 | |
+| F-6 | `FAILED` 에서 다시 시작 | 다시 `RUNNING`, 변경이 흐름 | |
+
+## F-1 실험 (2026-12-24)
+
+동기화 20, 21, 24 가 `RUNNING` 인 채로 고장을 냈다. "커넥터 / task" 는 Connect REST `GET /connectors/{name}/status` 의 값이다.
+
+| 실험 | 커넥터 / task | 변경이 흐르나 | 앱 DB `sync.status` | 화면 |
+|---|---|---|---|---|
+| ① Kafka 재시작 (몇 초 사라짐) | 90초 내내 `RUNNING` / `RUNNING` | 흐름 (1802 가 10초 안에 대상에) | `RUNNING` | 이상 없음 |
+| ①-b Kafka 를 60초 끔 | 꺼진 동안 `RUNNING` / `RUNNING` (Connect 가 옛 값을 보인다) | 안 흐름 | `RUNNING` | |
+| ①-b 다시 켠 뒤 | 10초 안에 `UNASSIGNED` / `RUNNING`, 90초 넘게 그대로 | 안 흐름 (1803 이 대상에 안 감) | `RUNNING` | 목록 "따라가는 중". 상세의 변경 잡기 카드만 `UNASSIGNED`, 슬롯 "쉬는 중" |
+| ①-b 에서 REST 재시작 `POST /connectors/{name}/restart?includeTasks=true` | 202 를 주지만 30초 뒤에도 `UNASSIGNED` | 안 흐름 | `RUNNING` | |
+| ①-b 에서 Connect 컨테이너 재시작 | `RUNNING` / `RUNNING` | 흐름. 멈춘 동안의 1803 도 들어옴 (슬롯이 쌓아 둠) | `RUNNING` | |
+| ② 비밀번호 파일을 틀리게 하고 커넥터 24 재시작 | `RUNNING` / **`FAILED`** | 안 흐름 | `RUNNING` | 목록 "따라가는 중". 상세 카드만 task `FAILED` |
+| ② 파일을 되돌리고 REST 재시작 | `RUNNING` / `RUNNING` | 흐름 | `RUNNING` | |
+
+알게 된 것:
+
+- **커넥터 상태만 보면 놓친다.** ②는 커넥터가 `RUNNING` 이고 task 만 `FAILED` 다. task 상태도 봐야 한다. task 의 `trace` 에 원인이 있다: `password authentication failed for user "tablelink"`.
+- **`UNASSIGNED` 는 저절로 풀리지 않았다.** 90초 넘게 그대로였고, REST 재시작으로도 안 풀렸다. 이때 task 는 `RUNNING` 으로 보인다. Connect 로그에 `Offset reader closed while attempting to read offsets` 가 있어, 옛 task 가 멈추다 걸려 새로 배정되지 못한 것으로 짐작한다.
+- **Kafka 가 꺼진 동안 Connect 는 `RUNNING` 을 보인다.** 상태 값이 늘 맞는 것은 아니다.
+- **잃은 변경은 없다.** 슬롯이 멈춘 동안의 변경을 쌓아 두었다가, 커넥터가 돌아오자 보냈다.
+- ②를 커넥터 20 으로 처음 했을 때는 아무 일도 없었다. 20, 21 은 B 단계 전에 만든 커넥터라 비밀번호를 파일이 아니라 Connect 의 환경 변수(`${env:SOURCE_DB_PASSWORD}`)에서 읽는다.
+
+F-2 에서 정할 것: task `FAILED` 는 바로 실패로 본다(짐작으로는 그래야 한다). `UNASSIGNED` 는 몇 초 넘게 남으면 실패로 볼까. 다시 시작은 REST 재시작으로 안 풀리는 경우(`UNASSIGNED`)를 어떻게 할까.
