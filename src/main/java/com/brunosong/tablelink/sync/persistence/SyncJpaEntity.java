@@ -1,6 +1,7 @@
 package com.brunosong.tablelink.sync.persistence;
 
 import com.brunosong.tablelink.sync.ColumnMapping;
+import com.brunosong.tablelink.sync.domain.Failure;
 import com.brunosong.tablelink.sync.domain.Sync;
 import com.brunosong.tablelink.sync.domain.SyncStatus;
 import jakarta.persistence.CollectionTable;
@@ -15,10 +16,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
 import java.util.List;
 
 // 동기화를 앱 DB 테이블(sync, sync_column_mapping) 모양으로 옮긴 것. 도메인 Sync 와 옮겨 담는다
-// 테이블 모양: V3__create_sync.sql, V8__sync_picked_databases.sql
+// 테이블 모양: V3__create_sync.sql, V8__sync_picked_databases.sql, V9__sync_failure.sql
 @Entity
 @Table(name = "sync")
 class SyncJpaEntity {
@@ -41,6 +43,11 @@ class SyncJpaEntity {
     @Enumerated(EnumType.STRING)   // 테이블에는 DRAFT 같은 이름으로 적는다. 순서 번호로 적으면 상태를 끼워 넣을 때 뜻이 바뀐다
     private SyncStatus status;
 
+    // 실패했을 때만 채운다 (V9). 도메인에서는 Failure 하나로 묶여 있다
+    private String failureCause;
+    private String failureDetail;
+    private Instant failedAt;
+
     protected SyncJpaEntity() {
         // JPA 가 DB 에서 읽어 올 때 쓴다
     }
@@ -58,6 +65,12 @@ class SyncJpaEntity {
                 .map(mapping -> new ColumnMappingRow(mapping.sourceColumn(), mapping.targetColumn()))
                 .toList();
         entity.status = sync.getStatus();
+        Failure failure = sync.getFailure();
+        if (failure != null) {
+            entity.failureCause = failure.cause();
+            entity.failureDetail = failure.detail();
+            entity.failedAt = failure.since();
+        }
         return entity;
     }
 
@@ -66,8 +79,10 @@ class SyncJpaEntity {
         List<ColumnMapping> mappings = columnMappings.stream()
                 .map(row -> new ColumnMapping(row.sourceColumn(), row.targetColumn()))
                 .toList();
+        // 셋은 늘 함께 채워진다. 때가 없으면 실패하지 않은 것이다
+        Failure failure = failedAt == null ? null : new Failure(failureCause, failureDetail, failedAt);
         return Sync.restore(id, sourceDatabaseId, sourceTable, sourceKeyColumn,
-                targetDatabaseId, targetTable, targetKeyColumn, mappings, status);
+                targetDatabaseId, targetTable, targetKeyColumn, mappings, status, failure);
     }
 
     // sync_column_mapping 테이블의 한 줄

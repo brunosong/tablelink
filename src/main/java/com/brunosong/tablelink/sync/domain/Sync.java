@@ -55,14 +55,15 @@ public class Sync {
         this.status = SyncStatus.DRAFT;   // 만들면 시작 전이다
     }
 
-    // 저장소에서 다시 꺼낼 때 쓴다. 이미 있던 동기화라 id 와 상태를 그대로 받는다
+    // 저장소에서 다시 꺼낼 때 쓴다. 이미 있던 동기화라 id, 상태, 실패 이유를 그대로 받는다
     public static Sync restore(Long id, Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
                                Long targetDatabaseId, String targetTable, String targetKeyColumn,
-                               List<ColumnMapping> columnMappings, SyncStatus status) {
+                               List<ColumnMapping> columnMappings, SyncStatus status, Failure failure) {
         Sync sync = new Sync(sourceDatabaseId, sourceTable, sourceKeyColumn,
                 targetDatabaseId, targetTable, targetKeyColumn, columnMappings);
         sync.id = id;
         sync.status = status;
+        sync.failure = failure;
         return sync;
     }
 
