@@ -17,7 +17,7 @@
 | 화면 | 미리 보기: 목록의 실패 배지, 상세의 실패 상자 | `/preview/syncs-failed` | 끝, 사용자 확인 기다림 |
 | F-2 | 결정: 무엇을 실패로 보나, 언제 확인하나 | 이 문서 | |
 | F-3 | 도메인 `Sync.fail(이유)`, 이유 컬럼 | 도메인 테스트 | 끝. F-3a 도메인 (값 객체 `Failure`: 원인·원문·언제부터), F-3b `V9` 컬럼 `failure_cause`·`failure_detail`(TEXT, trace 가 길다)·`failed_at`(TIMESTAMPTZ) |
-| F-4 | 유스케이스와 스케줄러 | F-1 실험을 다시 해 앱 DB 가 `FAILED` | F-4a 판정 규칙(도메인 `CaptureFailureRule`) 끝 |
+| F-4 | 유스케이스와 스케줄러 | F-1 실험을 다시 해 앱 DB 가 `FAILED` | F-4a 판정 규칙(도메인 `CaptureFailureRule`) 끝. F-4b 유스케이스·스케줄러 끝 (잠금 없이) |
 | F-5 | 화면에 실패 배지와 이유 | 목록, 동기화 하나 | |
 | F-6 | `FAILED` 에서 다시 시작 | 다시 `RUNNING`, 변경이 흐름 | |
 
@@ -70,6 +70,20 @@
 | 앱이 여러 대일 때 스케줄러는 | ShedLock 으로 한 대만 돈다. 잠금은 앱 DB 의 `shedlock` 테이블에 건다 | 파티션은 apply(Kafka 소비)만 나눈다. 스케줄러는 Kafka 를 거치지 않아 여러 대면 모두 돈다. 이중화를 해 본 적이 있는 흔한 방법을 직접 해 보고 싶었다(사용자) | 앱은 아직 한 대라 지금 얻는 것은 없다. 라이브러리 하나와 테이블 하나가 는다. 잠금을 쥔 앱이 죽으면 `lockAtMostFor` 가 지날 때까지 아무도 돌지 않는다 |
 
 남은 물음 (F-6 에서): 다시 시작은 REST 재시작으로 안 풀리는 경우(`UNASSIGNED`)를 어떻게 할까. 원본에 쌓인 WAL 이 크면 더 센 경고를 줄까.
+
+## F-4b 확인: 비밀번호 실험을 다시 (2026-12-25)
+
+F-1 실험 ②와 같게, 비밀번호 파일을 틀리게 하고 커넥터 24 를 재시작했다. 스케줄러는 10초마다 묻는다.
+
+| 때 | Connect | 앱 DB `sync` 24 |
+|---|---|---|
+| F-1 (스케줄러 전) | `RUNNING` / task `FAILED` | 계속 `RUNNING` |
+| 재시작 2초 뒤 | `RUNNING` / task `FAILED` | `RUNNING` |
+| 재시작 7초 뒤 | 같음 | **`FAILED`**, `failure_cause` "원본 DB 비밀번호가 맞지 않는다", `failed_at` 채워짐 |
+
+- 앱을 켠 뒤 30초 동안 20, 21, 24 는 `RUNNING` 그대로였다. 잘못 잡지 않았다.
+- `failure_detail` 은 2497자였다. 첫 줄은 `DebeziumException: Couldn't obtain encoding for database source` 이고 비밀번호 이야기는 안쪽 원인에 있다. 그래서 원인 고르기는 첫 줄이 아니라 원문 전체에서 찾는다(`contains`). 컬럼을 `TEXT` 로 둔 것이 맞았다.
+- 되돌리기: 비밀번호 파일을 되돌리고 REST 재시작, 앱 DB 는 SQL 로 `RUNNING` 으로 (실패에서 다시 시작은 F-6).
 
 ## 화면 미리 보기 (2026-12-24)
 

@@ -3,6 +3,7 @@ package com.brunosong.tablelink.sync.connect;
 import com.brunosong.tablelink.database.DatabaseAddress;
 import com.brunosong.tablelink.sync.CaptureStatus;
 import com.brunosong.tablelink.sync.application.port.out.ChangeCapture;
+import com.brunosong.tablelink.sync.domain.ConnectorState;
 import com.brunosong.tablelink.sync.domain.Sync;
 import com.brunosong.tablelink.sync.domain.TableRules;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,7 @@ import tools.jackson.databind.JsonNode;
 
 import javax.sql.DataSource;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -166,6 +168,25 @@ class KafkaConnectChangeCapture implements ChangeCapture {
                 (Boolean) slot.get("active"), (String) slot.get("held"));
     }
 
+    @Override
+    public Optional<ConnectorState> connectorState(Sync sync) {
+        String name = connectorName(sync);
+
+        // GET /connectors/{name}/status : FAILED 면 connector 나 tasks[0] 에 trace 가 붙는다
+        JsonNode status;
+        try {
+            status = connect.get().uri("/connectors/{name}/status", name).retrieve().body(JsonNode.class);
+        } catch (RestClientException e) {   // Connect 가 다시 뜨는 중이거나 꺼졌다. 뜨는 동안은 404 도 준다 (F-2 실험)
+            log.warn("커넥터 상태를 묻지 못했다. 다음에 다시 묻는다: {} ({})", name, e.getMessage());
+            return Optional.empty();
+        }
+
+        JsonNode connector = status.get("connector");
+        JsonNode task = status.get("tasks").isEmpty() ? null : status.get("tasks").get(0);
+        String trace = text(task, "trace") != null ? text(task, "trace") : text(connector, "trace");
+        return Optional.of(new ConnectorState(text(connector, "state"), text(task, "state"), trace));
+    }
+
     // 슬롯을 쥔 연결이 끊길 때까지 0.5초마다 본다. 최대 10초
     // 연결을 강제로 끊지(pg_terminate_backend) 않는다. 원본은 고객의 DB 다
     private static void waitUntilSlotReleased(JdbcTemplate source, String name) {
@@ -194,5 +215,10 @@ class KafkaConnectChangeCapture implements ChangeCapture {
     // 다시 넣기 신호를 받는 원본 테이블. 동기화마다 하나 (retry.md 5장)
     private static String signalTableName(Sync sync) {
         return TableRules.SIGNAL_TABLE_PREFIX + sync.getId();
+    }
+
+    // 필드가 없으면 null. trace 는 FAILED 일 때만 있다
+    private static String text(JsonNode node, String field) {
+        return node != null && node.has(field) ? node.get(field).asString() : null;
     }
 }
