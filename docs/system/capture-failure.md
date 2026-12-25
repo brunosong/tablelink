@@ -17,7 +17,7 @@
 | 화면 | 미리 보기: 목록의 실패 배지, 상세의 실패 상자 | `/preview/syncs-failed` | 끝, 사용자 확인 기다림 |
 | F-2 | 결정: 무엇을 실패로 보나, 언제 확인하나 | 이 문서 | |
 | F-3 | 도메인 `Sync.fail(이유)`, 이유 컬럼 | 도메인 테스트 | 끝. F-3a 도메인 (값 객체 `Failure`: 원인·원문·언제부터), F-3b `V9` 컬럼 `failure_cause`·`failure_detail`(TEXT, trace 가 길다)·`failed_at`(TIMESTAMPTZ) |
-| F-4 | 유스케이스와 스케줄러 | F-1 실험을 다시 해 앱 DB 가 `FAILED` | F-4a 판정 규칙(도메인 `CaptureFailureRule`) 끝. F-4b 유스케이스·스케줄러 끝 (잠금 없이) |
+| F-4 | 유스케이스와 스케줄러 | F-1 실험을 다시 해 앱 DB 가 `FAILED` | F-4a 판정 규칙(도메인 `CaptureFailureRule`) 끝. F-4b 유스케이스·스케줄러 끝 (잠금 없이). F-4c ShedLock 끝 |
 | F-5 | 화면에 실패 배지와 이유 | 목록, 동기화 하나 | |
 | F-6 | `FAILED` 에서 다시 시작 | 다시 `RUNNING`, 변경이 흐름 | |
 
@@ -96,6 +96,25 @@ F-1 실험 ②와 같게, 비밀번호 파일을 틀리게 하고 커넥터 24 �
 
 - 같은 일을 두 대가 함께 한다. Connect 에 두 배로 묻고, 실패로 바꾸는 일도 두 대가 함께 할 수 있다.
 - apply 는 파티션이 1개라 한 대만 받는다. 파티션은 apply 만 나누고 스케줄러는 나누지 않는다는 짐작이 맞았다.
+
+## F-4c-2 ShedLock 을 넣고 앱 두 대 (2026-12-25, 바꾼 뒤)
+
+V10 으로 `shedlock` 테이블을 만들고 `@SchedulerLock(name = "checkCaptures", lockAtMostFor = 1분, lockAtLeastFor = 5초)` 을 붙였다. `locked_by` 는 "pid@호스트" 로 적어 같은 PC 의 두 앱을 가른다. 8085 는 pid 38368, 8086 은 47268.
+
+| 때 | `shedlock` 의 `locked_by` | "커넥터 3개의 상태를 물었다" |
+|---|---|---|
+| 8085 만 | 38368 | 8085 |
+| 8086 을 켬 (15:47:35) | 차례마다 47268 (15:47:35, :46, :56, 15:48:06, :16, :26, :36) | 8086 만. 8085 는 건너뜀 |
+| 8086 을 끔 (15:48:40) | 15:48:49 부터 38368 | 8085 가 9초 뒤 이어받음 |
+
+- 두 대가 다 떠 있어도 한 차례는 한 대만 돌았다. 바꾸기 전(F-4c-1)에는 둘 다 돌았다.
+- 늘 8086 이 이긴 까닭: 두 앱의 10초 주기가 몇 초 어긋나 있고, 8086 이 먼저 잡은 잠금(5초)이 8085 차례 때 아직 남아 있다. 어느 앱이 이길지는 주기가 어긋난 정도에 달렸다.
+- 8086 이 정상으로 꺼질 때는 이미 잠금을 풀어 둔 상태라 8085 가 다음 차례에 바로 잡았다. 일하는 도중에 죽으면 `lockAtMostFor`(1분)까지 아무도 못 잡는다(이번에는 재현하지 않았다).
+- ShedLock 이 보낸 SQL (DEBUG 로그):
+  - 잡기: `UPDATE shedlock SET lock_until = timezone('utc', CURRENT_TIMESTAMP) + make_interval(secs => ?), locked_at = ..., locked_by = ? WHERE name = ? AND lock_until <= timezone('utc', CURRENT_TIMESTAMP)`
+  - 풀기: `UPDATE shedlock SET lock_until = CASE WHEN locked_at + 5초 > 지금 THEN locked_at + 5초 ELSE 지금 END WHERE name = ? AND locked_by = ?`
+  - `usingDbTime()` 이라 시각은 DB 의 UTC 다. 테이블의 시각이 한국 시각보다 9시간 앞서 보이는 까닭이다.
+  - 풀기에 `locked_by = ?` 조건이 있다. 그래서 `locked_by` 가 앱마다 달라야 늦게 끝난 앱이 남의 잠금을 풀지 않는다. 기본값(호스트 이름)이면 같은 호스트의 두 앱이 서로의 잠금을 풀 수 있다.
 
 ## 화면 미리 보기 (2026-12-24)
 

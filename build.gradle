@@ -38,6 +38,9 @@ dependencies {
     // 모듈 안 경계: 헥사고날 역할 표시 (ADR 0002). verify() 가 함께 검사한다
     implementation 'org.jmolecules:jmolecules-hexagonal-architecture:2.0.1'
 
+    implementation 'net.javacrumbs.shedlock:shedlock-spring:7.13.0'                   // 앱이 여러 대여도 스케줄러는 한 대만 (capture-failure.md F-4c)
+    implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.13.0'   // 잠금을 앱 DB 테이블(shedlock)에 건다
+
     // getter, 생성자 같은 되풀이 코드를 컴파일할 때 만든다. 실행할 때는 없다(compileOnly) — 그래서 도메인에 써도 실행 의존이 생기지 않는다
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
