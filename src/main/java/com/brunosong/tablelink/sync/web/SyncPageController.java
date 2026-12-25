@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -40,10 +41,11 @@ class SyncPageController {
         this.createSync = createSync;
     }
 
-    // 동기화 목록
+    // 동기화 목록. now 는 실패한 줄의 "N분째" 를 셀 때 쓴다
     @GetMapping("/syncs")
     String list(Model model) {
         model.addAttribute("syncs", findSyncs.findAll());
+        model.addAttribute("now", Instant.now());
         return "syncs/list";
     }
 
