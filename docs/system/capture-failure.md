@@ -1,7 +1,7 @@
 # 커넥터가 멈춘 것 알아채기
 
 > 시스템 설계. 변경 잡기(Debezium 커넥터)가 멈추면 동기화 상태를 `FAILED` 로 바꿔 운영자에게 보인다.
-> 상태: F-1 실험 끝, 화면 미리 보기 (2026-12-24). 서버 코드는 아직 없다. 용어는 [용어집](../domain/glossary.md)을 따른다.
+> 상태: F-1 실험, 화면 미리 보기 (2026-12-24). F-2 결정, F-3 도메인·컬럼, F-4 스케줄러·ShedLock (2026-12-25). 화면(F-5)과 다시 시작(F-6)은 아직. 용어는 [용어집](../domain/glossary.md)을 따른다.
 
 ## 왜 하나
 
@@ -17,7 +17,7 @@
 | 화면 | 미리 보기: 목록의 실패 배지, 상세의 실패 상자 | `/preview/syncs-failed` | 끝, 사용자 확인 기다림 |
 | F-2 | 결정: 무엇을 실패로 보나, 언제 확인하나 | 이 문서 | |
 | F-3 | 도메인 `Sync.fail(이유)`, 이유 컬럼 | 도메인 테스트 | 끝. F-3a 도메인 (값 객체 `Failure`: 원인·원문·언제부터), F-3b `V9` 컬럼 `failure_cause`·`failure_detail`(TEXT, trace 가 길다)·`failed_at`(TIMESTAMPTZ) |
-| F-4 | 유스케이스와 스케줄러 | F-1 실험을 다시 해 앱 DB 가 `FAILED` | F-4a 판정 규칙(도메인 `CaptureFailureRule`) 끝. F-4b 유스케이스·스케줄러 끝 (잠금 없이). F-4c ShedLock 끝 |
+| F-4 | 유스케이스와 스케줄러 | F-1 실험을 다시 해 앱 DB 가 `FAILED` | F-4a 판정 규칙(도메인 `CaptureFailureRule`) 끝. F-4b 유스케이스·스케줄러 끝 (잠금 없이). F-4c ShedLock 끝. F-4d Kafka 끄기 실험 끝 |
 | F-5 | 화면에 실패 배지와 이유 | 목록, 동기화 하나 | |
 | F-6 | `FAILED` 에서 다시 시작 | 다시 `RUNNING`, 변경이 흐름 | |
 
@@ -115,6 +115,25 @@ V10 으로 `shedlock` 테이블을 만들고 `@SchedulerLock(name = "checkCaptur
   - 풀기: `UPDATE shedlock SET lock_until = CASE WHEN locked_at + 5초 > 지금 THEN locked_at + 5초 ELSE 지금 END WHERE name = ? AND locked_by = ?`
   - `usingDbTime()` 이라 시각은 DB 의 UTC 다. 테이블의 시각이 한국 시각보다 9시간 앞서 보이는 까닭이다.
   - 풀기에 `locked_by = ?` 조건이 있다. 그래서 `locked_by` 가 앱마다 달라야 늦게 끝난 앱이 남의 잠금을 풀지 않는다. 기본값(호스트 이름)이면 같은 호스트의 두 앱이 서로의 잠금을 풀 수 있다.
+
+## F-4d Kafka 끄기 실험을 다시 (2026-12-25, 사용자가 직접)
+
+F-1 실험 ①-b 와 같다. Kafka 를 1분쯤 끄고 다시 켰다.
+
+| 때 (한국 시각) | Connect | 앱 DB `sync` 20, 21, 24 | 화면 |
+|---|---|---|---|
+| Kafka 끈 동안 | `RUNNING` / `RUNNING` (옛 값) | `RUNNING` | 동기화 하나의 "밀린 변경" 카드만 오류 |
+| 15:55:01 Kafka 켬 | 10초 안에 `UNASSIGNED` / `RUNNING` | `RUNNING` | |
+| 15:55:11 스케줄러가 처음 `UNASSIGNED` 를 봄 | 같음 | `RUNNING` (20초를 센다) | |
+| 20초 뒤 | 같음 | **셋 다 `FAILED`**, `failure_cause` "Kafka Connect 가 커넥터를 맡지 않았다", `failure_detail` "커넥터 UNASSIGNED / task RUNNING", `failed_at` 15:55:11 | |
+| Connect 컨테이너 재시작, SQL 로 `RUNNING` | `RUNNING` / `RUNNING`, 슬롯 셋 다 active | `RUNNING` | |
+
+알게 된 것:
+
+- `failed_at` 은 판정한 때가 아니라 처음 본 때(Kafka 를 켠 지 10초 뒤)다. 유스케이스가 메모리에 둔 "처음 본 때"가 맞게 이어졌다.
+- **Kafka 가 꺼져 있는 동안은 알아채지 못한다.** Connect 가 옛 값 `RUNNING` 을 보이기 때문이다. 이 스케줄러가 잡는 것은 "Kafka 가 돌아왔는데 커넥터가 회복하지 못했다"이다. Kafka 가 죽은 것은 Kafka 에 직접 묻는 "밀린 변경" 카드가 먼저 드러냈다. Kafka 를 오래 끄면 Connect 프로듀서의 `delivery.timeout.ms`(기본 2분)를 넘겨 task 가 `FAILED` 가 될 수 있다는 것은 짐작이고 재 보지 않았다.
+- `failed_at` 은 `TIMESTAMPTZ` 라 psql(세션 UTC)에서는 `06:55:11+00` 으로 보인다. 화면은 한국 시각으로 바꿔 보인다(F-5).
+- 되돌릴 때 `status` 만 `RUNNING` 으로 바꾸면 이유 컬럼이 남는다. "따라가는 중인데 실패 이유가 있는" 상태는 도메인에 없다. F-6 의 다시 시작은 `Failure` 를 함께 지워야 한다.
 
 ## 화면 미리 보기 (2026-12-24)
 
