@@ -146,6 +146,10 @@
     <span th:case="null" class="text-zinc-400">—</span>
     <span th:case="*" class="badge badge-gray" th:text="${op}">?</span>
 </th:block>
+<!-- 실패한 때: "12-25 15:55 부터 · 3분째". since 는 처음 멈춘 것을 본 때(Failure.since), now 는 컨트롤러가 준 지금 -->
+<th:block th:fragment="failedFor(since, now)"
+          th:with="minutes=${(now.toEpochMilli() - since.toEpochMilli()) / 60000}"
+          th:text="${#temporals.format(since, 'MM-dd HH:mm', 'Asia/Seoul')} + ' 부터 · ' + (${minutes} &lt; 1 ? '1분 안' : ${minutes} + '분째')">12-25 15:55 부터 · 3분째</th:block>
 <!-- 원본 키 {id=310} 을 id = 310 으로 -->
 <th:block th:fragment="rowKey(rowKey)">
     <span th:if="${rowKey == null}" class="text-zinc-400">—</span>

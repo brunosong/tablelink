@@ -3,7 +3,7 @@
 <head th:replace="~{fragments/layout :: head('동기화 ' + ${detail.id})}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: nav('syncs')}"></nav>
-<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). operation 모듈이 sync 의 것(머리, 매핑, 변경 잡기)을 모아 보인다. apply 의 밀린 변경과 operation 이 남긴 이 동기화의 거절된 변경도 보인다 -->
+<!-- 동기화 하나 (docs/ui/operation-screens.md 1장). operation 모듈이 sync 의 것(머리, 실패 상자, 매핑, 변경 잡기)을 모아 보인다. apply 의 밀린 변경과 operation 이 남긴 이 동기화의 거절된 변경도 보인다 -->
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20" th:with="sync=${detail}">
     <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/syncs}">← 동기화</a>
     <header class="mb-6">
@@ -19,6 +19,35 @@
             <code class="chip" th:text="${sync.targetTable}">item</code>
         </div>
     </header>
+
+    <!-- 실패 상자: 무엇이 멈췄나, 언제부터, 원인. 운영자가 이 화면을 여는 이유라 맨 위에 둔다 (docs/system/capture-failure.md)
+         할 일과 다시 시작 버튼은 F-6 에서 다시 시작이 무엇을 하는지 정한 뒤 넣는다 -->
+    <section class="card card-body mb-4 border-red-200 bg-red-50/60" th:if="${detail.failedAt != null}">
+        <div class="flex items-start gap-3">
+            <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-red-600 text-[12px] font-bold text-white">!</span>
+            <div class="min-w-0 flex-1">
+                <h2 class="card-title text-red-800">변경 잡기가 멈췄다. 변경이 대상에 가지 않는다</h2>
+                <p class="mt-0.5 text-[13px] text-red-700"><th:block th:replace="~{fragments/layout :: failedFor(${detail.failedAt}, ${now})}"></th:block></p>
+
+                <dl class="mt-4 grid grid-cols-[72px_1fr] gap-x-4 gap-y-2.5">
+                    <dt class="text-[13px] text-zinc-500">원인</dt>
+                    <dd class="font-medium text-zinc-900" th:text="${detail.failureCause}">원본 DB 비밀번호가 맞지 않는다</dd>
+                    <dt class="text-[13px] text-zinc-500">Connect</dt>
+                    <!-- 원문은 스택 트레이스라 길다 (2천 자가 넘는다). 한 줄로 잘라 보이고, 눌러서 전체를 연다 -->
+                    <dd class="min-w-0">
+                        <details>
+                            <summary class="cursor-pointer truncate font-mono text-[12px] text-zinc-600" th:text="${detail.failureDetail}">io.debezium.DebeziumException: Couldn't obtain encoding for database source</summary>
+                            <pre class="mt-2 max-h-72 overflow-auto rounded-md bg-white/80 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-zinc-600" th:text="${detail.failureDetail}">…</pre>
+                        </details>
+                    </dd>
+                </dl>
+
+                <p class="mt-4 rounded-md bg-white/70 px-3 py-2 text-[12px] text-zinc-600">
+                    변경은 잃지 않는다. 원본 슬롯이 멈춘 동안의 변경을 쌓아 두고<th:block th:if="${detail.captureStatus?.walHeld != null}">(지금 <strong th:text="${detail.captureStatus.walHeld}">76 kB</strong>)</th:block>, 커넥터가 다시 돌면 멈춘 곳부터 보낸다. 오래 두면 원본 디스크가 찬다.
+                </p>
+            </div>
+        </div>
+    </section>
 
     <!-- 밀린 변경: 토픽 끝 offset − 반영 그룹이 읽은 offset. 평소 0, 대상이 꺼지면 커진다 -->
     <div class="mb-4 grid grid-cols-4 gap-4">
@@ -69,15 +98,19 @@
         <dl th:if="${c != null and c.failure == null}" class="mt-4 grid grid-cols-[96px_1fr] items-center gap-x-4 gap-y-3">
             <dt class="text-[13px] text-zinc-500">커넥터</dt>
             <dd class="flex items-center gap-2"><code th:text="'tablelink_sync_' + ${sync.id}">tablelink_sync_20</code>
-                <span class="badge" th:classappend="${c.connectorState == 'RUNNING'} ? 'badge-green' : 'badge-yellow'"><span class="dot"></span><th:block th:text="${c.connectorState}">RUNNING</th:block></span></dd>
+                <span class="badge" th:classappend="${c.connectorState == 'RUNNING'} ? 'badge-green' : (${c.connectorState == 'FAILED' or c.connectorState == 'UNASSIGNED'} ? 'badge-red' : 'badge-yellow')"><span class="dot"></span><th:block th:text="${c.connectorState}">RUNNING</th:block></span></dd>
             <dt class="text-[13px] text-zinc-500">task</dt>
-            <dd><span class="badge" th:classappend="${c.taskState == 'RUNNING'} ? 'badge-green' : 'badge-yellow'"><span class="dot"></span><th:block th:text="${c.taskState}">RUNNING</th:block></span></dd>
+            <!-- 커넥터만 보면 놓친다. task 만 FAILED 인 경우가 있다 (F-1 실험 ②) -->
+            <dd><span class="badge" th:classappend="${c.taskState == 'RUNNING'} ? 'badge-green' : (${c.taskState == 'FAILED' or c.taskState == 'UNASSIGNED'} ? 'badge-red' : 'badge-yellow')"><span class="dot"></span><th:block th:text="${c.taskState}">RUNNING</th:block></span></dd>
             <dt class="text-[13px] text-zinc-500">원본 슬롯</dt>
             <dd><code th:text="'tablelink_sync_' + ${sync.id}">tablelink_sync_20</code>
                 <span class="text-zinc-500" th:text="${c.slotActive} ? '쓰이는 중' : '쉬는 중 (변경은 슬롯에 쌓인다)'">쓰이는 중</span></dd>
             <dt class="text-[13px] text-zinc-500">붙잡은 WAL</dt>
             <dd><span th:text="${c.walHeld}">5.4 kB</span> <span class="text-zinc-500">· 커지면 원본 디스크가 찬다</span></dd>
         </dl>
+        <p th:if="${c != null and c.connectorState == 'UNASSIGNED' and c.taskState == 'RUNNING'}" class="mt-4 text-[12px] text-zinc-500">
+            task 는 RUNNING 으로 보이지만 커넥터를 맡은 worker 가 없어 변경이 흐르지 않는다.
+        </p>
     </section>
     </div>
 

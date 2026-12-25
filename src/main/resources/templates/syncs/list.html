@@ -23,6 +23,17 @@
         <span th:text="${error}">이유</span>
     </div>
 
+    <!-- 실패한 동기화가 하나라도 있으면 맨 위에 띠. 목록을 열자마자 보이게 (docs/system/capture-failure.md) -->
+    <th:block th:with="failed=${syncs.?[status.name() == 'FAILED']}">
+    <div class="alert alert-error" th:unless="${failed.isEmpty()}">
+        <span class="grid size-5 place-items-center rounded-full bg-red-600 text-[11px] font-bold text-white">!</span>
+        <span>
+            <strong th:text="'동기화 ' + ${#lists.size(failed)} + '개가 실패했다.'">동기화 2개가 실패했다.</strong>
+            변경이 대상에 가지 않는다. 원본 슬롯이 변경을 쌓아 두므로 잃지는 않는다.
+        </span>
+    </div>
+    </th:block>
+
     <div class="card px-6 py-14 text-center" th:if="${#lists.isEmpty(syncs)}">
         <div class="mx-auto mb-3 grid size-12 place-items-center rounded-xl bg-zinc-100 text-xl">⇄</div>
         <h2 class="card-title">아직 동기화가 없다</h2>
@@ -42,7 +53,7 @@
             </tr>
             </thead>
             <tbody>
-            <tr th:each="sync : ${syncs}">
+            <tr th:each="sync : ${syncs}" th:classappend="${sync.status.name() == 'FAILED'} ? 'bg-red-50/40'">
                 <td class="font-medium"><a class="text-zinc-500 hover:text-zinc-900 hover:underline" th:href="@{/syncs/{id}(id=${sync.id})}" th:text="${sync.id}">9</a></td>
                 <td>
                     <div class="flex items-center gap-2">
@@ -52,7 +63,14 @@
                     </div>
                 </td>
                 <td class="text-zinc-500" th:text="${#lists.size(sync.columnMappings)} + '개 매핑'">3개 매핑</td>
-                <td><th:block th:replace="~{fragments/layout :: status(${sync.status.name()})}"></th:block></td>
+                <td>
+                    <th:block th:replace="~{fragments/layout :: status(${sync.status.name()})}"></th:block>
+                    <!-- 실패면 이유 한 줄과 언제부터. 원문은 동기화 하나에서 -->
+                    <th:block th:if="${sync.failure != null}">
+                        <div class="mt-1 text-[12px] text-red-700" th:text="${sync.failure.cause()}">원본 DB 비밀번호가 맞지 않는다</div>
+                        <div class="text-[11px] text-zinc-500"><th:block th:replace="~{fragments/layout :: failedFor(${sync.failure.since()}, ${now})}"></th:block></div>
+                    </th:block>
+                </td>
                 <!-- 지금 상태에서 되는 버튼만 (Sync.start, pause, resume, checkDeletable). 되는지는 서버가 다시 정한다 -->
                 <td class="text-right whitespace-nowrap">
                     <a class="btn btn-sm btn-outline" th:href="@{/syncs/{id}(id=${sync.id})}">상세 →</a>
