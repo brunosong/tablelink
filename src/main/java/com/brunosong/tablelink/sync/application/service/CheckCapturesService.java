@@ -30,13 +30,17 @@ class CheckCapturesService implements CheckCaptures {
     @Override
     public void checkAll() {
         Instant now = Instant.now();
+        int asked = 0;
         for (Sync sync : syncRepository.findAll()) {
             if (sync.getStatus() != SyncStatus.RUNNING) {
                 unassignedSince.remove(sync.getId());   // 멈춘 동기화는 셀 것이 없다
                 continue;
             }
+            asked++;
             changeCapture.connectorState(sync).ifPresent(state -> check(sync.getId(), state, now));
         }
+        // 평소에는 안 보인다. 앱이 여러 대일 때 누가 돌았나 볼 때 켠다 (F-4c)
+        log.debug("커넥터 {}개의 상태를 물었다", asked);
     }
 
     private void check(Long syncId, ConnectorState state, Instant now) {
