@@ -24,6 +24,7 @@ public class Sync {
     private final String targetKeyColumn;  // 대상 기본 키 컬럼. DB 가 준 값이다 (예: item_id)
     private final List<ColumnMapping> columnMappings;
     private SyncStatus status;
+    private Failure failure;               // 실패했을 때만 있다. 다른 상태면 null
 
     public Sync(Long sourceDatabaseId, String sourceTable, String sourceKeyColumn,
                 Long targetDatabaseId, String targetTable, String targetKeyColumn,
@@ -87,15 +88,22 @@ public class Sync {
     }
 
     // 지우기 전 검사: 따라가는 중에 지우면 커넥터와 원본 슬롯이 남는다. 먼저 멈춰야 한다
+    // 실패한 것도 지울 수 있다. 흐르지 않기 때문이다
     public void checkDeletable() {
-        if (status != SyncStatus.DRAFT && status != SyncStatus.PAUSED) {
-            throw new IllegalStateException("시작 전이거나 멈춘 동기화만 지울 수 있다. 지금: " + status);
+        if (status == SyncStatus.RUNNING) {
+            throw new IllegalStateException("따라가는 중인 동기화는 지울 수 없다. 먼저 멈춰야 한다");
         }
     }
 
     // 시작한 적이 있나. 있으면 원본 쪽에 커넥터·슬롯이 있어 지울 때 정리해야 한다
     public boolean wasStarted() {
         return status != SyncStatus.DRAFT;
+    }
+
+    // 실패: 따라가는 중(RUNNING)인 것만 실패로 바뀐다. 이유와 때는 부르는 쪽이 준다
+    public void fail(Failure failure) {
+        changeStatus(SyncStatus.RUNNING, SyncStatus.FAILED);
+        this.failure = failure;
     }
 
     private void changeStatus(SyncStatus from, SyncStatus to) {

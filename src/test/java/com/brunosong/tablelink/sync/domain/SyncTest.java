@@ -3,6 +3,7 @@ package com.brunosong.tablelink.sync.domain;
 import com.brunosong.tablelink.sync.ColumnMapping;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -53,4 +54,30 @@ class SyncTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new Sync(3L, "public.product", "id", 6L, "item", "item_id", crossed));
     }
+
+    // 확인하는 것: 멈춘 동기화는 실패로 바뀌지 않는다. 운영자가 멈춘 그때 스케줄러가 실패를 봐도 멈춤이 남아야 한다
+    // 실패한 것은 지울 수 있다
+    @Test
+    void 따라가는_중인_것만_실패로_바뀐다() {
+        // 준비 : 동기화를 만들고 시작한 뒤 멈춘다.
+        Sync sync = new Sync(3L, "public.product", "id", 6L, "item", "item_id",
+                List.of(new ColumnMapping("id", "item_id")));
+
+        sync.start();
+        sync.pause();
+        Failure failure = new Failure("원본 DB 비밀번호가 맞지 않는다",
+                "FATAL: password authentication failed", Instant.parse("2026-12-25T10:00:00Z"));
+
+        // 실행과 확인 : 멈춘 것은 실패로 바꿀 수 없다.
+        assertThrows(IllegalStateException.class, () -> sync.fail(failure));
+
+        // 실행과 확인 : 다시 시작해 따라가는 중이면 실패로 바뀌고, 이유가 남고, 지울 수 있다.
+        sync.resume();
+        sync.fail(failure);
+
+        assertEquals(SyncStatus.FAILED, sync.getStatus());
+        assertEquals(failure, sync.getFailure());
+        assertDoesNotThrow(sync::checkDeletable);
+    }
+
 }
