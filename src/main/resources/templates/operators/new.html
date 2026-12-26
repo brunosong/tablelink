@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('운영자 등록')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('preview')}"></nav>
+<div th:replace="~{fragments/layout :: sample}"></div>
+<main class="mx-auto max-w-3xl px-6 pt-10 pb-20">
+    <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/preview/operators}">← 운영자</a>
+    <header class="mb-6">
+        <h1 class="text-2xl font-bold tracking-tight">운영자 등록</h1>
+        <p class="mt-1 text-zinc-500">등록한 운영자는 아이디와 비밀번호로 로그인한다.</p>
+    </header>
+    <form class="space-y-4">
+        <section class="card card-body space-y-4">
+            <label class="flex flex-col gap-1.5">
+                <span class="label">이름</span>
+                <input class="input" name="name" placeholder="김운영">
+                <span class="hint">동기화와 DB 목록에 "등록한 사람"으로 보일 이름</span>
+            </label>
+            <label class="flex flex-col gap-1.5">
+                <span class="label">로그인 아이디</span>
+                <input class="input font-mono text-[13px]" name="loginId" placeholder="kim" autocomplete="off">
+                <span class="hint">다른 운영자와 겹칠 수 없다</span>
+            </label>
+            <label class="flex flex-col gap-1.5">
+                <span class="label">비밀번호</span>
+                <input class="input" type="password" name="password" autocomplete="new-password">
+                <span class="hint">그대로 저장하지 않고 해시로만 남긴다</span>
+            </label>
+        </section>
+        <div class="flex items-center justify-end gap-2">
+            <a class="btn btn-outline" th:href="@{/preview/operators}">취소</a>
+            <!-- 서버가 없어 눌러도 아무 일도 없다 (U-2 에서 잇는다) -->
+            <button type="button" class="btn btn-primary">등록</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

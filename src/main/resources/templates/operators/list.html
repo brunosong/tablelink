@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('운영자')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('preview')}"></nav>
+<div th:replace="~{fragments/layout :: sample}"></div>
+<main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
+    <header class="mb-6 flex items-end justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">운영자</h1>
+            <p class="mt-1 text-zinc-500">tablelink 에 로그인해 DB 를 등록하고 동기화를 만드는 사람.</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/preview/operators/new}">+ 운영자 등록</a>
+    </header>
+    <div class="card overflow-hidden">
+        <table class="data-table">
+            <thead>
+            <tr><th>이름</th><th>로그인 아이디</th><th>등록한 때</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="operator : ${operators}">
+                <td class="font-semibold" th:text="${operator.name}">김운영</td>
+                <td><code class="chip" th:text="${operator.loginId}">kim</code></td>
+                <td class="text-zinc-500" th:text="${operator.at}">2026-12-26 10:12</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
