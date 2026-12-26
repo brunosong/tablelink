@@ -2,16 +2,17 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('운영자')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav('preview')}"></nav>
-<div th:replace="~{fragments/layout :: sample}"></div>
+<nav th:replace="~{fragments/layout :: nav('operators')}"></nav>
 <main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
     <header class="mb-6 flex items-end justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold tracking-tight">운영자</h1>
             <p class="mt-1 text-zinc-500">tablelink 에 로그인해 DB 를 등록하고 동기화를 만드는 사람.</p>
         </div>
-        <a class="btn btn-primary" th:href="@{/preview/operators/new}">+ 운영자 등록</a>
+        <a class="btn btn-primary" th:href="@{/operators/new}">+ 운영자 등록</a>
     </header>
+    <!-- 등록한 뒤 한 번만 보인다 -->
+    <div class="alert alert-ok" th:if="${message}" th:text="${message}">등록했다: 김운영 (kim)</div>
     <div class="card overflow-hidden">
         <table class="data-table">
             <thead>
@@ -21,7 +22,10 @@
             <tr th:each="operator : ${operators}">
                 <td class="font-semibold" th:text="${operator.name}">김운영</td>
                 <td><code class="chip" th:text="${operator.loginId}">kim</code></td>
-                <td class="text-zinc-500" th:text="${operator.at}">2026-12-26 10:12</td>
+                <td class="text-zinc-500" th:text="${#temporals.format(operator.registeredAt, 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}">2026-12-26 10:12</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(operators)}">
+                <td colspan="3" class="py-10 text-center text-zinc-500">아직 등록된 운영자가 없다. 오른쪽 위 [+ 운영자 등록] 으로 넣는다.</td>
             </tr>
             </tbody>
         </table>
