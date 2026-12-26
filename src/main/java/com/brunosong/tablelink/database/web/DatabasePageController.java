@@ -7,6 +7,7 @@ import com.brunosong.tablelink.database.domain.Database;
 import com.brunosong.tablelink.database.domain.DatabaseRole;
 import com.brunosong.tablelink.database.domain.ProbeItem;
 import com.brunosong.tablelink.database.domain.ProbeResult;
+import com.brunosong.tablelink.operator.LoginOperatorId;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -63,11 +64,11 @@ class DatabasePageController {
     // 등록. 유스케이스가 연결 시험을 다시 해서 통과해야 저장한다
     // 되면 같은 화면으로 돌아가 한 줄을 보인다(PRG). 새로고침해도 다시 등록되지 않는다
     @PostMapping("/databases/new")
-    String register(@ModelAttribute("form") DatabaseForm form, Model model, RedirectAttributes redirect) {
+    String register(@ModelAttribute("form") DatabaseForm form, @LoginOperatorId Long operatorId, Model model, RedirectAttributes redirect) {
         try {
             int port = form.port() == null ? 0 : form.port();
             Database saved = registerDatabase.register(form.name(), form.role(), form.kind(),
-                    form.host(), port, form.dbname(), form.username(), form.password());
+                    form.host(), port, form.dbname(), form.username(), form.password(), operatorId);
             redirect.addFlashAttribute("message", "등록했다: " + saved.getName() + " (id " + saved.getId() + ")");
             return "redirect:/databases/new";
         } catch (IllegalArgumentException e) {

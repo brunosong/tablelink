@@ -5,7 +5,7 @@
 
 ## 한 줄로
 
-**모듈은 다섯이고, 화살표는 한 방향으로만 흐른다. `database` ← `sync` ← `apply`, 그리고 `operation`은 `sync`를 읽고 `apply`의 소식을 듣는다. `operator`는 아직 아무와도 이어지지 않는다.**
+**모듈은 다섯이고, 화살표는 한 방향으로만 흐른다. `database` ← `sync` ← `apply`, 그리고 `operation`은 `sync`를 읽고 `apply`의 소식을 듣는다. `operator`는 `database`가 등록한 사람의 이름을 물을 때 부른다.**
 
 ## 1. 하위 도메인 → 모듈
 
@@ -33,6 +33,7 @@ flowchart RL
     APPLY -. "대상 접속 정보 (계획)" .-> DB
     OPS["operation<br/>동기화 운영"] -->|"SyncDetails: 동기화 하나"| SYNC
     APPLY == "ChangeRejected 이벤트" ==> OPS
+    DB -->|"OperatorNames: 등록한 사람"| WHO["operator<br/>운영자"]
 ```
 
 실선은 지금 코드에서 상대가 공개한 것을 직접 부르는 것이다. 굵은 선은 이벤트, 점선은 허락만 해 두고 아직 부르지 않는 방향이다.
@@ -43,6 +44,7 @@ flowchart RL
 | `apply` | `sync` | 동기화의 컬럼 매핑(`SyncMappings`) | 변경 하나를 넣기 전에 지금 답이 필요하다 | 된다 |
 | `apply` | `database` | 대상 접속 정보 | 위와 같다 | 계획 |
 | `operation` | `sync` | 동기화 하나(`SyncDetails`: 원본·대상, 컬럼 매핑, 변경 잡기 상태) | 동기화 하나 화면에 보여 줄 때 읽기만 한다 | 된다 (2026-12-23) |
+| `database` | `operator` | 로그인한 운영자 번호(`@LoginOperatorId`), 번호 → 이름(`OperatorNames`) | 등록할 때와 목록을 보일 때 지금 답이 필요하다 | 된다 (2026-12-26) |
 | `apply` | `operation` | `ChangeRejected` 이벤트 | `apply`는 누가 거절을 모아 보는지 몰라도 된다. 운영이 바뀌어도 반영은 그대로다 | 된다 |
 
 ### 앱 밖까지 함께 본 흐름
@@ -64,8 +66,8 @@ flowchart LR
 `sync` 는 Connect 에 일을 시킬 뿐 메시지를 받지 않는다. 메시지를 받는 것은 `apply` 하나다. 두 모듈은 Kafka 를 사이에 두고 서로를 모른다.
 
 지키는 규칙:
-1. **고리가 없다.** `database`는 아무도 부르지 않고, `sync`는 `apply`와 `operation`을 모른다. 위 표의 방향은 각 모듈 `package-info.java`의 `allowedDependencies`에 적었다. Spring Modulith 테스트(`ModularityTests`, `ApplicationModules.verify()`)가 고리, 허락하지 않은 방향, 숨긴 것 쓰기를 막는다.
-2. **공개하는 것은 모듈 맨 위 패키지에만 둔다.** 그 아래 패키지는 모두 숨긴 것이다(Spring Modulith 기본 규칙). 지금 공개한 것: `sync` 의 `SyncMappings`, `SyncMapping`, `ColumnMapping`, `SyncDetails`, `SyncDetail`, `CaptureStatus`, `apply` 의 `ChangeRejected`.
+1. **고리가 없다.** `operator`는 아무도 부르지 않고, `database`는 `operator`만 부르고, `sync`는 `apply`와 `operation`을 모른다. 위 표의 방향은 각 모듈 `package-info.java`의 `allowedDependencies`에 적었다. Spring Modulith 테스트(`ModularityTests`, `ApplicationModules.verify()`)가 고리, 허락하지 않은 방향, 숨긴 것 쓰기를 막는다.
+2. **공개하는 것은 모듈 맨 위 패키지에만 둔다.** 그 아래 패키지는 모두 숨긴 것이다(Spring Modulith 기본 규칙). 지금 공개한 것: `sync` 의 `SyncMappings`, `SyncMapping`, `ColumnMapping`, `SyncDetails`, `SyncDetail`, `CaptureStatus`, `apply` 의 `ChangeRejected`, `operator` 의 `OperatorNames`, `LoginOperatorId`.
 3. **다른 모듈의 테이블을 읽지 않는다.** 필요하면 그 모듈이 공개한 것을 부른다.
 4. **`ChangeRejected`는 잃으면 안 된다.** Spring Modulith의 이벤트 기록(event publication registry)으로 남겨, 앱이 내려갔다 올라와도 `operation`에 닿게 한다([반영](apply.md) 7장).
 

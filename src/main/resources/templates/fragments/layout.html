@@ -159,6 +159,14 @@
 <th:block th:fragment="failedFor(since, now)"
           th:with="minutes=${(now.toEpochMilli() - since.toEpochMilli()) / 60000}"
           th:text="${#temporals.format(since, 'MM-dd HH:mm', 'Asia/Seoul')} + ' 부터 · ' + (${minutes} &lt; 1 ? '1분 안' : ${minutes} + '분째')">12-25 15:55 부터 · 3분째</th:block>
+<!-- 등록한 사람과 때. 로그인이 생기기 전에 만든 것은 누구인지 알 수 없다 -->
+<th:block th:fragment="registered(by, at)">
+    <span th:if="${by == null}" class="text-zinc-400">모름</span>
+    <th:block th:if="${by != null}">
+        <div class="font-medium whitespace-nowrap" th:text="${by}">김운영</div>
+        <div class="text-[12px] whitespace-nowrap text-zinc-500" th:text="${#temporals.format(at, 'yyyy-MM-dd HH:mm', 'Asia/Seoul')}">2026-12-27 10:12</div>
+    </th:block>
+</th:block>
 <!-- 원본 키 {id=310} 을 id = 310 으로 -->
 <th:block th:fragment="rowKey(rowKey)">
     <span th:if="${rowKey == null}" class="text-zinc-400">—</span>

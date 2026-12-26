@@ -1,6 +1,5 @@
 package com.brunosong.tablelink.database.application.port.in;
 
-import com.brunosong.tablelink.database.domain.Database;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;
 
 import java.util.List;
@@ -9,5 +8,5 @@ import java.util.List;
 @PrimaryPort
 public interface FindDatabases {
 
-    List<Database> findAll();   // id 순
+    List<DatabaseOverview> findAll();   // id 순
 }

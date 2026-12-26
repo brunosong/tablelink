@@ -11,6 +11,7 @@ import com.brunosong.tablelink.database.domain.ProbeResult;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,7 +31,8 @@ class RegisterDatabaseService implements RegisterDatabase {
     @Override
     @Transactional   // 비밀번호 쓰기가 실패하면 저장도 되돌린다
     public Database register(String name, DatabaseRole role, DatabaseKind kind,
-                             String host, int port, String dbname, String username, String password) {
+                             String host, int port, String dbname, String username, String password,
+                             Long operatorId) {
         // 1. 연결 시험. 하나라도 실패하면 저장하지 않는다
         ProbeResult result = probeDatabase.probe(name, role, kind, host, port, dbname, username, password);
         if (!result.passed()) {
@@ -42,7 +44,8 @@ class RegisterDatabaseService implements RegisterDatabase {
         }
 
         // 2. 저장해야 id 가 생긴다. 비밀번호 파일 이름에 id 가 들어가서 저장이 먼저다
-        Database saved = databaseRepository.save(new Database(name, role, kind, host, port, dbname, username));
+        Database saved = databaseRepository.save(Database.register(name, role, kind, host, port, dbname, username,
+                operatorId, Instant.now()));
 
         // 3. 비밀번호는 앱 DB 밖, 비밀 저장소에 둔다 (database.md 7장)
         secretStore.putPassword(saved.getId(), password);

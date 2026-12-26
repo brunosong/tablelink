@@ -10,5 +10,6 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort;
 public interface RegisterDatabase {
 
     Database register(String name, DatabaseRole role, DatabaseKind kind,
-                      String host, int port, String dbname, String username, String password);
+                      String host, int port, String dbname, String username, String password,
+                      Long operatorId);
 }

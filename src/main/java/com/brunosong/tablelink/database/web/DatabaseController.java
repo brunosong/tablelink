@@ -9,6 +9,7 @@ import com.brunosong.tablelink.database.domain.DatabaseKind;
 import com.brunosong.tablelink.database.domain.DatabaseRole;
 import com.brunosong.tablelink.database.domain.ProbeCheck;
 import com.brunosong.tablelink.database.domain.ProbeResult;
+import com.brunosong.tablelink.operator.LoginOperatorId;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
@@ -42,9 +43,9 @@ class DatabaseController {
     // 등록. 연결 시험에 실패하면 400 (rejected 핸들러가 이유를 돌려준다)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    Long register(@RequestBody ProbeRequest request) {
+    Long register(@RequestBody ProbeRequest request, @LoginOperatorId Long operatorId) {
         return registerDatabase.register(request.name(), request.role(), request.kind(),
-                request.host(), request.port(), request.dbname(), request.username(), request.password()).getId();
+                request.host(), request.port(), request.dbname(), request.username(), request.password(), operatorId).getId();
     }
 
     // 등록된 DB 의 테이블, 컬럼, 기본 키. tablelink 가 만든 신호 테이블도 그대로 보인다 (database.md 11장)

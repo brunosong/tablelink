@@ -30,7 +30,7 @@ class RegisterDatabaseServiceTest {
         // 실행 + 확인 : 예외가 난다 (웹에서는 400)
         assertThrows(IllegalArgumentException.class, () ->
                 service.register("운영 원본", DatabaseRole.SOURCE, DatabaseKind.POSTGRESQL,
-                        "source-postgres", 15432, "source", "tablelink", "틀린 비밀번호"));
+                        "source-postgres", 15432, "source", "tablelink", "틀린 비밀번호", 1L));
 
         // 확인 : 저장소와 비밀 저장소는 한 번도 불리지 않았다
         assertTrue(repository.saved.isEmpty());

@@ -5,6 +5,8 @@ import com.brunosong.tablelink.database.domain.DatabaseKind;
 import com.brunosong.tablelink.database.domain.DatabaseRole;
 import jakarta.persistence.*;
 
+import java.time.Instant;
+
 // 등록된 DB 를 앱 DB 테이블(registered_database) 모양으로 옮긴 것. 도메인 Database 와 옮겨 담는다
 // 테이블 모양: V7__create_registered_database.sql
 @Entity
@@ -26,6 +28,8 @@ class DatabaseJpaEntity {
     private int port;
     private String dbname;
     private String username;
+    private Long registeredBy;      // V12. 로그인이 생기기 전에 등록한 DB 는 null
+    private Instant registeredAt;
 
     protected DatabaseJpaEntity() {
         // JPA 가 DB 에서 읽어 올 때 쓴다
@@ -41,10 +45,13 @@ class DatabaseJpaEntity {
         entity.port = database.getPort();
         entity.dbname = database.getDbname();
         entity.username = database.getUsername();
+        entity.registeredBy = database.getRegisteredBy();
+        entity.registeredAt = database.getRegisteredAt();
         return entity;
     }
 
     Database toDomain() {
-        return Database.restore(id, name, role, kind, host, port, dbname, username);
+        return Database.restore(id, name, role, kind, host, port, dbname, username,
+                registeredBy, registeredAt);
     }
 }

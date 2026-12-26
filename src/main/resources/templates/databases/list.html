@@ -14,10 +14,10 @@
     <div class="card overflow-hidden">
         <table class="data-table">
             <thead>
-            <tr><th>이름</th><th>역할</th><th>종류</th><th>주소</th><th>사용자</th><th></th></tr>
+            <tr><th>이름</th><th>역할</th><th>종류</th><th>주소</th><th>사용자</th><th>등록</th><th></th></tr>
             </thead>
             <tbody>
-            <tr th:each="db : ${databases}">
+            <tr th:each="row : ${databases}" th:with="db=${row.database}">
                 <td class="font-semibold" th:text="${db.name}">운영 원본</td>
                 <!-- 원본은 변경을 잡는 쪽, 대상은 반영하는 쪽. 같은 DB 를 둘 다로 쓰면 두 번 등록한다 -->
                 <td th:switch="${db.role.name()}">
@@ -31,13 +31,14 @@
                 <!-- 앱과 Connect 가 함께 쓰는 주소 하나다 (docs/system/database.md 1장) -->
                 <td><code class="chip" th:text="${db.host + ':' + db.port + '/' + db.dbname}">source-postgres:15432/source</code></td>
                 <td><code class="chip" th:text="${db.username}">tablelink</code></td>
+                <td><th:block th:replace="~{fragments/layout :: registered(${row.registeredByName}, ${db.registeredAt})}"></th:block></td>
                 <!-- 테이블·컬럼 목록은 아직 화면이 없어 API 로 연다. 테이블 고르기 화면은 동기화 만들기에서 만든다 -->
                 <td class="text-right whitespace-nowrap">
                     <a class="btn btn-sm btn-outline" th:href="@{/api/databases/{id}/tables(id=${db.id})}" target="_blank">테이블 목록 (JSON)</a>
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(databases)}">
-                <td colspan="6" class="py-10 text-center text-zinc-500">아직 등록된 DB 가 없다. 오른쪽 위 [+ DB 등록] 으로 넣는다.</td>
+                <td colspan="7" class="py-10 text-center text-zinc-500">아직 등록된 DB 가 없다. 오른쪽 위 [+ DB 등록] 으로 넣는다.</td>
             </tr>
             </tbody>
         </table>

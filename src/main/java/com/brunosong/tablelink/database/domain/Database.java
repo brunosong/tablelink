@@ -1,5 +1,6 @@
 package com.brunosong.tablelink.database.domain;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +16,8 @@ public class Database {
     private final int port;
     private final String dbname;
     private final String username;
+    private Long registeredBy;        // 등록한 운영자 번호. 로그인이 생기기 전에 등록한 DB 는 null
+    private Instant registeredAt;     // 등록한 때. 위와 같다
 
     public Database(String name, DatabaseRole role, DatabaseKind kind,
                     String host, int port, String dbname, String username) {
@@ -32,11 +35,27 @@ public class Database {
         this.username = username;
     }
 
+    // 등록할 때 쓴다. 누가 등록했는지 빠지면 등록할 수 없다
+    public static Database register(String name, DatabaseRole role, DatabaseKind kind,
+                                    String host, int port, String dbname, String username,
+                                    Long registeredBy, Instant registeredAt) {
+        if (registeredBy == null) {
+            throw new IllegalArgumentException("등록하는 운영자를 알 수 없다");
+        }
+        Database database = new Database(name, role, kind, host, port, dbname, username);
+        database.registeredBy = registeredBy;
+        database.registeredAt = registeredAt;
+        return database;
+    }
+
     // 저장소에서 다시 꺼낼 때 쓴다. 이미 있던 DB 라 id 를 그대로 받는다
     public static Database restore(Long id, String name, DatabaseRole role, DatabaseKind kind,
-                                   String host, int port, String dbname, String username) {
+                                   String host, int port, String dbname, String username,
+                                   Long registeredBy, Instant registeredAt) {
         Database database = new Database(name, role, kind, host, port, dbname, username);
         database.id = id;
+        database.registeredBy = registeredBy;
+        database.registeredAt = registeredAt;
         return database;
     }
 
@@ -48,6 +67,8 @@ public class Database {
     public int getPort() { return port; }
     public String getDbname() { return dbname; }
     public String getUsername() { return username; }
+    public Long getRegisteredBy() { return registeredBy; }
+    public Instant getRegisteredAt() { return registeredAt; }
 
     // 연결 시험 판단: 원본은 변경을 잡을 수 있어야 하고, 둘 다 읽을 수 있는 테이블이 있어야 한다 (database.md 4장)
     public ProbeResult judge(DatabaseFacts facts) {
