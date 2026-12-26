@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('누가 등록했나')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('preview')}"></nav>
+<div th:replace="~{fragments/layout :: sample}"></div>
+<main class="mx-auto max-w-6xl px-6 pt-10 pb-20">
+    <header class="mb-6">
+        <h1 class="text-2xl font-bold tracking-tight">누가 등록했나</h1>
+        <p class="mt-1 text-zinc-500">동기화 목록과 등록된 DB 목록에 "등록" 컬럼을 더한 모습. 로그인이 생기기 전에 만든 것은 "모름" 이다.</p>
+    </header>
+
+    <h2 class="card-title mb-3">동기화 (/syncs)</h2>
+    <div class="card mb-10 overflow-hidden">
+        <table class="data-table">
+            <thead>
+            <tr><th class="w-12">#</th><th>원본 테이블 → 대상 테이블</th><th>컬럼 매핑</th><th>상태</th><th>등록</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="sync : ${syncs}">
+                <td class="font-medium text-zinc-500" th:text="${sync.id}">25</td>
+                <td>
+                    <div class="flex items-center gap-2">
+                        <code class="chip" th:text="${sync.source}">public.orders</code>
+                        <span class="text-zinc-400">→</span>
+                        <code class="chip" th:text="${sync.target}">order_stat</code>
+                    </div>
+                </td>
+                <td class="text-zinc-500" th:text="${sync.mappings} + '개 매핑'">4개 매핑</td>
+                <td><th:block th:replace="~{fragments/layout :: status(${sync.status})}"></th:block></td>
+                <td><th:block th:replace="~{:: registered(${sync.by}, ${sync.at})}"></th:block></td>
+                <td class="text-right whitespace-nowrap">
+                    <button type="button" class="btn btn-sm btn-outline">상세 →</button>
+                    <button type="button" class="btn btn-sm btn-primary" th:if="${sync.status == 'DRAFT'}">▶ 시작</button>
+                    <button type="button" class="btn btn-sm btn-outline" th:if="${sync.status == 'RUNNING'}">❚❚ 멈춤</button>
+                    <button type="button" class="btn btn-sm btn-danger" th:if="${sync.status == 'DRAFT'}">지우기</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="card-title mb-3">등록된 DB (/databases)</h2>
+    <div class="card overflow-hidden">
+        <table class="data-table">
+            <thead>
+            <tr><th>이름</th><th>역할</th><th>종류</th><th>주소</th><th>사용자</th><th>등록</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="db : ${databases}">
+                <td class="font-semibold" th:text="${db.name}">주문 대상</td>
+                <td>
+                    <span th:if="${db.role == 'SOURCE'}" class="badge badge-blue">원본</span>
+                    <span th:if="${db.role == 'TARGET'}" class="badge badge-violet">대상</span>
+                </td>
+                <td class="text-zinc-500">PostgreSQL</td>
+                <td><code class="chip" th:text="${db.address}">localhost:35432/orders</code></td>
+                <td><code class="chip" th:text="${db.username}">tablelink</code></td>
+                <td><th:block th:replace="~{:: registered(${db.by}, ${db.at})}"></th:block></td>
+                <td class="text-right whitespace-nowrap"><button type="button" class="btn btn-sm btn-outline">테이블 목록 (JSON)</button></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 등록한 사람과 때. 두 목록이 함께 쓴다 -->
+    <th:block th:remove="all">
+        <th:block th:fragment="registered(by, at)">
+            <span th:if="${by == null}" class="text-zinc-400">모름</span>
+            <th:block th:if="${by != null}">
+                <div class="font-medium whitespace-nowrap" th:text="${by}">김운영</div>
+                <div class="text-[12px] whitespace-nowrap text-zinc-500" th:text="${at}">2026-12-27 10:12</div>
+            </th:block>
+        </th:block>
+    </th:block>
+</main>
+</body>
+</html>
