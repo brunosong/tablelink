@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -48,6 +49,16 @@ class RegisterOperatorServiceTest {
         @Override
         public boolean existsByLoginId(String loginId) {
             return false;   // 겹치는 아이디가 없다
+        }
+
+        @Override
+        public Optional<Operator> findByLoginId(String loginId) {
+            return Optional.empty();   // 이 테스트에서는 쓰지 않는다
+        }
+
+        @Override
+        public boolean existsAny() {
+            return false;   // 이 테스트에서는 쓰지 않는다
         }
 
         @Override

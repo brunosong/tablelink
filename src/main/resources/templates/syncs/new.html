@@ -95,7 +95,8 @@
             </table>
             <!-- 같은 폼을 POST 로 보낸다. 고른 DB, 테이블, 매핑 줄이 모두 함께 간다 -->
             <div class="mt-4 flex justify-end">
-                <button type="submit" class="btn btn-primary" formmethod="post" th:formaction="@{/syncs/new}">만들기</button>
+                <!-- GET 폼이라 위조 방지 토큰이 저절로 붙지 않는다. 누를 때만 보내려고 버튼에 싣는다 (주소에 남지 않는다) -->
+                <button type="submit" name="_csrf" th:value="${_csrf.token}" class="btn btn-primary" formmethod="post" th:formaction="@{/syncs/new}">만들기</button>
             </div>
         </section>
     </form>

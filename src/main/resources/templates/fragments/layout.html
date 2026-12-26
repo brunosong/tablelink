@@ -121,6 +121,11 @@
             </a>
         </div>
     </div>
+    <!-- 로그인한 운영자 (CurrentOperatorAdvice). 첫 운영자를 등록할 때는 아직 없다 -->
+    <form th:if="${currentOperator}" th:action="@{/logout}" method="post" class="flex items-center justify-between border-t border-zinc-100 py-3 pr-3 pl-5">
+        <span class="truncate text-[13px] font-medium" th:text="${currentOperator}">김운영</span>
+        <button class="btn btn-sm btn-outline">로그아웃</button>
+    </form>
     <div class="border-t border-zinc-100 px-5 py-4 text-[11px] leading-relaxed text-zinc-400">
         원본의 변경을 Debezium 으로 잡아<br>대상 테이블에 계속 따라가게 한다
     </div>

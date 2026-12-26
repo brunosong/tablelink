@@ -4,10 +4,11 @@
 <body>
 <nav th:replace="~{fragments/layout :: nav('operators')}"></nav>
 <main class="mx-auto max-w-3xl px-6 pt-10 pb-20">
-    <a class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/operators}">← 운영자</a>
+    <a th:if="${currentOperator}" class="mb-4 inline-block text-[13px] text-zinc-500 hover:text-zinc-900" th:href="@{/operators}">← 운영자</a>
     <header class="mb-6">
         <h1 class="text-2xl font-bold tracking-tight">운영자 등록</h1>
-        <p class="mt-1 text-zinc-500">등록한 운영자는 아이디와 비밀번호로 로그인한다.</p>
+        <p class="mt-1 text-zinc-500" th:unless="${currentOperator}">아직 운영자가 없다. 첫 운영자를 등록하고 그 아이디로 로그인한다.</p>
+        <p class="mt-1 text-zinc-500" th:if="${currentOperator}">등록한 운영자는 아이디와 비밀번호로 로그인한다.</p>
     </header>
     <form th:action="@{/operators/new}" th:object="${form}" method="post" class="space-y-4">
         <section class="card card-body space-y-4">
@@ -29,7 +30,7 @@
         </section>
         <div class="alert alert-error" th:if="${error}" th:text="${error}">이미 있는 로그인 아이디다: kim</div>
         <div class="flex items-center justify-end gap-2">
-            <a class="btn btn-outline" th:href="@{/operators}">취소</a>
+            <a th:if="${currentOperator}" class="btn btn-outline" th:href="@{/operators}">취소</a>
             <button class="btn btn-primary">등록</button>
         </div>
     </form>

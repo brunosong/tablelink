@@ -40,3 +40,6 @@ application-local-secret.yml
 
 ### 비밀번호 파일 (DB 등록의 비밀 저장소, 로컬) ###
 infrastructure/docker-compose/secrets/
+
+# IntelliJ HTTP 클라이언트의 운영자 비밀번호
+http/http-client.private.env.json
